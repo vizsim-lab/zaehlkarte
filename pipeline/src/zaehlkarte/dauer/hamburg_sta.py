@@ -29,6 +29,12 @@ Aufbau (Stand November 2026, Werkzeug-Branch `werkzeug/dauer`, tools/dauer_erkun
   an Tagen vor der ersten gezählten Stunde einer Stelle, ob jede Stunde gezählt ist, lässt sich
   dort nicht prüfen. Auch sie hebt die Zählkarte auf (`gedaechtnis/tage_JJJJ.csv.gz`) – wie lange
   die Quelle sie vorhält, ist nicht sicher.
+- Stammdaten (Datastreams mit Thing und Location): `stellen.json` samt Zeitpunkt des Abrufs,
+  geschrieben erst, wenn die Stunden geholt sind; dazu eine Kopie im Gedächtnis
+  (`gedaechtnis/stammdaten.json`, ohne `phenomenonTime` und ohne Zeitstempel – gleicher Inhalt,
+  gleiche Bytes). Antwortet iot.hamburg.de nicht und fehlt `stellen.json` auch im Actions-Cache,
+  baut `lese` mit der Kopie aus dem Release; als Zeitpunkt des Abrufs gilt dann das Ende der
+  jüngsten Stunde im Gedächtnis (Ausfall am 07.12.2026: ohne Stammdaten brach der ganze Bau ab).
 """
 
 from __future__ import annotations
@@ -74,6 +80,7 @@ from zaehlkarte.dauer.modell import (
 UA = abruf.UA
 BERLIN = ZoneInfo("Europe/Berlin")
 GEDAECHTNIS = True  # hebt die Stunden selbst auf (bau.mit_gedaechtnis, `zaehlkarte dauer frische`)
+STAMMDATEN = "stammdaten.json"  # im Gedächtnis: Stammdaten des letzten gelungenen Abrufs
 ZEIT = re.compile(r"^(\d{4}-\d{2}-\d{2})T(\d{2}):00:00(?:\.0+)?Z/\1T\2:59:59(?:\.\d+)?Z$")
 # „… bezüglich Zählstelle 0248 auf dem Richtungsarm Nordost von Nordost nach Südwest“
 ARM = re.compile(r"Richtungsarm (\S+)")
@@ -95,6 +102,8 @@ class Bericht:
     tage_frisch: int = 0
     tage_widerspruch: int = 0
     jahre: list[str] = field(default_factory=list)
+    # Stammdaten aus dem Gedächtnis (stellen.json fehlte): Ende der jüngsten Stunde darin
+    stand_gedaechtnis: datetime | None = None
 
     def zeilen(self) -> list[str]:
         z = [", ".join(f"{g}: {n} Datastreams" for g, n in self.datastreams.items())
@@ -120,6 +129,10 @@ class Bericht:
                      f"{self.strassen['kennung']}")
         if self.ohne_lage:
             z.append(f"ohne Lage (nicht in der Karte): {', '.join(self.ohne_lage[:10])}")
+        if self.stand_gedaechtnis is not None:
+            z.append(f"Stammdaten aus dem Gedächtnis ({STAMMDATEN}; stellen.json fehlt – Abruf "
+                     f"gescheitert, kein Rückfall im Actions-Cache): Stand des letzten gelungenen "
+                     f"Abrufs, Werte bis {self.stand_gedaechtnis:%d.%m.%Y, %H} Uhr UTC")
         return z
 
 
@@ -316,9 +329,35 @@ def _listen(ds: dict[str, list[dict]], ds_tag: dict[str, list[dict]]) -> list[li
     return [*ds.values(), *ds_tag.values()]
 
 
+def stammdaten(ds: dict[str, list[dict]], ds_tag: dict[str, list[dict]]) -> dict:
+    """Stammdaten fürs Gedächtnis: die Datastreams je Gruppe wie geliefert (mit Thing und
+    Location), ohne `phenomenonTime` – die Spanne der Observations wechselt mit jeder Stunde, die
+    Kopie soll sich nur ändern, wenn sich die Stellen ändern."""
+    def ohne(liste: list[dict]) -> list[dict]:
+        return [{k: v for k, v in d.items() if k != "phenomenonTime"} for d in liste]
+
+    return {"datastreams": {gr: ohne(x) for gr, x in ds.items()},
+            "tagesdatastreams": {gr: ohne(x) for gr, x in ds_tag.items()}}
+
+
+def _merke_stammdaten(q: dict, gordner: Path, ds: dict[str, list[dict]],
+                      ds_tag: dict[str, list[dict]]) -> str:
+    """Die Kopie der Stammdaten im Gedächtnis (`stammdaten.json`) – gleicher Inhalt, gleiche
+    Bytes; der Workflow legt nur Geändertes im Release ab."""
+    n = sum(len(x) for x in [*ds.values(), *ds_tag.values()])
+    daten = json.dumps(stammdaten(ds, ds_tag), ensure_ascii=False, indent=1) + "\n"
+    pfad = gordner / STAMMDATEN
+    if pfad.exists() and pfad.read_text(encoding="utf-8") == daten:
+        return f"{q['code']}: Stammdaten im Gedächtnis unverändert ({n} Datastreams)"
+    pfad.write_text(daten, encoding="utf-8")
+    return f"{q['code']}: Stammdaten im Gedächtnis erneuert ({n} Datastreams)"
+
+
 def hole(q: dict, pfade: Pfade) -> list[str]:
     """Datastreams (Stellen), Stunden- und Tageswerte holen, ins Gedächtnis übernehmen,
-    Straßennamen für neue Stellen aus OSM ergänzen."""
+    Straßennamen für neue Stellen aus OSM ergänzen. Die Stammdaten (`stellen.json` und ihre Kopie
+    im Gedächtnis) erst, wenn die Stunden geholt sind: Ihr Zeitpunkt sagt `lese`, welche Stunden
+    noch frisch sind – scheitert der Abruf vorher, bleiben die alten samt ihrem Zeitpunkt."""
     ordner = pfade.roh / q["code"]
     gordner = ordner / "gedaechtnis"
     gordner.mkdir(parents=True, exist_ok=True)
@@ -326,9 +365,9 @@ def hole(q: dict, pfade: Pfade) -> list[str]:
     jetzt = datetime.now(UTC).replace(microsecond=0)
     ds = datastreams(q, sitzung)
     ds_tag = datastreams(q, sitzung, q.get("tageslayer") or {})
-    (ordner / "stellen.json").write_text(json.dumps(
-        {"abgerufen": jetzt.isoformat().replace("+00:00", "Z"), "datastreams": ds,
-         "tagesdatastreams": ds_tag}, ensure_ascii=False, indent=1), encoding="utf-8")
+    if not any(ds.values()):
+        raise ValueError(f"{q['code']}: keine Datastreams geliefert "
+                         f"({', '.join(q['layer'].values())}) – Stammdaten bleiben, wie sie sind")
     g = lies_gedaechtnis(gordner)
     bekannt = {(s, gr) for s, gr, _ in g}
     letzte = letzte_stunde(g)
@@ -349,6 +388,10 @@ def hole(q: dict, pfade: Pfade) -> list[str]:
     log.append(f"{q['code']}: {sum(len(v) for v in ds.values())} Datastreams, {neu_ok} Stunden "
                f"geholt ab {seit.isoformat() if seit else 'Beginn'} ({neu_weg} verworfen), "
                f"Gedächtnis geändert: {', '.join(geaendert) or 'nichts'}")
+    (ordner / "stellen.json").write_text(json.dumps(
+        {"abgerufen": jetzt.isoformat().replace("+00:00", "Z"), "datastreams": ds,
+         "tagesdatastreams": ds_tag}, ensure_ascii=False, indent=1), encoding="utf-8")
+    log.append(_merke_stammdaten(q, gordner, ds, ds_tag))
     if q.get("tageslayer"):
         log.append(_hole_tage(q, sitzung, ds_tag, gordner))
     log += _strassen(q, pfade, _listen(ds, ds_tag), gordner)
@@ -475,12 +518,35 @@ def _verfahren(q: dict, reihe: Messreihe) -> list[tuple[date, date, str]]:
         f"{frisch} Tage noch nicht übernommen")
 
 
+def _stammdaten(q: dict, ordner: Path) -> tuple[dict, datetime | None]:
+    """Stammdaten und Zeitpunkt ihres Abrufs: aus `stellen.json` (Abruf dieses Laufs oder Rückfall
+    im Actions-Cache), sonst aus dem Gedächtnis (`gedaechtnis/stammdaten.json`, aus dem Release) –
+    dann ohne Zeitpunkt (None): `lese` nimmt das Ende der jüngsten Stunde im Gedächtnis."""
+    pfad = ordner / "stellen.json"
+    if pfad.exists():
+        meta = json.loads(pfad.read_text(encoding="utf-8"))
+        return meta, datetime.fromisoformat(meta["abgerufen"].replace("Z", "+00:00"))
+    pfad = ordner / "gedaechtnis" / STAMMDATEN
+    if pfad.exists():
+        return json.loads(pfad.read_text(encoding="utf-8")), None
+    raise ValueError(f"{q['code']}: keine Stammdaten in {ordner} (weder stellen.json noch "
+                     f"gedaechtnis/{STAMMDATEN}) – erst `zaehlkarte dauer fetch`")
+
+
+def _stand(q: dict, g: Gedaechtnis, tg: Tagesgedaechtnis) -> datetime:
+    """Zeitpunkt des letzten gelungenen Abrufs, wenn die Stammdaten aus dem Gedächtnis kommen: das
+    Ende der jüngsten Stunde darin, ohne Stunden das Ende des jüngsten Tags (Ortszeit)."""
+    if (t := letzte_stunde(g)) is not None:
+        return t + timedelta(hours=1)
+    if (d := letzter_tag(tg)) is not None:
+        n = d + timedelta(days=1)
+        return datetime(n.year, n.month, n.day, tzinfo=BERLIN).astimezone(UTC)
+    raise ValueError(f"{q['code']}: Gedächtnis leer – erst `zaehlkarte dauer fetch`")
+
+
 def lese(q: dict, pfade: Pfade, bericht: Bericht) -> Messreihe:
     ordner = pfade.roh / q["code"]
-    if not (ordner / "stellen.json").exists():
-        raise ValueError(f"{q['code']}: keine Stammdaten in {ordner} – "
-                         "erst `zaehlkarte dauer fetch`")
-    meta = json.loads((ordner / "stellen.json").read_text(encoding="utf-8"))
+    meta, abgerufen = _stammdaten(q, ordner)
     ds = meta["datastreams"]
     ds_tag = meta.get("tagesdatastreams") or {}
     for gruppe in q["layer"]:
@@ -495,7 +561,8 @@ def lese(q: dict, pfade: Pfade, bericht: Bericht) -> Messreihe:
     tg = lies_tage(ordner / "gedaechtnis") if q.get("tageslayer") else {}
     bericht.monate = sorted({tag[:7] for _, _, tag in g})
     bericht.jahre = sorted({monat[:4] for _, _, monat in tg})
-    abgerufen = datetime.fromisoformat(meta["abgerufen"].replace("Z", "+00:00"))
+    if abgerufen is None:  # Stammdaten aus dem Gedächtnis: Stand des letzten gelungenen Abrufs
+        abgerufen = bericht.stand_gedaechtnis = _stand(q, g, tg)
     frisch = timedelta(days=int(q.get("frisch_tage", 7)))
     grenze = np.datetime64((abgerufen - frisch).replace(tzinfo=None, minute=0, second=0), "h")
     # Tageswerte: nur Tage, die vor der Grenze schon zu Ende waren (Ortszeit)

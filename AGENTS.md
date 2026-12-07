@@ -743,6 +743,15 @@ robots.txt für alle Robots sperrt. Seitdem:
     (`/dataset/<name>`) ist erlaubt (Crawl-Delay 10 s, `tools/hamburg_portal.py`).
   - Lizenz dl-de/by-2-0 (beide Datensätze im Transparenzportal), Genauigkeit laut Quelle Kfz
     ±10 %, Schwerverkehrsanteil ±15 %, Rad ±10–20 %.
+  - **Ausfall 07.12.2026:** iot.hamburg.de antwortete nicht (schon robots.txt: Zeitüberschreitung,
+    aus Actions wie aus der Sandbox). Ohne `stellen.json` brach der ganze Bau ab. Seitdem liegt
+    `stellen.json` im Actions-Cache (Rückfall, #49) und eine Kopie der Stammdaten im Gedächtnis
+    (`stammdaten.json`: Datastreams mit Thing und Location wie geliefert, ohne `phenomenonTime`;
+    ändert sich nur mit den Stellen – `infoLastUpdate` in den properties wechselt selten). `lese`
+    nimmt die Kopie, wenn `stellen.json` fehlt, mit dem Ende der jüngsten Stunde im Gedächtnis
+    als Zeitpunkt des Abrufs. `stellen.json` und Kopie schreibt `hole` erst, wenn die Stunden
+    geholt sind; liefert die API keine Datastreams, scheitert der Abruf, die alten bleiben.
+    Beides füllt erst ein gelungener Abruf – bis dahin hält ein Ausfall den Bau weiter an.
 - **Ettlingen (in der Karte, `ettlingen`, Adapter `readi_urbanpulse`):** Datensatz
   „Automatisierte Verkehrszählung in Ettlingen“ auf re@di (CKAN `opendata.readi.de`),
   Ressource „Stundenwerte pro Fahrzeugtyp und Standort“ nur als Datastore; der ganze Bestand

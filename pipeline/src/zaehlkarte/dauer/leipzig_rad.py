@@ -17,7 +17,9 @@ Aufbau (Stand November 2026, Werkzeug-Branch `werkzeug/dauer2`, tools/rad_erkund
 - Weil die Quelle nur 31 Tage vorhält, hebt die Zählkarte die Stunden selbst auf (Gedächtnis wie
   Hamburg, `gedaechtnis.py`: je UTC-Monat eine Datei, vom Workflow im Release abgelegt). Jeder
   Abruf übernimmt alle gelieferten Stunden; ein neuer Wert ersetzt den alten derselben Stunde.
-- Standorte: Ebene `radverkehr_dauerzaehlstelle_standort_statisch`.
+- Standorte: Ebene `radverkehr_dauerzaehlstelle_standort_statisch` (`standorte.csv`); eine Kopie
+  liegt im Gedächtnis (`gedaechtnis/stammdaten.csv`, wie geliefert). Antwortet der WFS nicht
+  und fehlt `standorte.csv` auch im Actions-Cache, baut `lese` mit der Kopie aus dem Release.
 - Tageswerte (Ebene `…_anzahl_tag_zeitreihe`, „pro Tag der letzten 2 Jahre“, Quelldatei:
   `ebenen.tage`): `phenomenontime` ein Datum, `count`, je Lieferung (`fme_tstamp`) das ganze
   Fenster. Der Tag ist der **UTC-Tag**: Wo es Stunden gibt, ist jeder Tageswert genau die Summe
@@ -55,6 +57,7 @@ from zaehlkarte.koordinaten import utm_zu_wgs84
 
 ORT = ZoneInfo("Europe/Berlin")
 GEDAECHTNIS = True  # hebt die Stunden selbst auf (bau.mit_gedaechtnis, `zaehlkarte dauer frische`)
+STAMMDATEN = "stammdaten.csv"  # im Gedächtnis: die Standorte des letzten gelungenen Abrufs
 PUNKT = re.compile(r"POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)")
 ZEIT = re.compile(r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}):00(?::00(?:\.0+)?)?(Z|[+-]\d{2}:?\d{2})?$")
 TAG = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[T ]00:00(?::00(?:\.0+)?)?)?$")
@@ -70,6 +73,7 @@ class Bericht:
     tage: int = 0  # Tageswerte im Gedächtnis
     tageswerte: int = 0  # davon in der Karte (vor der ersten gezählten Stunde der Stelle)
     tage_widerspruch: int = 0
+    stammdaten_gedaechtnis: bool = False  # standorte.csv fehlte, Standorte aus dem Gedächtnis
 
     def zeilen(self) -> list[str]:
         z = [f"{self.stellen} Zählstellen; Stunden in der Karte: rad {self.stunden}; Gedächtnis: "
@@ -82,6 +86,9 @@ class Bericht:
                         if self.tage_widerspruch else ""))
         if self.ohne_lage:
             z.append(f"ohne Lage (nicht in der Karte): {', '.join(self.ohne_lage)}")
+        if self.stammdaten_gedaechtnis:
+            z.append(f"Standorte aus dem Gedächtnis ({STAMMDATEN}; standorte.csv fehlt – Abruf "
+                     "gescheitert, kein Rückfall im Actions-Cache)")
         return z
 
 
@@ -208,7 +215,12 @@ def hole(q: dict, pfade: Pfade) -> list[str]:
     werte, weg = lies_stunden(texte["stunden"])
     if not werte:
         raise ValueError(f"{q['code']}: keine Stundenwerte geliefert ({dict(weg)})")
-    (ordner / "standorte.csv").write_text(texte["standorte"], encoding="utf-8")
+    if lies_standorte(texte["standorte"]):  # dazu die Kopie im Gedächtnis
+        for pfad in (ordner / "standorte.csv", gordner / STAMMDATEN):
+            pfad.write_text(texte["standorte"], encoding="utf-8")
+        standorte = ""
+    else:  # nie mit einer Fassung ohne Standort ersetzen
+        standorte = "; keine Standorte geliefert, die alten bleiben"
     g = gedaechtnis.lies(gordner)
     vorher = sum(v is not None for w in g.values() for v in w)
     for k, t, w in werte:
@@ -222,7 +234,7 @@ def hole(q: dict, pfade: Pfade) -> list[str]:
     }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     log = [f"{q['code']}: {len(werte)} Stunden geholt (verworfen: {dict(weg) or 'keine'}), "
            f"Gedächtnis {vorher} -> {nachher} Stunden, "
-           f"geändert: {', '.join(geaendert) or 'nichts'}"]
+           f"geändert: {', '.join(geaendert) or 'nichts'}{standorte}"]
     if "tage" in q["ebenen"]:
         tage, weg_t = lies_tage(_ebene(q, "tage"))
         tg = gedaechtnis.lies_tage(gordner)
@@ -241,10 +253,14 @@ def hole(q: dict, pfade: Pfade) -> list[str]:
 
 def lese(q: dict, pfade: Pfade, bericht: Bericht) -> Messreihe:
     ordner = pfade.roh / q["code"]
-    if not (ordner / "standorte.csv").exists():
-        raise ValueError(f"{q['code']}: keine Standorte in {ordner} – erst "
-                         "`zaehlkarte dauer fetch`")
-    lage = lies_standorte((ordner / "standorte.csv").read_text(encoding="utf-8"))
+    pfad = ordner / "standorte.csv"
+    if not pfad.exists() and (ordner / "gedaechtnis" / STAMMDATEN).exists():
+        pfad = ordner / "gedaechtnis" / STAMMDATEN  # Abruf gescheitert, kein Rückfall im Cache
+        bericht.stammdaten_gedaechtnis = True
+    if not pfad.exists():
+        raise ValueError(f"{q['code']}: keine Standorte in {ordner} (weder standorte.csv noch "
+                         f"gedaechtnis/{STAMMDATEN}) – erst `zaehlkarte dauer fetch`")
+    lage = lies_standorte(pfad.read_text(encoding="utf-8"))
     g = gedaechtnis.lies(ordner / "gedaechtnis")
     tg = gedaechtnis.lies_tage(ordner / "gedaechtnis") if "tage" in q["ebenen"] else {}
     bericht.monate = sorted({tag[:7] for _, _, tag in g})

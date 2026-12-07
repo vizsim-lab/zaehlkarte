@@ -57,8 +57,9 @@ Release-Asset `dauerzaehlstellen/dauer.tar.gz` ab – Daten, die sich laufend ä
 nicht ins Git. Eine Quelle, die scheitert, hält die anderen nicht auf; sie steht als Warnung am
 Lauf und kommt mit ihrem letzten Stand in die Karte: Die Rohdaten jeder Quelle liegen zwischen
 den Läufen im Actions-Cache (bei Hamburg und Leipzig nur die Stammdaten, ihre Werte im
-Gedächtnis, siehe unten). Die CI holt das Asset vor dem Build; fehlt es, zeigt die Karte nur
-die Kurzzeitzählungen.
+Gedächtnis, siehe unten). Hamburgs und Leipzigs Stammdaten liegen zusätzlich im Gedächtnis –
+fehlt der Rückfall im Cache, baut der Lauf mit ihnen. Die CI holt das Asset vor dem Build;
+fehlt es, zeigt die Karte nur die Kurzzeitzählungen.
 Jede Dauerzählstelle bekommt beim Bau den Schlüssel der Gemeinde, in der sie liegt (`ags`, aus
 den Gemeindegrenzen VG250 des BKG, `pipeline/config/gemeinden.yaml`; einmal je Fassung geladen,
 im Actions-Cache). Fehlen die Grenzen, baut der Lauf trotzdem – ohne Gemeinde je Stelle.
@@ -71,9 +72,13 @@ Zählkarte davon aufhebt (Monatsdateien je Quelle, `<code>__stunden_JJJJ-MM.csv.
 Tageswerte je Jahr `<code>__tage_JJJJ.csv.gz` und für Hamburg die Straßennamen
 `<code>__strassen.json`), liegt im selben Release. Der Workflow holt es
 vor dem Abruf und legt danach ab, was sich geändert hat – nie mit weniger Werten
-(`pipeline/werkzeuge/gedaechtnis.py`). Wer diese Assets löscht, verliert die Stunden, die die
-Quelle nicht mehr hat. Darum liegt jede Fassung zusätzlich im Release
-`gedaechtnis-kopie-JJJJ` (eins je Jahr, nie überschrieben). Ist die jüngste Stunde einer Quelle
+(`pipeline/werkzeuge/gedaechtnis.py`). Dazu die Stammdaten des letzten gelungenen Abrufs
+(`<code>__stammdaten.json` bzw. `.csv`): Mit ihnen baut der Lauf, wenn die Quelle nicht
+antwortet und ihr Rückfall im Actions-Cache fehlt (Hamburg, 07.12.2026). Für sie gilt die
+jüngste Fassung, auch mit weniger Stellen – nie aber eine ohne Stelle. Wer diese Assets
+löscht, verliert die Stunden, die die Quelle nicht mehr hat. Darum liegt jede Fassung
+zusätzlich im Release `gedaechtnis-kopie-JJJJ` (eins je Jahr, nie überschrieben). Ist die
+jüngste Stunde einer Quelle
 älter als 10 Tage, wird der Wochenlauf rot (`zaehlkarte dauer frische`): Dann scheitert ihr Abruf
 seit mindestens einer Woche, und Leipzig etwa bleiben noch gut zwei Wochen bis zum Verlust.
 Ebenso, wenn die Schulferien eines Landes in drei Monaten enden (`zaehlkarte kalender`): Ferien
