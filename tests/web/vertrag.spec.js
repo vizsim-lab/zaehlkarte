@@ -125,7 +125,9 @@ test("dauer/index.json, Jahres- und Detaildateien haben die erwarteten Felder", 
   const r = await request.get("/data/dauer/index.json");
   test.skip(!r.ok(), "keine Dauerzählstellen im Build (Release-Asset fehlt)");
   const d = await r.json();
-  const vorMerge = process.env.GITHUB_EVENT_NAME === "pull_request" || !process.env.CI;
+  // vor dem Merge: im PR, lokal und auf jedem anderen Branch als main (Läufe von Hand)
+  const vorMerge = process.env.GITHUB_EVENT_NAME === "pull_request" || !process.env.CI
+    || (process.env.GITHUB_REF ?? "refs/heads/main") !== "refs/heads/main";
   test.skip(vorMerge && d.version < DAUER_VERSION,
     `Release-Asset mit Vertrag ${d.version}, dieser Stand erwartet ${DAUER_VERSION} – nach dem Merge baut „Dauerzählstellen bauen“ es neu`);
   expect(d.version, "Vertrag des Release-Assets (neu bauen: Workflow „Dauerzählstellen bauen“)").toBe(DAUER_VERSION);
