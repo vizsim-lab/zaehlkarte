@@ -57,6 +57,38 @@ Lizenzen“ und in `public/data/manifest.json`, die der Dauerzählstellen in
 `public/data/dauer/index.json`. Rund 1.500 Berliner Zählungen haben noch keine Lage
 (Straßennamen ohne eindeutige Kreuzung in OpenStreetMap); sie fehlen in der Karte.
 
+## Verkehrsmengen
+
+Kennwerte je Straßenabschnitt oder Zählstelle, wie die Quelle sie veröffentlicht – übernommen aus
+[vizsim/svz](https://github.com/vizsim/svz), Dezember 2026. Was die Karte daraus macht:
+[Was die Karte zeigt, „Verkehrsmengen“](KARTE.md#verkehrsmengen).
+
+| Quelle | Was | Kennzahl, Jahr | Weg | Lizenz |
+|---|---|---|---|---|
+| Bundesfernstraßen (BASt) | rund 12.000 Zählstellen der Straßenverkehrszählung an Autobahnen und Bundesstraßen (Punkte), Kfz und Schwerverkehr; 641 ohne Koordinaten fehlen | DTV 2021 | offen bei der [BASt](https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/zaehl_node.html) (je eine Excel-Tabelle für A und B) | ohne Lizenz (siehe unten), „Bundesanstalt für Straßen- und Verkehrswesen“ |
+| Baden-Württemberg (Verkehrsministerium) | rund 5.600 Zählstellen an Autobahnen, Bundes-, Landes- und Kreisstraßen (Punkte), Kfz und Schwerverkehr | DTV 2024 | offen auf [MobiData BW](https://mobidata-bw.de/dataset/karte_strassenverkehrszaehlung) (CSV) | dl-de/by-2-0 |
+| Bayern (Staatsbauverwaltung, BAYSIS) | rund 9.400 Zählstellenbereiche an Autobahnen, Bundes-, Staats- und Kreisstraßen (Linien) | DTV 2021 | offen im WFS „BAYSIS_Verkehrsdaten“ ([BAYSIS](https://www.baysis.bayern.de)) | CC BY 4.0 |
+| Berlin (SenMVKU) | Verkehrsmengenkarte: rund 8.300 Abschnitte des Hauptstraßennetzes (Linien), Kfz und Lkw | DTVw 2023 | offen im WFS „verkehrsmengen_2023“ des [Geoportals](https://www.berlin.de/sen/uvk/verkehr/verkehrsmanagement/verkehrserhebungen/) | dl-de/zero-2-0 |
+| Brandenburg (Landesbetrieb Straßenwesen) | rund 2.300 Zählstellenbereiche an Bundes-, Landes- und Kreisstraßen (Linien) | DTV 2021 | offen im WFS „zaehlstellen_wfs“ (GML) | dl-de/by-2-0 |
+| Niedersachsen (NLStBV) | rund 2.800 Zählstellenbereiche an Autobahnen, Bundes- und Landesstraßen (Linien) | DTV 2021 | offen im [Downloaddienst](https://map.strassenbau.niedersachsen.de) (Shapefile) | CC BY 4.0 |
+| Nordrhein-Westfalen (Straßen.NRW) | rund 13.900 Abschnitte der Bundes-, Landes- und Kreisstraßen (Linien), 1.228 ohne Wert; keine Autobahnen | DTV 2019 (SVZ 2015 und Messungen bis 2019, hochgerechnet bzw. fortgeschrieben) | offen bei [opengeodata.nrw.de](https://www.opengeodata.nrw.de/produkte/transport_verkehr/strassennetz/) (Shapefile) | dl-de/by-2-0 |
+| Saarland (Landesbetrieb für Straßenbau) | rund 760 Zählstellen (Punkte) | DTV 2021 | offen im WFS „Verkehr_WFS“ des [Geoportals](https://geoportal.saarland.de) | CC BY 4.0 |
+| Sachsen (LASuV) | rund 3.500 Abschnitte der Autobahnen, Bundes-, Staats- und Kreisstraßen (Linien) | DTV 2021 | offen im Downloaddienst der [GDI Sachsen](https://www.list.smwa.sachsen.de) (Shapefile) | dl-de/by-2-0 |
+| Thüringen (TLBV) | rund 2.300 Zählstellenbereiche an Autobahnen, Bundes-, Landes- und Kreisstraßen (Linien) | DTV 2015 (jüngere SVZ nicht veröffentlicht) | offen im WFS „STRNETZ_SVZ_wfs“ des Geoproxy Thüringen (GML) | dl-de/by-2-0, „© GDI-Th“ |
+| Köln (Amt für Verkehrsmanagement) | rund 2.500 Kanten des Straßennetzes mit den Werten der Knotenpunktzählungen (Linien), Kfz je Richtung | DTVw 2016–2019, je Kante das jüngste Jahr | offen bei [Offene Daten Köln](https://www.offenedaten-koeln.de/dataset/kfz-zaehlstellen-und-werte-koeln) (Shapefile) | dl-de/zero-2-0 |
+| Düsseldorf (Amt für Verkehrsmanagement) | rund 2.100 Straßenabschnitte (Linien), Kfz und Schwerverkehr (Lkw und Busse) | DTV, Mittel der Zählungen 2020–2024 (sonst 2015–2024) | offen bei [Open Data Düsseldorf](https://opendata.duesseldorf.de/dataset/verkehrsz%C3%A4hldaten-d%C3%BCsseldorf-2024) (WFS) | dl-de/zero-2-0 |
+| Frankfurt am Main (Straßenverkehrsamt) | rund 530 Straßenabschnitte (Linien), Kfz und Lkw | 24-h-Mittel der Zählungen 2019–2023 an Werktagen, ohne Hochrechnung | offen im [WFS „Verkehrsmengen“](https://opendata.hessen.de/dataset/wfs-verkehrsmengen-frankfurt-am-main) | dl-de/by-2-0 |
+
+Noch nicht in der Karte (`status: research`): **Hamburg** (Verkehrsmengen 2019, WFS
+„HH_WFS_Verkehrsmengen“) – zu prüfen, ob die Werte gezählt oder aus dem Verkehrsmodell sind;
+**Sachsen-Anhalt** (SVZ 2021: Netz im WFS des Geodatenportals, Werte als Excel der
+Landesstraßenbaubehörde) – Lizenz nicht geprüft. Keine maschinenlesbaren Werte (wie in svz):
+Bremen, Hessen, Mecklenburg-Vorpommern (nur PDF oder Viewer), Schleswig-Holstein (WFS nur mit dem
+Netz), Rheinland-Pfalz (Schnittstelle meldet Datenbankfehler). Nicht übernommen: die
+Hauptverkehrsstraßen der Lärmkartierung (UBA) – Jahressummen eines anderen Zwecks, in svz als
+„DTV≈“ durch 365 geteilt –, und die Zählungen aus Ravensburg, Weingarten, Berg, Baienfurt und
+Baindt, die als Kurzzeitzählungen schon in der Karte sind.
+
 ## Lage in Berlin
 
 Koordinaten aus der Zähldatei (ab 2021), sonst die Geokodierung der Fuß-
@@ -73,8 +105,9 @@ gern über das Formular [„Zählungen melden“](https://github.com/vizsim-lab/
 
 ## Lizenzen
 
-Es gilt die Lizenz der jeweiligen Quelle (Tabellen oben, in der Karte je Zählung und je
-Dauerzählstelle, im CSV-Export in jeder Zeile); Namensnennung erforderlich. Wo eine Quelle
+Es gilt die Lizenz der jeweiligen Quelle (Tabellen oben, in der Karte je Zählung, je
+Dauerzählstelle und je Abschnitt der Verkehrsmengen, im CSV-Export in jeder Zeile);
+Namensnennung erforderlich. Wo eine Quelle
 keine Lage oder keine Straßennamen nennt, stammen sie aus OpenStreetMap
 (© OpenStreetMap-Mitwirkende, ODbL; vermerkt an der Quelle). In welcher Gemeinde eine
 Dauerzählstelle liegt, ergeben die Verwaltungsgebiete 1 : 250 000 (VG250) des Bundesamts für

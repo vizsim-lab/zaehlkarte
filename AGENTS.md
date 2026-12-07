@@ -20,9 +20,12 @@ im Modell der Dauerzählstellen als Tageswert der Quelle (unten, „Tageswerte d
 Augsburgs Radzählstationen). Ohne Lizenz nur, was eine öffentliche Stelle veröffentlicht oder
 herausgegeben hat (CLAUDE.md, „Quellen ohne Lizenz“).
 
-Nicht gemeint: Jahresmittel (DTV/DTVw), Verkehrsmengenkarten und Modellwerte – dafür
-`vizsim/svz`. Prüffrage: Ein Wert je Stelle und Jahr → svz; Werte je Intervall oder Tag →
-hier; beides → jedes Repo seinen Teil (Hamburg: DTV-Tabelle svz, Detektor-Stunden hier).
+Jahresmittel (DTV/DTVw) und Verkehrsmengenkarten: seit Dezember 2026 (Entwurf, Branch
+`verkehrsmengen`) die dritte Familie **Verkehrsmengen** – die Kennwerte der Quelle, übernommen
+aus `vizsim/svz` (unten, „Verkehrsmengen“). Nie gemeint: Modellwerte. Prüffrage: Werte je
+Intervall oder Tag → Kurzzeitzählungen bzw. Dauerzählstellen; ein Kennwert je Abschnitt und Jahr
+→ Verkehrsmengen; beides → jedes in seiner Familie (Berlin: Detektor-Stunden bei den
+Dauerzählstellen, Verkehrsmengenkarte DTVw 2023 bei den Verkehrsmengen).
 Rad-Zählsäulen und -schleifen (Eco-Counter u. a.) gehören seit November 2026 dazu.
 
 ## Wo suchen
@@ -1243,9 +1246,19 @@ robots.txt für alle Robots sperrt. Seitdem:
   Württembergs Landes-Dauerzählstellen sind seit November 2026 in der Karte (oben). An
   Autobahnen und Bundesstraßen sind es vermutlich dieselben Stellen wie bei der BASt (nicht
   geprüft) – vor einer BASt-Quelle abgleichen, sonst stehen sie doppelt in der Karte.
-  - **BASt:** Stundenwerte 2003–2024 je Jahr und Straßenart, Rohdaten je Monat
-    (`DZ_JJJJ_MM_Rohdaten.zip`, rund 80 MB) – ohne formale Lizenz, nur die Bitte um
-    Quellenangabe.
+  - **BASt:** Stundenwerte 2003–2025 je Jahr und Straßenart (`bast.de/videos/JJJJ_A_S.zip`,
+    `…_B_S.zip`), je Zählstelle und Jahr (`bast.de/videos/JJJJ/zstNNNN.zip`, darin
+    `zstNNNN_JJJJ.csv`: 8.760 Stunden, `;`, je Richtung KFZ, Lkw und die Klassen PLZ, Pkw, Lfw,
+    Mot, PmA, Bus, LoA, Lzg, Sat mit Prüfkennzeichen, „-“ = korrekt – das Schema, das `bw_land`
+    liest), Rohdaten je Monat (`DZ_JJJJ_MM_Rohdaten.zip`, rund 80 MB). **Lizenz CC BY 4.0**
+    („Nutzungsbedingungen für bereitgestellte Daten“ der automatischen Zählung, geprüft
+    07.12.2026 über `abruf`, Probe im CI des Branches `verkehrsmengen`); die Seite der
+    Stundendaten bittet zusätzlich um die Quellenangabe „Bundesanstalt für Straßen- und
+    Verkehrswesen“. Lage: Die Kartenseite je Jahr (`…/Daten/2025_1/Jawe2025.html?…&map=0`)
+    enthält jede Zählstelle mit UTM-32-Koordinaten, Straße, Name, Nummer und DTV; 2025: 2.362
+    Stellen (1.469 an Autobahnen, 893 an Bundesstraßen, alle 16 Länder), 1.592 mit DTV.
+    robots.txt erlaubt den Abruf (Crawl-delay 30 s). Nicht gebaut – die Projektleitung hatte am
+    15.11.2026 Autobahnen und Bundesstraßen ausgenommen; neu zu entscheiden.
   - **Länder** (geprüft 15.11.2026 auf Wunsch des Nutzers: Landes-, Staats- und Kreisstraßen,
     keine Autobahnen und Bundesstraßen; `werkzeug/bw`, `tools/bw_fl1.py`, `bw_fl2.py`,
     `bw_fl4.py`, Ergebnisse `ergebnis/bw/fl1/`, `fl2/`, `fl4/`). Außer Baden-Württemberg
@@ -1317,3 +1330,60 @@ robots.txt für alle Robots sperrt. Seitdem:
       756140948292804608) „LICENSE_RESTRICTED_USE_FREE_OF_CHARGE“, nur mit Vermittlung.
     - Bielefeld: Rohdaten einer Verkehrszählstelle am Ostwestfalendamm (B 61) im BASt-Format
       (Open.NRW) – eine Stelle an einer Bundesstraße.
+
+## Verkehrsmengen (Dezember 2026)
+
+Entwurf auf dem Branch `verkehrsmengen`: die dritte Familie mit den Kennwerten der Quellen
+(Regeln: CLAUDE.md, „Verkehrsmengen: Kennwerte der Quelle“; Karte: docs/KARTE.md). Quellen in
+`pipeline/config/quellen/mengen/`, Code in `src/zaehlkarte/mengen/`.
+
+- **Übernommen aus `vizsim/svz`** (`pipeline/config/sources.yaml`, Stand Dezember 2026): BASt
+  (SVZ 2021, A und B), Baden-Württemberg, Bayern, Berlin, Brandenburg, Niedersachsen,
+  Nordrhein-Westfalen, Saarland, Sachsen, Thüringen, Köln, Düsseldorf, Frankfurt am Main. Die
+  Zahlen stimmen mit svz überein (BASt 11.950 Zählstellen, NRW 13.858 Abschnitte mit 1.228 ohne
+  Wert …); Köln 2.512 statt 2.551, weil svz Kanten mit dem Wert 0 behielt.
+- **Offen (`status: research`):** Hamburg (WFS „HH_WFS_Verkehrsmengen“, DTV 2019, in svz live) –
+  zu prüfen, ob die Werte gezählt oder aus dem Verkehrsmodell sind; Sachsen-Anhalt (Netz im WFS
+  des Geodatenportals, Werte als Excel der LSBB, verbunden über die Netzknoten) – svz nennt
+  dl-de/by-2-0, ein Beleg fehlt noch.
+- **Sackgassen (laut svz):** Bremen und Mecklenburg-Vorpommern nur PDF; Hessen nur Viewer und
+  PDF, die Herausgabe maschinenlesbarer Daten wurde verweigert; Schleswig-Holstein: WFS nur mit
+  dem Netz, für Landes- und Kreisstraßen keine maschinenlesbaren Werte (LBV.SH auf
+  [FragDenStaat](https://fragdenstaat.de/anfrage/zaehlstellen-zaehlstellenkarte-verkehrsmengenkarte/));
+  Rheinland-Pfalz: OGC API Features vorhanden, der Server meldet Datenbankfehler.
+- **Nicht übernommen:** die Hauptverkehrsstraßen der Lärmkartierung (UBA, Attribut
+  `annualTrafficFlow` = Kfz je Jahr; svz teilt durch 365 und zeigt „DTV≈“ – das wäre selbst
+  gerechnet, und die Lizenz ist ungeklärt); Ravensburg, Weingarten, Berg, Baienfurt, Baindt
+  (24-Stunden-Zählungen, als Kurzzeitzählungen schon in der Karte); der Stuttgarter Kordon
+  (keine Koordinaten).
+- **Fallen der Formate** (wie in svz, ohne GDAL nachgebaut):
+  - ArcGIS-WFS (Bayern, Saarland): `GEOJSON`; mit EPSG:4326 kommen Breite, Länge → `srs: CRS:84`.
+  - Brandenburg und Thüringen nur GML, Thüringen nur WFS 1.1.0; Linien und Werte in zwei Ebenen,
+    verbunden über `zst_nr`, `von_stat`, `bis_stat` (212 Linien ohne Satz in der Werte-Ebene).
+  - Berlin: Kfz- und Lkw-Ebene über `link_id`.
+  - BASt-Excel: Ostwert mit vorangestellter Zone (32…) – abziehen; 641 Zeilen ohne Koordinaten.
+  - Baden-Württemberg: Standdatum im Dateinamen → die jüngste Ressource über die CKAN-API suchen
+    (`ckan:`), nie die URL festschreiben.
+  - Köln: VISUM-Netz als Shapefile in Gauß-Krüger 2 (DHDN, `TOWGS84` in der .prj); die DBF kürzt
+    Spaltennamen (`R_K_2016~2`) → Muster statt fester Namen; 20.476 Kanten ohne Wert (reines
+    Netz), 593 mit nur einer Fahrtrichtung.
+  - Düsseldorf: je Fahrzeugart eine WFS-Ebene, verbunden über die gerundete Form; Frankfurt über
+    `str_nr` (121 Abschnitte ohne Lkw-Wert).
+  - **0 heißt „nicht gezählt“** (svz, Issue #2): fast jede Quelle füllt Abschnitte ohne Wert mit 0.
+- **Ohne GDAL, geopandas und tippecanoe:** svz brauchte sie nur zum Lesen, Umprojizieren und als
+  Zwischenformat (FlatGeobuf), nicht für räumliche Operationen. Ersatz: `shapefile.py` (Shapefile
+  und DBF), `mengen/formate.py` (GML mit `xml.etree.iterparse`, GeoJSON, CSV, Excel mit
+  openpyxl), `projektion.py` (Transverse Mercator nach Krüger bis n³, DHDN → ETRS89 mit
+  7-Parameter-Helmert in der Position-Vector-Konvention wie PROJ `+towgs84`; Vorgabe EPSG:1777 –
+  mit vertauschten Vorzeichen der Drehungen lag Köln 105 m daneben; gegen pyproj unter 1 mm).
+  Kacheln: manby 0.2.16 (Rust, PyPI, BSD-2-Clause, Wheel ohne Abhängigkeiten),
+  `manby.tile({"linien": …, "punkte": …}, ziel, minimum_zoom=5, maximum_zoom=14,
+  no_feature_limit=True, no_tile_size_limit=True)` – Optionen mit den langen Namen von
+  tippecanoe, `"tippecanoe": {"minzoom": n}` je Objekt wirkt. 48 MB statt 68 MB in svz.
+- **Lizenzen:** Die Excel-Tabellen der SVZ 2021 der BASt tragen keine Lizenz (svz: „© BASt“) →
+  `ohne_lizenz`; die CC BY 4.0 der BASt gilt laut ihrer Seite für die Daten der automatischen
+  Zählstellen (oben, Dauerzählstellen, „BASt“).
+- **Läufe aus den Claude-Sitzungen:** Ein Push aus der Sitzung startet keinen Workflow; ein
+  `workflow_dispatch` über die REST-API schon. Artefakte lassen sich aus der Sandbox nicht laden
+  (Blob-Speicher gesperrt) – Ergebnisse ins Log schreiben (Job-Logs über
+  `gh api repos/…/actions/jobs/<id>/logs`) oder in einen Branch `werkzeug/*` pushen.

@@ -1,14 +1,17 @@
 # CLAUDE.md — zaehlkarte
 
-Karte der Verkehrszählungen je Stunde und Tag aus mehreren Quellen in zwei Familien:
-Kurzzeitzählungen (Knotenpunkte, Querschnitte) und Dauerzählstellen (Stunden- und Tageswerte
-fest eingebauter Zähler: Detektoren, Kameras, Rad-Zählstellen) – nur Zählwerte, je Verkehrsart
-(Kfz, Schwerverkehr, Rad, Fuß; bei Dauerzählstellen die Klassen der Detektoren: Kfz, Lkw bzw.
+Karte der Verkehrszählungen je Stunde und Tag aus mehreren Quellen in zwei Familien mit Zählwerten –
+Kurzzeitzählungen (Knotenpunkte, Querschnitte) und Dauerzählstellen (Stunden- und Tageswerte fest
+eingebauter Zähler: Detektoren, Kameras, Rad-Zählstellen) – nur Zählwerte, je Verkehrsart (Kfz,
+Schwerverkehr, Rad, Fuß; bei Dauerzählstellen die Klassen der Detektoren: Kfz, Lkw bzw.
 Schwerverkehr laut Detektor, Rad, Fuß). Gesucht sind alle Zählungen mit Werten je Stunde (oder
 feiner) oder je Tag an einer bestimmten Stelle, gleich, wer zählt – Kommune, Kreis, Land, Bund
 (BASt) oder eine gemeinsame Plattform wie die VMZ Niedersachsen (Beschluss der Projektleitung,
-14.11.2026; die frühere Einschränkung auf kommunale Zählstellen gilt nicht mehr). Abgegrenzt wird
-nur gegen `vizsim/svz`: Jahresmittel (DTV), Verkehrsmengenkarten und Modellwerte gehören dorthin.
+14.11.2026; die frühere Einschränkung auf kommunale Zählstellen gilt nicht mehr). Dazu, getrennt
+davon, die dritte Familie **Verkehrsmengen**: die Kennwerte der Quelle (DTV, DTVw, 24-h-Mittel) je
+Straßenabschnitt oder Zählstelle aus den Verkehrsmengenkarten der Länder, der Straßenverkehrszählung
+der BASt und großer Städte – übernommen aus `vizsim/svz` (Entwurf auf dem Branch `verkehrsmengen`,
+Dezember 2026). Modellwerte gehören in keine Familie.
 Stil und
 Aufbau des Frontends wie `vizsim/unfallkarte`,
 ZDA-Leser aus `vizsim/berlin-traffic-counts_schulwege`, Quellenverwaltung wie `vizsim/svz`.
@@ -34,13 +37,16 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   sind die Stunden verloren). Eine zweite Kopie jeder Fassung liegt je Jahr im Release
   `gedaechtnis-kopie-JJJJ` (ebenso nie löschen); `zaehlkarte dauer frische` macht den
   Wochenlauf rot, wenn das Gedächtnis einer Quelle seit 10 Tagen nicht gewachsen ist.
+- **`public/data/mengen/`** — Verkehrsmengen (`index.json`, `mengen.pmtiles`), erzeugt von
+  `zaehlkarte mengen site`, NICHT im Git (gitignored): Workflow „Verkehrsmengen bauen“ legt sie
+  als Release-Asset `verkehrsmengen/mengen.tar.gz` ab, die CI holt es vor dem Build.
 - **Repo-Wurzel** — das Frontend (Vite): `index.html`, `main.js`, `js/`, `style.css`,
   `vite.config.js`. Build -> `dist/` (gitignored). Ungebaut läuft es nicht (nackte Imports).
 - **`tests/`** — `unit/` (node --test, browserlos), `web/` (Playwright gegen den Build).
 
 ## Harte Regeln
 - **`pipeline/config/` ist die einzige Quellenliste** – je Quelle eine Datei
-  (`quellen/kurzzeit|dauer/<code>.yaml`, der Dateiname ist der Code), die Datenlage je Land
+  (`quellen/kurzzeit|dauer|mengen/<code>.yaml`, der Dateiname ist der Code), die Datenlage je Land
   (`kommunen/<LAND>.yaml`), Rechtslage, Anfragevorlage, robots-Ausnahmen, Ferien
   (`kalender/ferien/<LAND>.csv`); Aufbau in `pipeline/config/README.md`. `nr` legt die
   Reihenfolge der Quellen in den Kartendaten fest: eine neue Quelle bekommt die nächste Nummer,
@@ -86,7 +92,12 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   Fixtures `tests/web/fixtures/dauer/`, und die Vertragsversion erhöhen (`VERSION` in
   `dauer/site.py` = `DAUER_VERSION` in `js/data/dauer.js`): Bis „Dauerzählstellen bauen“ nach dem
   Merge neu gebaut hat, überspringt der Vertragstest das alte Asset im PR; auf `main` hält er die
-  Auslieferung so lange an.
+  Auslieferung so lange an. Verkehrsmengen: `mengen/index.json` und die Eigenschaften in den
+  Kacheln (`q`, `k`, `kfz`, `sv`, `svp`, `j`, `zr`, `kl`, `s`, `n`, `id`, `h`; Ebenen `linien`,
+  `punkte`; Kopf von `pipeline/src/zaehlkarte/mengen/site.py`) – mitziehen: `js/data/mengen.js`,
+  `js/map/ebenen.js`, `js/ui/mengendetail.js`, `tests/web/vertrag.spec.js` und die Fixture
+  `tests/web/fixtures/mengen/` (`pipeline/werkzeuge/mengen_fixture.py`); Version: `VERSION` in
+  `mengen/site.py` = `MENGEN_VERSION` in `js/data/mengen.js`, wie bei den Dauerzählstellen.
 - **Nur Zählwerte, keine Einstufungen.** Je Verkehrsart Menge (und bei Schwerverkehr/Rad der
   Anteil). Kinder/Jugendliche nur als Zählkategorie (Tagesgang Fuß), keine Schwellen.
   Dauerzählstellen: eine Tagessumme nur aus allen Stunden des Tages (Zeitumstellung beachten),
@@ -106,6 +117,13 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   ihrer Klasse und mit deren Namen, die Legende nennt, welche Stadt welche Klasse zählt.
   Standardansicht: je Stelle der jüngste vollständig gezählte Schultag (so stehen alle Quellen
   zugleich in der Karte; der Tag steht bei jedem Wert), ein gewählter Tag gilt für alle.
+- **Verkehrsmengen: Kennwerte der Quelle, nie selbst gerechnet.** Nur in dieser Familie stehen
+  Jahres- oder Mehrjahresmittel – wie die Quelle sie veröffentlicht, mit Kennzahl (`DTV`, `DTVw`,
+  `24h`) und Jahr bzw. Zeitraum bei jedem Wert, in eigener Farbskala (Orange, nie die Blautöne der
+  Zählwerte). Nie umrechnen (kein DTVw zu DTV, kein DTV aus Stunden der Dauerzählstellen, kein
+  Mittel über Quellen oder Jahre), keine Modellwerte (Umlegungen eines Verkehrsmodells; im
+  Zweifel `status: research`). Eine 0 der Quelle bei Kfz heißt „keine Angabe“ (grau), nie 0.
+  Mehrere Quellen am selben Ort stehen nebeneinander, keine ersetzt die andere. Kein CSV-Export.
 - **Wording:** Quellkategorien Jugend, Kinder, Schüler heißen „Kinder/Jugendliche“.
   `-1`/fehlend heißt „nicht gezählt“, nie 0. Werte aus verschiedenen Zählfenstern nie
   ineinander umrechnen (keine Hochrechnung 7–19 -> 24 h); die Kennzahl-Art steht immer dabei.
@@ -131,10 +149,12 @@ Diese Datei = die Regeln, die in jeder Session gelten.
 - **MapLibre (ESM, v6):** nur über `js/lib/maplibre.js` importieren; wird NICHT gebündelt
   (versionierte Kopie + Importmap, `vite.config.js`). `appType: "mpa"` nicht entfernen.
   Die Karte wartet auf `style.load`, nicht auf `load` – sonst bliebe sie leer, wenn
-  OpenFreeMap nicht erreichbar ist.
+  OpenFreeMap nicht erreichbar ist. Kacheln der Verkehrsmengen über `pmtiles://` (npm-Paket
+  `pmtiles`, gepinnt; das Protokoll registriert `js/map/ebenen.js` einmal).
 - **`data-tip` nur an Hinweis-Zeichen (ⓘ), nie an Knöpfen oder Links:** der Tooltip fängt
   Klicks darauf ab (Touch). Bedienelemente bekommen `title`/`aria-label`.
 - **REIN halten** (kein DOM, kein window): `js/data/modell.js`, `js/data/dauer.js`, `js/data/kommune.js`,
+  `js/data/mengen.js`,
   `js/ui/diagramme.js`, `js/utils/permalinkFormat.js`, `js/utils/platzRechnung.js`,
   `js/sprache/texte.js` – browserlos getestet.
   Permalink-Kürzel sind Vertrag mit geteilten Links: nie umdeuten, nur ergänzen (die Sprache
@@ -173,14 +193,16 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   (Hinweise, Quellenbeschreibungen, Datenlage- und Anfragetexte) bleiben deutsch und tragen
   `lang="de"`; die Namen der Stände (DE/EN, je Familie) kommen mit `datenlage.json` aus
   `datenlage.py`. CSV-Exporte bleiben in beiden Sprachen gleich (deutsche Spalten und Werte).
-- **Neue Quelle:** eine Datei `pipeline/config/quellen/<familie>/<code>.yaml` mit der nächsten
-  `nr` (`status: research` bis der Adapter steht),
-  Adapter mit `lese(quelle, pfade, bericht)` und `Bericht`, Test mit synthetischer Datei.
-  Mehrere Kommunen mit gleichem Format teilen sich einen Adapter (`adapter:`). Kurzzeit: der
-  Abruf des Formats steht in `fetch.ABRUF`. Ferien und Feiertage gibt es für alle 16 Länder;
-  das Land der Quelle wählt den Kalender (`config/kalender/ferien/<LAND>.csv`). Meldet
-  `zaehlkarte kalender`, dass Ferien bald enden: nächsten KMK-Kalender mit
-  `werkzeuge/kmk_ferien.py` aus dem PDF nachtragen.
+- **Neue Quelle:** eine Datei `pipeline/config/quellen/<familie>/<code>.yaml` mit der nächsten `nr`
+  (`status: research` bis der Adapter steht), Adapter mit `lese(quelle, pfade, bericht)` und
+  `Bericht`, Test mit synthetischer Datei. Mehrere Kommunen mit gleichem Format teilen sich einen
+  Adapter (`adapter:`). Kurzzeit: der Abruf des Formats steht in `fetch.ABRUF`. Verkehrsmengen:
+  Adapter in `src/zaehlkarte/mengen/` mit `hole(quelle, pfade)` und `lese(quelle, pfade, bericht)`,
+  eingetragen in `bau.ADAPTER`; Geodaten liest die Pipeline selbst (`shapefile.py`, `projektion.py`,
+  `mengen/formate.py`), Kacheln baut manby – kein GDAL, geopandas oder tippecanoe. Ferien und
+  Feiertage gibt es für alle 16 Länder; das Land der Quelle wählt den Kalender
+  (`config/kalender/ferien/<LAND>.csv`). Meldet `zaehlkarte kalender`, dass Ferien bald enden:
+  nächsten KMK-Kalender mit `werkzeuge/kmk_ferien.py` aus dem PDF nachtragen.
 - **Frontend:** `npm run dev`; vor jedem Push `npm run test:unit` und `npm run test:web`
   (Playwright sperrt das Netz außer dem Testserver – die Karte muss ohne Hintergrund laufen).
   Neues Verhalten = neuer Test in `tests/web/`. Platz der schwebenden Panels regelt
@@ -191,16 +213,17 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   Kennung, für `*` und für die Kennungen von Claude; prüfen mit `tools/robots.py` (RFC 9309 samt
   `*` und `$`, Crawl-delay), nicht mit `urllib.robotparser`. FragDenStaat und GovData sperren
   Werkzeuge ganz (AGENTS.md, „Wo suchen“).
-- **Daten neu bauen:** Workflow „Kartendaten neu bauen“ (`.github/workflows/daten.yml`) oder
-  lokal `fetch` + `site`. Das Ergebnis kommt als PR. MobiData BW, nuernberg.de und die Portale
-  von Münster, Konstanz, Potsdam und Olpe sind aus manchen Entwicklungsumgebungen nicht
-  erreichbar – dann den Workflow nutzen. Dauerzählstellen: Workflow „Dauerzählstellen bauen“
-  (`.github/workflows/dauer.yml`, wöchentlich) – Ergebnis als Release-Asset, kein PR; danach
-  startet er die CI auf `main` neu. Das Berliner Archiv, `iot.hamburg.de`,
-  `opendata.readi.de` (Ettlingen) und die Rad-Quellen (MobiData BW, berlin.de, Open.NRW, die
-  Portale von Münster, Aachen, München, Würzburg, Neuss, Dortmund, Leipzig, Rostock, Bonn und
-  Düsseldorf, Bochums GitLab, die VMZ Niedersachsen, Dresdens OGC-API, planegg.de und
-  offenesdatenportal.de für Moers) sind aus der Sandbox ebenfalls nicht erreichbar
-  (Werkzeug-Branch `werkzeug/dauer`, `tools/lauf.sh`); GitHub geht (Münsters Repository).
+- **Daten neu bauen:** Workflow „Kartendaten neu bauen“ (`.github/workflows/daten.yml`) oder lokal
+  `fetch` + `site`. Das Ergebnis kommt als PR. MobiData BW, nuernberg.de und die Portale von
+  Münster, Konstanz, Potsdam und Olpe sind aus manchen Entwicklungsumgebungen nicht erreichbar –
+  dann den Workflow nutzen. Dauerzählstellen: Workflow „Dauerzählstellen bauen“
+  (`.github/workflows/dauer.yml`, wöchentlich) – Ergebnis als Release-Asset, kein PR; danach startet
+  er die CI auf `main` neu. Verkehrsmengen: Workflow „Verkehrsmengen bauen“
+  (`.github/workflows/mengen.yml`, monatlich) – ebenso Release-Asset, kein PR. Das Berliner Archiv,
+  `iot.hamburg.de`, `opendata.readi.de` (Ettlingen) und die Rad-Quellen (MobiData BW, berlin.de,
+  Open.NRW, die Portale von Münster, Aachen, München, Würzburg, Neuss, Dortmund, Leipzig, Rostock,
+  Bonn und Düsseldorf, Bochums GitLab, die VMZ Niedersachsen, Dresdens OGC-API, planegg.de und
+  offenesdatenportal.de für Moers) sind aus der Sandbox ebenfalls nicht erreichbar (Werkzeug-Branch
+  `werkzeug/dauer`, `tools/lauf.sh`); GitHub geht (Münsters Repository).
 - Push auf `main` = Produktiv-Deploy nach GitHub Pages (nach grünen Frontend-Tests). Größere
   Umbauten auf einem Branch mit PR.

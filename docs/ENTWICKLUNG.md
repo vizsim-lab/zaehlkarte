@@ -16,9 +16,15 @@ pipeline/            uv-Paket `zaehlkarte`: Rohdaten -> ein Zählungsschema -> K
                             Rad: mobidata_eco, muenster_rad, aachen_rad, berlin_rad,
                             muenchen_rad, ods_eco, dortmund_rad, essen_rad, bochum_rad,
                             bonn_rad, duesseldorf_rad, leipzig_rad, rostock_rad), eigener Bau
+  src/zaehlkarte/mengen/    Familie Verkehrsmengen (Adapter wfs, shape, tabelle, st, koeln,
+                            kommunal_wfs; Kacheln mit manby), eigener Bau
+  src/zaehlkarte/shapefile.py, projektion.py   Shapefile lesen, Gauß-Krüger/UTM nach Länge/Breite
+                            (ohne GDAL; Gemeinden und Verkehrsmengen)
 public/data/         die Kartendaten (erzeugt, im Git): manifest, index, details/NN, datenlage;
                      dazu stroeme/<quelle>-<jahr> (Werte je Strom und Arm, für andere Werkzeuge)
 public/data/dauer/   Dauerzählstellen (erzeugt, NICHT im Git – Release-Asset, siehe unten)
+public/data/mengen/  Verkehrsmengen: index.json und mengen.pmtiles (erzeugt, NICHT im Git –
+                     Release-Asset, siehe unten)
 public/logo/         Logo, Signet und kleines Zeichen (SVG); Favicons und App-Icon in public/
 docs/                Quellen, was die Karte zeigt, Entwicklung, Logo; DATENLAGE.md (erzeugt)
 index.html, main.js, js/, style.css   die Karte (Vite, MapLibre, Positron von OpenFreeMap)
@@ -33,6 +39,7 @@ uv run zaehlkarte fetch      # Rohdaten nach pipeline/data/raw/
 uv run zaehlkarte site       # Kartendaten nach public/data/
 uv run zaehlkarte datenlage  # nur datenlage.json und docs/DATENLAGE.md (geänderte Datenlage-Texte)
 uv run zaehlkarte dauer fetch && uv run zaehlkarte dauer site   # Dauerzählstellen
+uv run zaehlkarte mengen fetch && uv run zaehlkarte mengen site # Verkehrsmengen (mengen.pmtiles)
 uv run pytest && uvx ruff check
 
 # Karte (aus der Wurzel)
@@ -62,6 +69,20 @@ die Kurzzeitzählungen.
 Jede Dauerzählstelle bekommt beim Bau den Schlüssel der Gemeinde, in der sie liegt (`ags`, aus
 den Gemeindegrenzen VG250 des BKG, `pipeline/config/gemeinden.yaml`; einmal je Fassung geladen,
 im Actions-Cache). Fehlen die Grenzen, baut der Lauf trotzdem – ohne Gemeinde je Stelle.
+
+Die Verkehrsmengen baut der Workflow „Verkehrsmengen bauen“ (monatlich, von Hand und bei
+Änderungen an `pipeline/src/zaehlkarte/mengen/` oder `pipeline/config/quellen/mengen/`) als
+Release-Asset `verkehrsmengen/mengen.tar.gz` (rund 40 MB, darin `mengen/index.json` und
+`mengen/mengen.pmtiles`); die CI holt es wie das der Dauerzählstellen, fehlt es, bleibt der
+Umschalter „Verkehrsmengen“ aus. Die Quellen ändern sich selten (meist alle fünf Jahre mit der
+Straßenverkehrszählung); scheitert eine, bauen die anderen, und die Rohdaten liegen im
+Actions-Cache. Die Kacheln baut [manby](https://pypi.org/project/manby/) (Rust, als Python-Paket
+ohne weitere Abhängigkeiten) – ohne tippecanoe, GDAL und geopandas: Shapefile, GML, GeoJSON,
+CSV und Excel liest die Pipeline selbst, Gauß-Krüger und UTM rechnet `projektion.py`
+(Krüger-Reihe, DHDN nach ETRS89 mit den Parametern der .prj bzw. EPSG:1777; gegen PROJ unter
+1 mm). Eine
+kleine Fixture für die Browser-Tests (`tests/web/fixtures/mengen/`) erzeugt
+`pipeline/werkzeuge/mengen_fixture.py`.
 
 ## Gedächtnis
 

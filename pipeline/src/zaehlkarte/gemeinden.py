@@ -10,16 +10,16 @@ dauer/index.json); ein Kreis der Datenlage umfasst die Stellen mit seinem Kreiss
 ersten fünf Ziffern).
 
 Gelesen wird nur die Ebene der Gemeinden (`VG250_GEM`) aus dem ZIP „Ebenen“ – als Shapefile, ohne
-weitere Bibliothek (Formtyp Polygon). Das BKG liefert VG250 nur projiziert (2026: UTM Zone 32 auf
-ETRS89, Gauß-Krüger); die Lage der Stellen (Länge/Breite, WGS84 ≈ ETRS89 auf unter einen Meter)
-rechnet `_tm` in die Projektion der Datei um, die ihre .prj nennt (Transversale Mercator auf dem
-Ellipsoid GRS 80, Krüger-Reihe – auf Millimeter genau, weit mehr als VG250 braucht). Gauß-Krüger
-(Bessel, anderes Datum) lehnt `lese_zip` ab. Eine Stelle gehört zur Gemeinde, deren Fläche sie
-enthält (bei Land- und Wasserfläche zugleich zur Landfläche). Liegt sie knapp außerhalb jeder
-Fläche – VG250 ist generalisiert, Zählstellen stehen auch auf Brücken über Grenzflüsse –, gehört sie
-zur nächsten Gemeinde im Umkreis von `RAND_M` Metern; sonst bleibt `ags` leer. Die Datei ist über
-ihre Prüfsumme gepinnt; eine neue Fassung (jährlich zum 01.01.) kommt nur mit neuer URL und
-Prüfsumme in die Konfiguration.
+weitere Bibliothek (`shapefile.py`, Formtyp Polygon). Das BKG liefert VG250 nur projiziert (2026:
+UTM Zone 32 auf ETRS89, Gauß-Krüger); die Lage der Stellen (Länge/Breite, WGS84 ≈ ETRS89 auf unter
+einen Meter) rechnet `projektion.py` in die Projektion der Datei um, die ihre .prj nennt
+(Transversale Mercator auf dem Ellipsoid GRS 80, Krüger-Reihe – auf Millimeter genau, weit mehr als
+VG250 braucht). Gauß-Krüger (Bessel, anderes Datum) lehnt `lese_zip` ab. Eine Stelle gehört zur
+Gemeinde, deren Fläche sie enthält (bei Land- und Wasserfläche zugleich zur Landfläche). Liegt sie
+knapp außerhalb jeder Fläche – VG250 ist generalisiert, Zählstellen stehen auch auf Brücken über
+Grenzflüsse –, gehört sie zur nächsten Gemeinde im Umkreis von `RAND_M` Metern; sonst bleibt `ags`
+leer. Die Datei ist über ihre Prüfsumme gepinnt; eine neue Fassung (jährlich zum 01.01.) kommt nur
+mit neuer URL und Prüfsumme in die Konfiguration.
 """
 
 from __future__ import annotations

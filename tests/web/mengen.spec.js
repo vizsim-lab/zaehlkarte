@@ -93,7 +93,7 @@ test("Verkehrsmengen: umschalten, Legende, Klick auf einen Abschnitt, Permalink"
   expect(fehler).toEqual([]);
 });
 
-test("Verkehrsmengen: Permalink f=v öffnet die Familie, ohne Daten bleibt der Chip aus", async ({ page }) => {
+test("Verkehrsmengen: Permalink f=v&t=sv.menge öffnet Familie und Thema", async ({ page }) => {
   await mitMengen(page);
   await oeffne(page, "#f=v&t=sv.menge");
   await page.waitForFunction(() => window.__app.zustand.familie === "v" && window.__app.mengen());

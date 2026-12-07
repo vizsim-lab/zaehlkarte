@@ -1,11 +1,14 @@
 # Was die Karte zeigt
 
-Zwei Familien, beide nur mit gezählten Werten im Zeitverlauf: **Kurzzeitzählungen** (Werte je
+Drei Familien. Zwei zeigen gezählte Werte im Zeitverlauf: **Kurzzeitzählungen** (Werte je
 Zählung) und **Dauerzählstellen** (Stunden- und Tageswerte) – gleich, wer zählt: gesucht sind
-Werte je Stunde oder je Tag an einer bestimmten Stelle.
-Nicht gemeint sind Jahresmittel (DTV/DTVw), Verkehrsmengenkarten und Modellwerte – dafür gibt
-es [vizsim/svz](https://github.com/vizsim/svz). Liefert eine Quelle beides, nimmt jedes Repo
-seinen Teil: Hamburgs DTV-Tabelle gehört nach svz, die Stundenwerte der Wärmebildkameras hierher.
+Werte je Stunde oder je Tag an einer bestimmten Stelle. Die dritte, die **Verkehrsmengen**, zeigt
+die Kennwerte, die Länder, die BASt und große Städte je Straßenabschnitt oder Zählstelle
+veröffentlichen (DTV, DTVw, 24-h-Mittel; übernommen aus [vizsim/svz](https://github.com/vizsim/svz)),
+wie geliefert und in eigener Farbskala (unten, [Verkehrsmengen](#verkehrsmengen)). Nicht gemeint
+sind Modellwerte. Liefert eine Quelle beides, steht jedes in seiner Familie: Berlins
+Detektor-Stunden bei den Dauerzählstellen, die Verkehrsmengenkarte DTVw 2023 bei den
+Verkehrsmengen.
 Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen stehen in
 [vizsim/berlin-traffic-counts_schulwege](https://github.com/vizsim/berlin-traffic-counts_schulwege).
 
@@ -43,6 +46,11 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   Die Karte zeigt je Stelle die Tagessumme ihres jüngsten vollständig gezählten Schultags oder
   eines wählbaren Tags (Kfz zuerst, Rad, Fuß und Lkw/Schwerverkehr über die Chips), die
   Seitenleiste die Tagessummen der ganzen Reihe und den Tagesgang des Tags.
+- **Verkehrsmengen** (dritter Umschalter oben in der Legende): je Straßenabschnitt oder
+  Zählstelle der Kennwert der Quelle – Verkehrsmengenkarten von neun Ländern, die
+  Straßenverkehrszählung 2021 der BASt an Autobahnen und Bundesstraßen, Köln, Düsseldorf und
+  Frankfurt am Main. Kfz und Schwerverkehr, mit Kennzahl und Jahr bei jedem Wert; kein
+  Tagesgang, kein CSV.
 - **Platz für die Karte**: Links stehen die Suche, darunter die Seitenleiste einer Stelle oder der
   Steckbrief und ganz unten die Knopfleiste (Hintergrundkarte, Plus, Minus, Kompass); die
   Seitenleiste endet über der Leiste, die Leiste rückt nie. Rechts steht die Legende. Blieben
@@ -241,3 +249,50 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   fehlt eine davon
   oder ist unvollständig – der Tag gilt als nicht vollständig gezählt. Leipzig führt beide
   Stunden, Aachen liefert UTC.
+
+## Verkehrsmengen
+
+Die dritte Familie (Umschalter „Verkehrsmengen“, im Link `f=v`): Verkehrsmengenkarten der Länder,
+die Straßenverkehrszählung der BASt an den Bundesfernstraßen und die Werte großer Städte, je
+Straßenabschnitt als Linie oder je Zählstelle als Punkt. Übernommen aus
+[vizsim/svz](https://github.com/vizsim/svz) (Dezember 2026); die Quellen stehen in
+[QUELLEN.md](QUELLEN.md#verkehrsmengen).
+
+- **Kennwerte der Quelle, nie selbst gerechnet.** Jeder Wert ist die Kennzahl, die die Quelle
+  veröffentlicht: meist der **DTV** (durchschnittliche tägliche Verkehrsstärke über alle Tage
+  eines Jahres, an den meisten Stellen aus Zählungen an wenigen Tagen hochgerechnet), in Berlin
+  und Köln der **DTVw** (nur Werktage), in Frankfurt das **24-h-Mittel** der Zählungen an
+  Werktagen ohne Hochrechnung aufs Jahr. Kennzahl und Jahr (oder Zeitraum) stehen bei jedem Wert –
+  im Kärtchen, in der Seitenleiste und in der Legende, die die Quellen mit anderer Kennzahl als
+  dem DTV nennt. Umgerechnet wird nichts: kein DTVw zum DTV, kein DTV aus den Stunden der
+  Dauerzählstellen, kein Mittel über Quellen. Modellwerte (Umlegungen eines Verkehrsmodells)
+  kommen nicht in die Karte (Hamburgs Verkehrsmengen 2019 deshalb noch nicht, siehe
+  [QUELLEN.md](QUELLEN.md#verkehrsmengen)).
+- **Eigene Farbskala:** Orange, hell für wenig, dunkel für viel – anders als die Blautöne der
+  gezählten Werte, damit niemand einen Kennwert für einen gezählten Tag hält. Stufen für Kfz:
+  unter 2.000, 4.000, 8.000, 15.000 und mehr je Tag; für Schwerverkehr: unter 150, 400, 1.000,
+  3.000 und mehr. Linien werden mit dem Wert breiter. Grau heißt „keine Angabe“: Die Quelle
+  nennt für den Abschnitt keinen Wert. Viele Quellen schreiben dann 0; die Zählkarte nimmt eine 0
+  bei Kfz nie als Wert (Schwerverkehr 0 nur neben einem Kfz-Wert).
+- **Schwerverkehr** heißt, wie die Quelle ihn nennt: meist „Schwerverkehr“, in Berlin und
+  Frankfurt „Lkw“; Düsseldorf: Summe der Ebenen Lkw ohne und mit Anhänger und Busse, Frankfurt:
+  Lkw ohne und mit Anhänger. Nennt eine Quelle nur den Anteil, steht der Anteil.
+- **Mehrere Quellen am selben Ort** stehen nebeneinander, keine ersetzt eine andere: Die BASt
+  zählt an Bundesstraßen oft dieselben Stellen wie das Land (meist mit denselben Werten), Köln,
+  Düsseldorf und Frankfurt liegen über dem Netz des Landes. Punkte (Zählstellen) liegen über den
+  Linien, hohe Werte über niedrigen.
+- **Was bei welchem Maßstab zu sehen ist** (wie in vizsim/svz): Zoom 5 ab 10.000 Kfz je Tag,
+  6 ab 2.000, 7 ab 1.000, sonst ab 8; Abschnitte ohne Wert und die Netze der Städte ab Zoom 8.
+- **Kärtchen und Seitenleiste:** Name bzw. Straße, Wert mit Kennzahl und Jahr, Schwerverkehr,
+  Straßenklasse und Kennung laut Quelle, Hinweise der Quelle und die Lizenz. Köln nennt Werte je
+  Fahrtrichtung: Die Karte zeigt je Kante das jüngste Jahr, in dem beide Richtungen einen Wert
+  haben (ihre Summe); hat nur eine Richtung einen, steht deren Wert mit dem Hinweis „Wert nur
+  einer Fahrtrichtung“.
+- **Kein CSV-Export und kein Steckbrief:** Die Werte stehen in den Kacheln, nicht je Stelle wie bei
+  den anderen Familien; den Download gibt es bei den Quellen selbst (Link in der Legende). Der
+  Steckbrief einer Kommune zählt die Verkehrsmengen nicht mit, die Datenlage kennt sie nicht.
+- **Technik:** Eine Kacheldatei (`mengen.pmtiles`, rund 50 MB, Zoom 5–14, Ebenen `linien` und
+  `punkte`), gebaut mit [manby](https://pypi.org/project/manby/) ohne GDAL, geopandas und
+  tippecanoe; die Karte liest sie über HTTP-Range-Anfragen (Paket `pmtiles`). Dazu
+  `mengen/index.json` mit den Quellen, Lizenzen und Hinweisen. Beides baut der Workflow
+  „Verkehrsmengen bauen“ einmal im Monat als Release-Asset (ENTWICKLUNG.md).
