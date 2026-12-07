@@ -363,6 +363,26 @@ def test_leipzig_hole_gedaechtnis_und_lese(pfade, monkeypatch):
     assert r.doppelt[0, i(RUECK)] and summe[0, i(date(2026, 10, 26))] == 240
     assert b.monate == ["2026-10"]
 
+    # Standorte im Gedächtnis: Fehlt standorte.csv (Abruf gescheitert, kein Rückfall im Cache),
+    # nimmt `lese` die Kopie aus dem Release; eine Antwort ohne Standort ersetzt keine von beiden
+    ordner = pfade.roh / "leipzig_rad"
+    kopie = ordner / "gedaechtnis" / leipzig_rad.STAMMDATEN
+    assert kopie.read_text(encoding="utf-8") == standorte
+    standorte_alt, standorte = standorte, standorte.splitlines()[0] + "\n"
+    assert "keine Standorte geliefert, die alten bleiben" in leipzig_rad.hole(q, pfade)[0]
+    assert kopie.read_text(encoding="utf-8") == standorte_alt
+    assert (ordner / "standorte.csv").read_text(encoding="utf-8") == standorte_alt
+    (ordner / "standorte.csv").unlink()
+    b2 = leipzig_rad.Bericht()
+    r2 = leipzig_rad.lese(q, pfade, b2)
+    assert b2.stammdaten_gedaechtnis and any("Standorte aus dem Gedächtnis" in z
+                                             for z in b2.zeilen())
+    assert [(s.kennung, s.name, s.lon, s.lat) for s in r2.stellen] == [
+        (s.kennung, s.name, s.lon, s.lat) for s in r.stellen]
+    kopie.unlink()
+    with pytest.raises(ValueError, match="keine Standorte"):
+        leipzig_rad.lese(q, pfade, leipzig_rad.Bericht())
+
 
 # ---------------------------------------------------------------- Werkzeug: KMK-Ferien
 def lz_tage_csv(zeilen: list[tuple]) -> str:

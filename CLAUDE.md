@@ -28,12 +28,14 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   Git (gitignored): Workflow „Dauerzählstellen bauen“ legt sie als Release-Asset
   `dauerzaehlstellen/dauer.tar.gz` ab, die CI holt es vor dem Build. Im selben Release liegt
   das **Gedächtnis** der Quellen, die Stundenwerte nur kurz vorhalten (Hamburg: zwei Monate,
-  Leipzig: 31 Tage; Hamburg dazu die Tageswerte, `tage_JJJJ.csv.gz`):
+  Leipzig: 31 Tage; dazu die Tageswerte, `tage_JJJJ.csv.gz`, und die Stammdaten des letzten
+  gelungenen Abrufs, `stammdaten.*` – mit ihnen baut der Lauf, wenn die Quelle nicht antwortet):
   Assets `<code>__<datei>` aus `pipeline/data/raw/<code>/gedaechtnis/`, geholt und abgelegt von
   `pipeline/werkzeuge/gedaechtnis.py` – nie löschen, nie mit weniger Werten ersetzen (sonst
-  sind die Stunden verloren). Eine zweite Kopie jeder Fassung liegt je Jahr im Release
-  `gedaechtnis-kopie-JJJJ` (ebenso nie löschen); `zaehlkarte dauer frische` macht den
-  Wochenlauf rot, wenn das Gedächtnis einer Quelle seit 10 Tagen nicht gewachsen ist.
+  sind die Stunden verloren; Stammdaten: die jüngste Fassung, nie eine ohne Stelle). Eine
+  zweite Kopie jeder Fassung liegt je Jahr im Release `gedaechtnis-kopie-JJJJ` (ebenso nie
+  löschen); `zaehlkarte dauer frische` macht den Wochenlauf rot, wenn das Gedächtnis einer
+  Quelle seit 10 Tagen nicht gewachsen ist.
 - **Repo-Wurzel** — das Frontend (Vite): `index.html`, `main.js`, `js/`, `style.css`,
   `vite.config.js`. Build -> `dist/` (gitignored). Ungebaut läuft es nicht (nackte Imports).
 - **`tests/`** — `unit/` (node --test, browserlos), `web/` (Playwright gegen den Build).

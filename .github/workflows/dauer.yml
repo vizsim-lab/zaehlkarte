@@ -188,12 +188,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Kartendaten der Familie Dauerzählstellen (dauer.tar.gz, public/data/dauer/) und das Gedächtnis der Quellen, die ihre Stundenwerte nur Wochen bis Monate vorhalten (Assets <code>__<datei>; Monatsdateien mit den Stundenwerten und, für Hamburg, Jahresdateien mit den Tageswerten, wie geliefert – Hamburg: dl-de/by-2-0, Freie und Hansestadt Hamburg, Behörde für Verkehr und Mobilitätswende; Leipzig: dl-de/by-2-0, Stadt Leipzig; strassen.json: © OpenStreetMap-Mitwirkende, ODbL). Gebaut vom Workflow „Dauerzählstellen bauen“."
+          notes="Kartendaten der Familie Dauerzählstellen (dauer.tar.gz, public/data/dauer/) und das Gedächtnis der Quellen, die ihre Stundenwerte nur Wochen bis Monate vorhalten (Assets <code>__<datei>; Monatsdateien mit den Stundenwerten, Jahresdateien mit den Tageswerten und die Stammdaten des letzten gelungenen Abrufs, stammdaten.*, wie geliefert – Hamburg: dl-de/by-2-0, Freie und Hansestadt Hamburg, Behörde für Verkehr und Mobilitätswende; Leipzig: dl-de/by-2-0, Stadt Leipzig; strassen.json: © OpenStreetMap-Mitwirkende, ODbL). Gebaut vom Workflow „Dauerzählstellen bauen“."
           if gh release view dauerzaehlstellen > /dev/null 2>&1; then
             gh release edit dauerzaehlstellen --notes "$notes"
           else
             gh release create dauerzaehlstellen --latest=false --title "Daten: Dauerzählstellen" --notes "$notes"
           fi
+      # Gedächtnis: Stunden, Tage und Stammdaten (stammdaten.*) der Quellen, die ihre Stunden nur
+      # kurz vorhalten. Mit den Stammdaten baut der Lauf auch, wenn die Quelle nicht antwortet und
+      # ihr Rückfall im Actions-Cache fehlt (Hamburg, 07.12.2026: Abbruch ohne `stellen.json`).
       - name: Gedächtnis holen
         working-directory: pipeline
         env:
