@@ -11,11 +11,14 @@
 # Scheitert eine Quelle, wird mit ihrem letzten Stand gebaut; der Bericht nennt sie.
 #
 # Auf dem Branch `verkehrsmengen` (Entwurf, noch kein PR): kein Release, kein Neustart der CI – der
-# Lauf legt Kartendaten, Bericht und Rohdaten nur als Artefakte ab. Vor dem Merge den Branch aus
-# `on.push.branches` nehmen.
+# Lauf legt Kartendaten, Bericht und Rohdaten nur als Artefakte ab. Gestartet über die CI des
+# Branches (von Hand, `gh workflow run ci.yml --ref verkehrsmengen`; Pushes aus den Sitzungen
+# starten keinen Lauf). Vor dem Merge den Branch aus `on.push.branches` und den Job „mengen“ aus
+# ci.yml nehmen.
 name: Verkehrsmengen bauen
 
 on:
+  workflow_call:  # vorerst: von der CI des Branches aus (siehe ci.yml, Job „mengen“)
   workflow_dispatch:
   schedule:
     - cron: "23 4 3 * *"

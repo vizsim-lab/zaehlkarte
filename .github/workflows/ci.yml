@@ -77,6 +77,60 @@ jobs:
         with:
           path: dist/
 
+  # Vorübergehend (Branch `verkehrsmengen`, Entwurf): den Bau der Verkehrsmengen und eine Probe der
+  # BASt-Stundenwerte von Hand starten – Pushes aus den Sitzungen starten keine Läufe. Vor dem Merge
+  # beide Jobs entfernen.
+  mengen:
+    name: Verkehrsmengen bauen (Branch-Entwurf)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/verkehrsmengen' }}
+    permissions:
+      contents: write
+      actions: write
+    uses: ./.github/workflows/mengen.yml
+
+  bast_probe:
+    name: Probe BASt-Stundenwerte (Branch-Entwurf)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/verkehrsmengen' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.1.0
+      - run: uv sync --locked
+      - name: Über abruf holen (robots.txt)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bast"
+          uv run python - "$RUNNER_TEMP/bast" <<'PY'
+          import sys, traceback
+          from pathlib import Path
+          from zaehlkarte import abruf
+          ziel = Path(sys.argv[1])
+          urls = {
+              "zst1706_2025.zip": "https://www.bast.de/videos/2025/zst1706.zip",
+              "jawe2025_tabelle.html": "https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/Daten/2025_1/Jawe2025.html?map=0",
+              "jawe2025_karte.html": "https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/Daten/2025_1/Jawe2025.html?map=1",
+              "stundenwerte.html": "https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/Stundenwerte.html",
+              "nutzungsbedingungen.html": "https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/Nutzungsbedingungen.html",
+              "datensatzbeschreibung.pdf": "https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/pdf-dateien/datensatzbeschreibung-Stundendaten.pdf?__blob=publicationFile&v=1",
+          }
+          for name, url in urls.items():
+              try:
+                  p = abruf.lade(url, ziel / name)
+                  print(f"{name}: {p.stat().st_size} Bytes")
+              except Exception as e:
+                  print(f"{name}: FEHLER {e!r}")
+          r = abruf.regeln("https://www.bast.de/")
+          print("robots.txt bast.de, Crawl-delay:", r.abstand)
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bast-probe
+          path: ${{ runner.temp }}/bast
+          retention-days: 7
+
   deploy:
     name: Deploy (GitHub Pages)
     needs: web
