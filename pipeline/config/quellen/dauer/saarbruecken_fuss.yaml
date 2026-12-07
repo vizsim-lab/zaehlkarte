@@ -3,7 +3,8 @@
 # öffentlich seit 26.11.2026): Personen je Tag, je Kalenderwoche eine Zeile, Januar 2022 bis
 # April 2026, dazu eine Woche im April 2019 (Fund vom 07.12.2026, Projektnotiz
 # `claude/bewegung-quellen-2026-12.md`; geprüft im Werkzeug-Branch `werkzeug/dauer`,
-# ergebnis/saarbruecken_fuss/). Aufbau und Fallen im Adapter und in AGENTS.md.
+# ergebnis/saarbruecken_fuss/, Lage: ergebnis/saarbruecken_osm/). Aufbau und Fallen im Adapter
+# und in AGENTS.md.
 # Lizenz: Das Portal nennt nur „datenliz-de“ (CKAN-Feld license_id, ohne Eintrag in seiner
 # Lizenzliste) – Datenlizenz Deutschland ohne Variante. Die Zählkarte nennt die strengere,
 # Namensnennung 2.0, mit Hinweis; offen: die Variante bei opendata@saarbruecken.de erfragen
@@ -25,11 +26,11 @@ stelle:
   kennung: bahnhofstrasse
   name: Bahnhofstraße
   abschnitt: Fußgängerzone
-  lon: 6.99426
-  lat: 49.23661
+  lon: 6.99323  # Mitte der 789 m langen Fußgängerzone, auf OSM-Weg 188445054
+  lat: 49.23601
   hinweise:
     - >-
-      Lage ungefähr: Mitte der Fußgängerzone Bahnhofstraße laut OpenStreetMap
+      Lage ungefähr: Mitte der Fußgängerzone Bahnhofstraße (rund 790 m) laut OpenStreetMap
       (© OpenStreetMap-Mitwirkende, ODbL) – den Ort des Zählers nennt die Quelle nicht.
 titel: >-
   Landeshauptstadt Saarbrücken: Passantenfrequenz Bahnhofstraße (verändert: Tageswerte aus den

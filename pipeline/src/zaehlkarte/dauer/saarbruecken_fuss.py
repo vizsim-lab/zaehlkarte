@@ -10,7 +10,10 @@ Aufbau (Stand Dezember 2026, Ressource vom 23.06.2026):
   zu einem nicht erklärten Bezugswert und wird nicht übernommen.
 - Das Datum eines Werts ergibt sich aus Kalenderwoche (ISO 8601, Jahr in Klammern) und Wochentag.
   „Datum“ nennt Anfang und Ende der Woche ohne Jahr. Passt die Woche zu keinem der beiden, wird
-  sie nicht übernommen; Tippfehler an einem Ende („25.08. bis 31.09.“) stehen im Bericht.
+  sie nicht übernommen; Tippfehler an einem Ende stehen im Bericht (2025: KW 5 „27.01. bis
+  02.03.“, KW 35 „25.08. bis 31.09.“).
+- Datei: UTF-8 ohne BOM, Zeilenende CRLF, 224 Wochen (KW 1/2022 bis KW 15/2026 absteigend, dann
+  KW 15/2019); alle Wochensummen stimmen, keine leeren Zellen.
 - Fallen: Wochen mit denselben sieben Werten (KW 35 und KW 37 2025) – eine ist eine Kopie, welche,
   sagt die Datei nicht: beide nicht übernommen. Weicht „Summe“ von der Summe der Tage ab, ist eine
   Zelle falsch, welche, ist unklar: die Woche nicht übernommen. Dieselbe Woche zweimal mit

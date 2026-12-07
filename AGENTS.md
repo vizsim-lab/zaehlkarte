@@ -1213,6 +1213,34 @@ robots.txt für alle Robots sperrt. Seitdem:
       private.coffee; Nominatim sperrt robots.txt für die Kennungen des Werkzeugs. Erkundet mit
       `tools/moers_fuss_erkunden.py` und `tools/moers_fuss_lizenz.py` (`werkzeug/dauer`,
       `ergebnis/moers_fuss/`, `ergebnis/moers_fuss_lizenz/`, `ergebnis/moers_fuss_osm2/`).
+    - **Saarbrücken** (`saarbruecken_fuss`, gefunden 07.12.2026; Landeshauptstadt Saarbrücken,
+      Amt für Wirtschaftsförderung & Arbeitsmarkt): Datensatz „Passantenfrequenz Bahnhofstraße
+      2019 - 2026“ im Open-Data-Portal der Stadt (CKAN, `opendata.saarbruecken.de`, öffentlich seit
+      26.11.2026; robots.txt sperrt nur `/dataset?*`, die API ist frei). Abruf über `package_show`
+      mit der Kennung (`6f65e931-…`; der Name trägt die Jahre), daraus die eine CSV-Ressource
+      (20.807 Bytes, hochgeladen 23.06.2026, „jährlich“). UTF-8 ohne BOM, CRLF, Kopf
+      `Datum;KW;Montag;…;Sonntag;Summe;Veränderung Datum zu Bezugswert`, je Kalenderwoche eine
+      Zeile („06.04. bis 12.04.;KW 15 (2026);15976;…;297739;1“): Personen je Wochentag, keine
+      Stunden, keine Richtungen – in der Karte als Tageswerte der Quelle. 224 Wochen, KW 1/2022 bis
+      KW 15/2026 absteigend und lückenlos, dazu KW 15/2019 am Ende. Die letzte Spalte (Verhältnis
+      zu einem nicht erklärten Bezugswert) nicht übernommen. Fallen: „Datum“ ohne Jahr, zweimal
+      mit Tippfehler am Ende (KW 5/2025 „27.01. bis 02.03.“, KW 35/2025 „25.08. bis 31.09.“) – die
+      Woche kommt aus „KW“, Anfang und Ende werden geprüft, eine Woche ohne passendes Ende und
+      ohne passenden Anfang fiele heraus; KW 35 und KW 37 2025 mit denselben sieben Werten (eine ist
+      eine Kopie, welche, sagt die Datei nicht – beide nicht übernommen, wie Moers „August 2024“);
+      Leerzeichen in „KW 12 (2026) “. Alle Wochensummen stimmen, keine leeren Zellen, keine 0. In
+      der Karte 1.554 Tageswerte (08.04.2019 bis 12.04.2026); Median 34.782, Sonntage meist 7.000
+      bis 15.000 (niedrigster 4.176 am 06.02.2022), Adventssamstage 90.000 bis 114.000, höchster
+      135.037 am 03.10.2025 (zentrale Feier zum Tag der Deutschen Einheit in Saarbrücken).
+      **Lizenz:** CKAN-Feld `license_id` „datenliz-de“, das in der Lizenzliste des Portals fehlt
+      (die Seite zeigt nur den Namen) – Datenlizenz Deutschland ohne Variante; in der Karte
+      dl-de/by-2-0, die strengere, mit Hinweis. Offen: die Variante erfragen bei der fachlich
+      verantwortlichen Stelle laut Datensatz, opendata@saarbruecken.de (veröffentlichende Stelle:
+      wifoe@saarbruecken.de). **Lage:** Zählverfahren und Ort des Zählers nennt der Datensatz nicht,
+      OSM kennt dort keinen Passantenzähler – Mitte der Fußgängerzone (789 m, OSM-Weg 188445054;
+      Overpass über maps.mail.ru mit Ausschnitt, private.coffee antwortete leer). Geprüft mit
+      `tools/quelle_pruefen.py` und `tools/saarbruecken_osm.py` (`werkzeug/dauer`,
+      `ergebnis/saarbruecken_fuss/` samt Rohdatei, `ergebnis/saarbruecken_osm/`).
     - **Geprüft, nichts für Fuß** (15.11.2026; `werkzeug/bw`, `tools/bw_fl1.py`, `bw_fl2.py`,
       `ergebnis/bw/fl1/`, `fl2/`): Freiburgs FR.ITZ-Datensatz „Fahrrad-Zählstellen Zeitreihe“
       (ID 3800, dl-de/by-2-0, 01.01.2015–02.04.2026, 653.041 Zeilen) hat zwar die Spalte „Art der

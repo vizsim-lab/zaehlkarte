@@ -38,8 +38,9 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   Baden-Württemberg und in Niedersachsen die der VMZ Niedersachsen (Landesbehörde für Straßenbau
   und Verkehr, Hannover, Region Hannover, Braunschweig und vier weitere Kommunen), dazu der
   Radschnellweg RS5 in Neuss und Augsburgs Radzählstationen (nur Tageswerte); Fuß in Augsburg
-  (Passantenzählung Annastraße), Würzburg (Passantenzählung an drei Standorten der Innenstadt)
-  und Bochum (fünf Rad- und Fuß-Zählstellen).
+  (Passantenzählung Annastraße), Würzburg (Passantenzählung an drei Standorten der Innenstadt),
+  Bochum (fünf Rad- und Fuß-Zählstellen), Moers (Personenzählung Steinstraße) und Saarbrücken
+  (Passantenzählung Bahnhofstraße, nur Tageswerte).
   Die Karte zeigt je Stelle die Tagessumme ihres jüngsten vollständig gezählten Schultags oder
   eines wählbaren Tags (Kfz zuerst, Rad, Fuß und Lkw/Schwerverkehr über die Chips), die
   Seitenleiste die Tagessummen der ganzen Reihe und den Tagesgang des Tags.
@@ -123,11 +124,11 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   2–3 Uhr zweimal, mit Hinweis); führt eine Quelle dann nur eine dieser Stunden, ist der Tag
   nicht vollständig gezählt.
 - **Tageswerte der Quelle:** Liefert eine Quelle für eine Stelle nur Tageswerte (Augsburgs
-  Radzählstationen; Hamburg und Leipzig vor den Stunden, die die Zählkarte seit August bzw.
-  Oktober 2026 aufhebt; Würzburgs Passanten vor 2024), zeigt die Karte deren Tageswert wie
-  geliefert – „Tageswert der Quelle“ im
-  Hover, in der Seitenleiste und als Hinweis in der Legende, ohne Tagesgang; ob jede Stunde
-  gezählt ist, lässt sich dort nicht prüfen. Tageswerte gelten nur vor der ersten gezählten
+  Radzählstationen, Saarbrückens Passanten; Hamburg und Leipzig vor den Stunden, die die
+  Zählkarte seit August bzw. Oktober 2026 aufhebt; Würzburgs Passanten vor 2024), zeigt die
+  Karte deren Tageswert wie geliefert – „Tageswert der Quelle“ im Hover, in der Seitenleiste
+  und als Hinweis in der Legende, ohne Tagesgang; ob jede Stunde gezählt ist, lässt sich dort
+  nicht prüfen. Tageswerte gelten nur vor der ersten gezählten
   Stunde einer Stelle, nie als Ersatz fehlender Stunden, und nie aus Wochen-, Monats- oder
   Jahreswerten. Der Tag der Quelle kann vom Kalendertag 0–24 Uhr abweichen (Leipzig: UTC-Tag,
   1 bis 1 Uhr, im Sommer 2 bis 2 Uhr) – das steht im Verfahren der Seitenleiste und als Hinweis
@@ -156,7 +157,7 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   welche Stadt welche Klasse zählt. Welche Verkehrsarten es gibt, richtet sich nach den Quellen
   (Kfz, Lkw/Schwerverkehr, Rad, Fuß); die Karte öffnet mit Kfz. Die Stufen für Fuß trennen Rad-
   und Fußwege (Bochum: meist 100 bis 500 am Tag) von Fußgängerzonen (Augsburg: rund 17.600,
-  Würzburg: im Median 14.000 bis 25.000 je Standort).
+  Würzburg: im Median 14.000 bis 25.000 je Standort, Saarbrücken: rund 35.000).
 - **Datenlage und Steckbrief:** Je Kommune hat jede Familie ihren eigenen Stand und ihre
   Belege; beide nutzen dieselben Stände (in der Karte, offen, herausgegeben, aussichtsreich, ohne
   Lizenz, nur Summen, nichts offen …). Der Steckbrief zählt zu einer Kommune die Stellen ihrer
