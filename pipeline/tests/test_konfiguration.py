@@ -389,3 +389,18 @@ def test_datenlage_anfrage_und_kontakt():
         if a is not None:
             assert isinstance(a, dict) and set(a) <= ANFRAGE, f"{_name(e)}: anfrage {a!r}"
             assert k, f"{_name(e)}: Anfrage ohne Kontakt"
+
+
+def test_dauerquellen_mit_rueckfall_im_cache():
+    """Scheitert der Abruf einer Dauer-Quelle, baut „Dauerzählstellen bauen“ mit ihrem letzten
+    Stand – dafür müssen ihre Rohdaten zwischen den Läufen im Actions-Cache liegen (bei Quellen mit
+    Gedächtnis wenigstens die Stammdaten). Fehlte er, brach der ganze Bau ab (Hamburg, 07.12.2026:
+    ohne `stellen.json`)."""
+    workflow = yaml.safe_load((Pfade().repo / ".github" / "workflows" / "dauer.yml")
+                              .read_text(encoding="utf-8"))
+    pfade = [p.strip() for s in workflow["jobs"]["dauer"]["steps"]
+             if str(s.get("uses", "")).startswith("actions/cache@")
+             for p in str(s["with"]["path"]).splitlines() if p.strip()]
+    ohne = [c for c, q in DAUER.items() if q["status"] == "live" and not any(
+        p == f"pipeline/data/raw/{c}" or p.startswith(f"pipeline/data/raw/{c}/") for p in pfade)]
+    assert not ohne, f"ohne Rückfall im Actions-Cache (.github/workflows/dauer.yml): {ohne}"

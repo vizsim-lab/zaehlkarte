@@ -8,6 +8,8 @@ sonst die Gruppe `*`:
   vereinheitlicht. Mehrere Gruppen für dieselbe Kennung gelten zusammen.
 - robots.txt mit 4xx (auch 401/403, wie RFC 9309 es vorsieht – etwa bei Objektspeichern ohne
   robots.txt): alles erlaubt; 429, 5xx oder nicht erreichbar (drei Versuche): alles gesperrt.
+  Die Meldung nennt dann den Status bzw. den Fehler („robots.txt von … nicht erreichbar“) – so
+  sieht eine Störung beim Betreiber nicht wie eine neue Sperre aus.
 - Crawl-delay der Gruppe: so viele Sekunden Abstand zwischen zwei Abrufen desselben Hosts
   (höchstens 60); ohne Angabe kein zusätzlicher Abstand.
 - Weiterleitungen: jedes Ziel wird ebenso geprüft.
@@ -57,8 +59,11 @@ def _muster(regel: str) -> re.Pattern:
 class Regeln:
     """Die Regeln einer robots.txt, die für die Kennung der Pipeline gelten."""
 
-    def __init__(self, text: str = "", *, alles: bool | None = None, kennung: str = KENNUNG):
+    def __init__(self, text: str = "", *, alles: bool | None = None, kennung: str = KENNUNG,
+                 nicht_erreichbar: str = ""):
         self.alles = alles  # True: alles erlaubt, False: alles gesperrt, None: nach Regeln
+        # alles gesperrt, weil die robots.txt nicht lud: warum („Status 503“, „keine Antwort: …“)
+        self.nicht_erreichbar = nicht_erreichbar
         self.regeln: list[tuple[int, bool, re.Pattern]] = []
         self.abstand: float | None = None
         if alles is None:
@@ -140,18 +145,22 @@ def _basis(url: str) -> str:
 
 
 def _robots_text(basis: str) -> tuple[int, str]:
-    """(HTTP-Status, Text) der robots.txt eines Hosts; Status 0: nicht erreichbar."""
+    """(HTTP-Status, Text) der robots.txt eines Hosts. Nach drei vergeblichen Versuchen der
+    letzte Ausgang: bei 429 und 5xx der Status (Text leer), ohne Antwort Status 0 und statt des
+    Texts der Fehler (etwa „ConnectTimeout“) – für die Meldung in `pruefe`."""
+    status, fehler = 0, ""
     for versuch in range(3):
         try:
             r = requests.get(basis + "/robots.txt", headers=UA, timeout=30)
             if r.status_code < 500 and r.status_code != 429:
                 text = r.content[:500_000].decode("utf-8-sig", "replace") if r.ok else ""
                 return r.status_code, text
-        except requests.RequestException:
-            pass
+            status, fehler = r.status_code, ""
+        except requests.RequestException as e:
+            status, fehler = 0, type(e).__name__
         if versuch < 2:
             time.sleep(5 * (versuch + 1))
-    return 0, ""
+    return status, fehler
 
 
 def regeln(url: str) -> Regeln:
@@ -160,8 +169,12 @@ def regeln(url: str) -> Regeln:
         status, text = _robots_text(basis)
         if 200 <= status < 300:
             _REGELN[basis] = Regeln(text)
-        else:  # 4xx: keine robots.txt; 429, 5xx, nicht erreichbar: alles gesperrt
-            _REGELN[basis] = Regeln(alles=400 <= status < 500 and status != 429)
+        elif 400 <= status < 500 and status != 429:  # keine robots.txt: alles erlaubt
+            _REGELN[basis] = Regeln(alles=True)
+        else:  # 429, 5xx, keine Antwort: alles gesperrt
+            grund = (f"Status {status}" if status
+                     else "keine Antwort" + (f": {text}" if text else ""))
+            _REGELN[basis] = Regeln(alles=False, nicht_erreichbar=grund)
     return _REGELN[basis]
 
 
@@ -196,12 +209,17 @@ def ausnahmen_setzen(codes: Iterable[str] | None = None, *, pfade: Pfade | None 
 
 def pruefe(url: str) -> None:
     """Gesperrt, wenn robots.txt den Abruf verbietet und keine Ausnahme ihn abdeckt."""
-    if regeln(url).erlaubt(url):
+    r = regeln(url)
+    if r.erlaubt(url):
         return
     for a in _AUSNAHMEN:
         if url.startswith(a.praefix):
             GENUTZT[a] += 1
             return
+    if r.nicht_erreichbar:
+        raise Gesperrt(f"robots.txt von {_basis(url)} nicht erreichbar ({r.nicht_erreichbar}) – "
+                       f"nach RFC 9309 gilt dann alles als gesperrt, auch {url} "
+                       "(keine Ausnahme in robots.yaml)")
     raise Gesperrt(f"robots.txt sperrt {url} für {KENNUNG} (keine Ausnahme in robots.yaml)")
 
 
