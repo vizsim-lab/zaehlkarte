@@ -1,6 +1,7 @@
 """Kommandozeile: `uv run zaehlkarte fetch | build | site` (aus pipeline/), für die
 Dauerzählstellen `uv run zaehlkarte dauer fetch | site | frische` (Kartendaten unter
-public/data/dauer/; `frische` prüft das Gedächtnis)."""
+public/data/dauer/; `frische` prüft das Gedächtnis), für die Verkehrsmengen
+`uv run zaehlkarte mengen fetch | site` (public/data/mengen/)."""
 
 from __future__ import annotations
 
@@ -173,6 +174,44 @@ def dauer_site(datum: Datum = None) -> None:
     _, zeilen = bau.site(erzeugt=erzeugt)
     for z in zeilen:
         typer.echo(z)
+
+
+mengen = typer.Typer(no_args_is_help=True,
+                     help="Verkehrsmengen (DTV, DTVw, 24-h-Mittel der Quellen): eigene Familie, "
+                          "Kartendaten unter public/data/mengen/")
+app.add_typer(mengen, name="mengen")
+
+
+@mengen.command("fetch")
+def mengen_fetch(quelle: Quellen = None) -> None:
+    """Rohdaten der Verkehrsmengen nach pipeline/data/raw/ holen (eine Quelle, die scheitert, hält
+    die anderen nicht auf; Exit-Code 1 nur, wenn alle scheitern)."""
+    from zaehlkarte import abruf
+    from zaehlkarte.config import Pfade, mengenquellen
+    from zaehlkarte.mengen import bau
+
+    log, fehler = bau.hole(nur=quelle)
+    for zeile in [*log, *abruf.bericht()]:
+        typer.echo(zeile)
+    if fehler:
+        typer.echo(f"Abruf gescheitert: {', '.join(fehler)}")
+    versucht = [c for c in mengenquellen(Pfade()) if not quelle or c in quelle]
+    if fehler and len(fehler) == len(versucht):
+        raise typer.Exit(1)
+
+
+@mengen.command("site")
+def mengen_site(datum: Datum = None, quelle: Quellen = None) -> None:
+    """Kartendaten der Verkehrsmengen nach public/data/mengen/ schreiben (index.json und die
+    Kacheln mengen.pmtiles, gebaut mit manby). Eine Quelle ohne Rohdaten fehlt dann in der Karte."""
+    from zaehlkarte.mengen import bau
+
+    erzeugt = date.fromisoformat(datum) if datum else None
+    _, zeilen, fehler = bau.site(erzeugt=erzeugt, nur=quelle)
+    for z in zeilen:
+        typer.echo(z)
+    if fehler:
+        typer.echo(f"Ohne Daten (nicht in der Karte): {', '.join(fehler)}")
 
 
 if __name__ == "__main__":

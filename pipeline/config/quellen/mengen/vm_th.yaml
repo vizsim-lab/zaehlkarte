@@ -1,0 +1,36 @@
+# Verkehrsmengen: SVZ 2015 in Thüringen – Zählstellenbereiche (Linien) und Verkehrsmengen (Werte)
+# aus dem WFS des Geoproxy, verbunden über Zählstelle und Stationierung. Der Dienst spricht nur
+# WFS 1.1.0.
+nr: 12
+status: live
+adapter: wfs
+ebene: land
+land: TH
+name: Thüringen (SVZ 2015)
+traeger: Freistaat Thüringen, Landesamt für Bau und Verkehr
+art: >-
+  Zählstellenbereiche der Straßenverkehrszählung 2015 an Autobahnen, Bundes-, Landes- und
+  Kreisstraßen (Linien); DTV Kfz und Schwerverkehr
+weg: offen im WFS „STRNETZ_SVZ_wfs“ des Geoproxy Thüringen (GML)
+kennzahl: DTV
+jahr: 2015
+portal: https://www.geoproxy.geoportal-th.de/geoproxy/services/STRNETZ_SVZ_wfs?SERVICE=WFS&REQUEST=GetCapabilities
+dienst: https://www.geoproxy.geoportal-th.de/geoproxy/services/STRNETZ_SVZ_wfs
+version: 1.1.0
+srs: EPSG:25832
+ebenen: [tlbv:SVZ2015_ZstBer]
+felder: {strasse: str_name, kennung: zst_nr, klasse: str_klasse}
+werte:
+  ebene: tlbv:SVZ2015_VMenge
+  schluessel: [zst_nr, von_stat, bis_stat]
+  felder: {kfz: dtv_kfz, sv: dtv_sv}
+klasse_standard: L
+titel: Straßennetz – SVZ 2015 (WFS)
+herausgeber: Thüringer Landesamt für Bau und Verkehr
+quellenvermerk: © GDI-Th
+lizenz: dl-de/by-2-0
+lizenz_url: https://www.govdata.de/dl-de/by-2-0
+hinweise:
+  - >-
+    DTV 2015 = durchschnittliche tägliche Verkehrsstärke über alle Tage, meist aus Zählungen an
+    wenigen Tagen hochgerechnet – Thüringen veröffentlicht noch keine jüngere SVZ.

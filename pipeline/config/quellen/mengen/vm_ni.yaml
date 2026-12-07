@@ -1,0 +1,28 @@
+# Verkehrsmengen: SVZ 2021 in Niedersachsen – Zählstellenbereiche aus dem INSPIRE-Downloaddienst
+# der Niedersächsischen Landesbehörde für Straßenbau und Verkehr (Shapefile im ZIP).
+nr: 7
+status: live
+adapter: shape
+ebene: land
+land: NI
+name: Niedersachsen (SVZ 2021)
+traeger: Land Niedersachsen, Landesbehörde für Straßenbau und Verkehr
+art: >-
+  Zählstellenbereiche der Straßenverkehrszählung 2021 an Autobahnen, Bundes- und Landesstraßen
+  (Linien); DTV Kfz und Schwerverkehr
+weg: offen im Downloaddienst der NLStBV (Shapefile im ZIP)
+kennzahl: DTV
+jahr: 2021
+portal: https://map.strassenbau.niedersachsen.de
+url: https://map.strassenbau.niedersachsen.de/zip/DE-NI-SBV_Downloadservice_SVZ_Zaehlstellenbereiche_2021.zip
+felder: {kfz: dtv21, sv: dtvsv21, strasse: strbez, kennung: zstnr, klasse: strkl}
+klasse_standard: L
+titel: SVZ 2021 – Zählstellenbereiche (Downloaddienst)
+herausgeber: Niedersächsische Landesbehörde für Straßenbau und Verkehr
+quellenvermerk: Niedersächsische Landesbehörde für Straßenbau und Verkehr
+lizenz: CC BY 4.0
+lizenz_url: https://creativecommons.org/licenses/by/4.0/
+hinweise:
+  - >-
+    DTV 2021 = durchschnittliche tägliche Verkehrsstärke über alle Tage, meist aus Zählungen an
+    wenigen Tagen hochgerechnet.

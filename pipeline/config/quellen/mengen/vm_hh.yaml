@@ -1,0 +1,24 @@
+# Verkehrsmengen: Hamburg, DTV 2019 auf Hauptverkehrsstraßen und Autobahnen. Noch nicht in der
+# Karte: Laut der Beschreibung des Datensatzes (gespiegelt bei GovData) stammen die Werte aus dem
+# Verkehrsmodell der Stadt, das auf Zählungen bis 2019 beruht – Modellwerte gehören nicht in die
+# Zählkarte. Erst nach Prüfung der Beschreibung im Transparenzportal entscheiden.
+nr: 6
+status: research
+adapter: wfs
+ebene: land
+land: HH
+name: Hamburg (Verkehrsmengen 2019)
+traeger: Freie und Hansestadt Hamburg, Behörde für Verkehr und Mobilitätswende
+art: Hauptverkehrsstraßen und Autobahnen (Linien); DTV 2019 Kfz und Anteil des Schwerverkehrs
+weg: offen im WFS „HH_WFS_Verkehrsmengen“ (GeoJSON)
+kennzahl: DTV
+jahr: 2019
+portal: https://api.hamburg.de/datasets/v1/verkehrsmengen
+dienst: https://geodienste.hamburg.de/HH_WFS_Verkehrsmengen
+format: application/geo+json
+srs: EPSG:4326
+ebenen: [de.hh.up:verkehrsmengen_dtv_hvs_2019, de.hh.up:verkehrsmengen_dtv_bab_2019]
+felder: {kfz: dtv, svp: sv, kennung: id, klasse: strassenklasse}
+klassen: {BAB: A, HVS: G}
+lizenz: dl-de/by-2-0
+lizenz_url: https://www.govdata.de/dl-de/by-2-0

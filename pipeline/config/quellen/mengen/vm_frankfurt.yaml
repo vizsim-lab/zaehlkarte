@@ -1,0 +1,36 @@
+# Verkehrsmengen: Frankfurt am Main, „WFS Verkehrsmengen“ – Mittel der 24-Stunden-Zählungen
+# 2019–2023 je Abschnitt, je Fahrzeugart eine Ebene. Datenlage Frankfurt, Kurzzeit: aggregiert.
+nr: 15
+status: live
+adapter: kommunal_wfs
+ebene: kommune
+land: HE
+ags: "06412000"
+name: Frankfurt am Main (Verkehrsmengen 2019–2023)
+traeger: Stadt Frankfurt am Main, Straßenverkehrsamt
+art: >-
+  Straßenabschnitte (Linien) mit dem Mittel der 24-Stunden-Zählungen 2019–2023; Kfz und Lkw
+weg: offen im WFS „Verkehrsmengen“ (je Fahrzeugart eine Ebene)
+kennzahl: 24h
+zeitraum: 2019–2023
+sv_name: Lkw
+portal: https://opendata.hessen.de/dataset/wfs-verkehrsmengen-frankfurt-am-main
+dienst: https://geowebdienste.frankfurt.de/Verkehrsmengen
+format: application/json
+srs: EPSG:4326
+kfz_ebene: opendata_zaehlstellen:zs_kfz24
+sv_ebenen: [opendata_zaehlstellen:zs_lkw24, opendata_zaehlstellen:zs_lkw_ohneanhaenger24]
+verbinde: str_nr
+wert: {spalte: mittl_bel, jahr_aus_datum: zaehldatum}
+felder: {name: str_name, kennung: str_nr}
+klasse_standard: G
+titel: WFS Verkehrsmengen Frankfurt am Main
+herausgeber: Stadt Frankfurt am Main, Straßenverkehrsamt
+quellenvermerk: Stadt Frankfurt am Main, Straßenverkehrsamt
+lizenz: dl-de/by-2-0
+lizenz_url: https://www.govdata.de/dl-de/by-2-0
+hinweise:
+  - >-
+    Mittel der 24-Stunden-Zählungen an Werktagen (Dienstag bis Donnerstag) 2019–2023 je Abschnitt,
+    ohne Hochrechnung auf ein Jahresmittel – kein DTV. Das Jahr ist das der Zählung.
+  - Schwerverkehr = Summe der Werte für Lkw mit und ohne Anhänger (ohne Busse).

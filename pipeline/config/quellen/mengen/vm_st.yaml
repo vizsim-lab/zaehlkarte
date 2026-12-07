@@ -1,0 +1,25 @@
+# Verkehrsmengen: SVZ 2021 in Sachsen-Anhalt – Netz aus dem WFS des Geodatenportals, Werte aus dem
+# Ergebnis-Excel der Landesstraßenbaubehörde, verbunden über die Netzknoten. Noch nicht in der
+# Karte: die Lizenz beider Teile ist nicht belegt (vizsim/svz: nicht in den Metadaten geprüft).
+nr: 11
+status: research
+adapter: st
+ebene: land
+land: ST
+name: Sachsen-Anhalt (SVZ 2021)
+traeger: Land Sachsen-Anhalt, Landesstraßenbaubehörde
+art: >-
+  Zählabschnitte der Straßenverkehrszählung 2021 an Autobahnen, Bundes-, Landes- und
+  Kreisstraßen (Linien); DTV Kfz und Schwerverkehr
+weg: Netz im WFS des Geodatenportals (GML), Werte als Excel der Landesstraßenbaubehörde
+kennzahl: DTV
+jahr: 2021
+portal: https://lsbb.sachsen-anhalt.de
+dienst: https://www.geodatenportal.sachsen-anhalt.de/gfds/ws/wfs/a78d7bc1-ffbb-cf76/GDI-LSA_LSBB_STRASSENNETZE/ows.wfs
+srs: EPSG:25832
+ebenen: [lyr:lsa_lbbau_bab_feature, lyr:lsa_lbbau_b_feature, lyr:lsa_lbbau_l_feature,
+         lyr:lsa_lbbau_k_feature]
+werte_url: https://lsbb.sachsen-anhalt.de/fileadmin/Bibliothek/Politik_und_Verwaltung/Landesbetriebe/LSBB/Service/Strassenverkehrszaehlungen/Dateien_2025/Ergebnisse_SVZ_2021.xlsx
+blatt: Zeilenformat
+felder: {kfz: DTV, sv: DTVSV, strasse: Str, kennung: TKZST}
+klasse_standard: L

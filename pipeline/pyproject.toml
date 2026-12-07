@@ -5,6 +5,7 @@ description = "Pipeline der Zählkarte: kommunale Verkehrszählungen (Knoten- un
 license = "AGPL-3.0-or-later"
 requires-python = ">=3.11"
 dependencies = [
+    "manby>=0.2.16",
     "openpyxl>=3.1",
     "osmium>=4.0",
     "pandas>=2.2",

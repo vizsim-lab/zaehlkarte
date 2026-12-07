@@ -8,6 +8,8 @@ playwright-report/
 pipeline/data/
 # Dauerzählstellen: gebaut vom Workflow „Dauerzählstellen bauen“, ausgeliefert als Release-Asset
 public/data/dauer/
+# Verkehrsmengen: gebaut vom Workflow „Verkehrsmengen bauen“, ausgeliefert als Release-Asset
+public/data/mengen/
 pipeline/.venv/
 __pycache__/
 *.pyc

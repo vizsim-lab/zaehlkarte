@@ -1,0 +1,29 @@
+# Verkehrsmengen: SVZ 2021 im Saarland – Zählstellen als Punkte (ArcGIS-WFS; der Proxy des
+# Geoportals sperrt GetFeature, darum der Dienst dahinter).
+nr: 9
+status: live
+adapter: wfs
+ebene: land
+land: SL
+name: Saarland (SVZ 2021)
+traeger: Saarland, Landesbetrieb für Straßenbau
+art: Zählstellen der Straßenverkehrszählung 2021 als Punkte; DTV Kfz und Schwerverkehr
+weg: offen im WFS „Verkehr_WFS“ des Geoportals Saarland (GeoJSON)
+kennzahl: DTV
+jahr: 2021
+portal: https://geoportal.saarland.de
+dienst: https://geoportal.saarland.de/arcgis/services/Internet/Verkehr_WFS/MapServer/WFSServer
+format: GEOJSON
+srs: CRS:84  # EPSG:4326 liefert dieser Dienst als Breite, Länge
+ebenen: [Verkehr_WFS:SVZ_Zaehlstellen]
+felder: {kfz: DTV, sv: DTVSV, strasse: Str, kennung: TKZST}
+klasse_standard: L
+titel: SVZ-Zählstellen (Verkehr_WFS)
+herausgeber: Landesbetrieb für Straßenbau Saarland
+quellenvermerk: Landesbetrieb für Straßenbau Saarland (Geoportal Saarland)
+lizenz: CC BY 4.0
+lizenz_url: https://creativecommons.org/licenses/by/4.0/
+hinweise:
+  - >-
+    DTV 2021 = durchschnittliche tägliche Verkehrsstärke über alle Tage, meist aus Zählungen an
+    wenigen Tagen hochgerechnet.

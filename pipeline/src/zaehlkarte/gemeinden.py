@@ -26,8 +26,6 @@ from __future__ import annotations
 
 import hashlib
 import math
-import re
-import struct
 import urllib.parse
 import zipfile
 from dataclasses import dataclass
@@ -35,7 +33,9 @@ from pathlib import Path
 
 import numpy as np
 
+from zaehlkarte import shapefile
 from zaehlkarte.config import Pfade, konfiguration
+from zaehlkarte.projektion import Projektion, aus_prj
 
 EBENE = "VG250_GEM"
 RAND_M = 300.0
@@ -76,51 +76,17 @@ def hole(pfade: Pfade | None = None) -> list[str]:
     return [f"Gemeinden: {ziel.name} geholt ({ziel.stat().st_size / 1e6:.0f} MB)"]
 
 
-def _dbf(daten: bytes, kodierung: str) -> list[dict[str, str] | None]:
-    """Sätze einer dBASE-Datei als Text (gelöschte Sätze: None, damit die Reihenfolge der Formen
-    stimmt)."""
-    anzahl = struct.unpack_from("<I", daten, 4)[0]
-    kopf, laenge = struct.unpack_from("<HH", daten, 8)
-    felder, pos = [], 32
-    while daten[pos] != 0x0D:
-        felder.append((daten[pos:pos + 11].split(b"\0", 1)[0].decode("ascii"), daten[pos + 16]))
-        pos += 32
-    saetze: list[dict[str, str] | None] = []
-    for i in range(anzahl):
-        satz = daten[kopf + i * laenge: kopf + (i + 1) * laenge]
-        if satz[:1] == b"*":
-            saetze.append(None)
-            continue
-        werte, p = {}, 1
-        for name, breite in felder:
-            werte[name] = satz[p:p + breite].decode(kodierung, errors="replace").strip()
-            p += breite
-        saetze.append(werte)
-    return saetze
-
-
 def _shp(daten: bytes) -> list[tuple[tuple[float, float, float, float], list[Ring]] | None]:
-    """Formen eines Shapefiles mit Polygonen (Typ 5): je Satz (Umriss, Ringe); leere Formen None."""
+    """Formen eines Shapefiles mit Polygonen: je Satz (Umriss, Ringe mit mindestens vier Punkten);
+    leere Formen None (`zaehlkarte.shapefile`)."""
     out: list[tuple[tuple[float, float, float, float], list[Ring]] | None] = []
-    pos = 100
-    while pos + 8 <= len(daten):
-        laenge = struct.unpack_from(">i", daten, pos + 4)[0] * 2  # in 16-Bit-Worten
-        inhalt = pos + 8
-        typ = struct.unpack_from("<i", daten, inhalt)[0]
-        if typ == 0:
+    for f in shapefile.formen(daten):
+        if f is None:
             out.append(None)
-        elif typ == 5:
-            box = struct.unpack_from("<4d", daten, inhalt + 4)
-            n_teile, n_punkte = struct.unpack_from("<ii", daten, inhalt + 36)
-            teile = struct.unpack_from(f"<{n_teile}i", daten, inhalt + 44)
-            punkte = np.frombuffer(daten, "<f8", 2 * n_punkte,
-                                   inhalt + 44 + 4 * n_teile).reshape(-1, 2).copy()
-            grenzen = [*teile, n_punkte]
-            out.append((box, [punkte[a:b] for a, b in zip(grenzen, grenzen[1:], strict=False)
-                              if b - a >= 4]))
+        elif f.art != shapefile.FLAECHE:
+            raise ValueError(f"Shapefile: {f.art} – erwartet sind Polygone (5)")
         else:
-            raise ValueError(f"Shapefile: Formtyp {typ} – erwartet sind Polygone (5)")
-        pos = inhalt + laenge
+            out.append((f.box, [r for r in f.teile if len(r) >= 4]))
     return out
 
 
@@ -150,56 +116,10 @@ def _abstand(x: float, y: float, ringe: list[Ring], kx: float, ky: float) -> flo
     return best
 
 
-@dataclass(frozen=True)
-class Projektion:
-    """Transversale Mercator (UTM und ähnliche) auf einem Ellipsoid – Parameter aus der .prj."""
-
-    meridian: float  # Mittelmeridian in Grad
-    faktor: float  # Maßstab am Mittelmeridian
-    rechts: float  # False Easting (UTM: 500000, mit Zonenkennziffer 32500000)
-    hoch: float  # False Northing
-    a: float  # große Halbachse
-    f: float  # Abplattung
-
-    def __call__(self, lon: float, lat: float) -> tuple[float, float]:
-        """Länge/Breite -> Rechts-/Hochwert (Krüger-Reihe bis n³, nach Karney 2011)."""
-        n = self.f / (2 - self.f)
-        a_ = self.a / (1 + n) * (1 + n * n / 4 + n ** 4 / 64)
-        alpha = (n / 2 - 2 * n * n / 3 + 5 * n ** 3 / 16, 13 * n * n / 48 - 3 * n ** 3 / 5,
-                 61 * n ** 3 / 240)
-        e = 2 * math.sqrt(n) / (1 + n)
-        phi, lam = math.radians(lat), math.radians(lon - self.meridian)
-        t = math.sinh(math.atanh(math.sin(phi)) - e * math.atanh(e * math.sin(phi)))
-        xi, eta = math.atan2(t, math.cos(lam)), math.atanh(math.sin(lam) / math.sqrt(1 + t * t))
-        x = eta + sum(al * math.cos(2 * j * xi) * math.sinh(2 * j * eta)
-                      for j, al in enumerate(alpha, start=1))
-        y = xi + sum(al * math.sin(2 * j * xi) * math.cosh(2 * j * eta)
-                     for j, al in enumerate(alpha, start=1))
-        return self.rechts + self.faktor * a_ * x, self.hoch + self.faktor * a_ * y
-
-
 def projektion(prj: str) -> Projektion | None:
     """Projektion aus dem WKT einer .prj; None bei geografischen Koordinaten. Nur Transversale
     Mercator auf GRS 80 (ETRS89) – sonst ValueError (etwa Gauß-Krüger auf Bessel)."""
-    if "PROJCS" not in prj:
-        return None
-
-    def zahl(name: str) -> float:
-        m = re.search(rf'PARAMETER\["{name}",\s*([-+0-9.eE]+)\]', prj, re.IGNORECASE)
-        if not m:
-            raise ValueError(f".prj ohne Parameter {name}")
-        return float(m[1])
-
-    if not re.search(r'PROJECTION\["Transverse_Mercator"\]', prj, re.IGNORECASE):
-        raise ValueError(f"Projektion nicht unterstützt: {prj[:120]}")
-    ellipsoid = re.search(r'SPHEROID\["[^"]*",\s*([0-9.]+),\s*([0-9.]+)', prj)
-    if not ellipsoid or abs(float(ellipsoid[1]) - 6378137) > 0.5 or abs(
-            float(ellipsoid[2]) - 298.257222101) > 1e-3:
-        raise ValueError(f"Ellipsoid nicht GRS 80 (Datum ETRS89 erwartet): {prj[:120]}")
-    if abs(zahl("Latitude_Of_Origin")) > 1e-9:
-        raise ValueError(".prj: Breite des Ursprungs ungleich 0")
-    return Projektion(zahl("Central_Meridian"), zahl("Scale_Factor"), zahl("False_Easting"),
-                      zahl("False_Northing"), float(ellipsoid[1]), 1 / float(ellipsoid[2]))
+    return aus_prj(prj, nur_etrs89=True)
 
 
 @dataclass
@@ -261,10 +181,7 @@ def lese_zip(pfad: Path, meta: dict | None = None, ebene: str = EBENE) -> Gemein
     if shp is None or dbf is None or prj is None:
         raise ValueError(f"{pfad.name}: {ebene}.shp/.dbf/.prj fehlt")
     proj = projektion(prj.decode("latin-1"))
-    kodierung = (cpg or b"latin-1").decode("ascii").strip() or "latin-1"
-    if kodierung.isdigit():
-        kodierung = f"cp{kodierung}"
-    formen, saetze = _shp(shp), _dbf(dbf, kodierung)
+    formen, saetze = _shp(shp), shapefile.dbf(dbf, shapefile.kodierung_aus(cpg))
     if len(formen) != len(saetze):
         raise ValueError(f"{pfad.name}: {len(formen)} Formen, aber {len(saetze)} Sätze")
     ags, namen_g, land, box, ringe = [], [], [], [], []

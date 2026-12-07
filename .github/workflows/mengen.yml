@@ -1,0 +1,103 @@
+# Verkehrsmengen bauen: die Kennwerte der Quellen (DTV, DTVw, 24-h-Mittel) aus der SVZ von Bund
+# (BASt) und Ländern und von Kommunen, die nur solche Mittel veröffentlichen (Konzept und Regeln:
+# docs/KARTE.md, „Verkehrsmengen“). Rohdaten holen (jeder Abruf über pipeline/src/zaehlkarte/
+# abruf.py, robots.txt), Kartendaten nach public/data/mengen/ schreiben – index.json und die
+# Kacheln mengen.pmtiles, gebaut mit manby (ohne tippecanoe, GDAL oder geopandas) – und als
+# Release-Asset „verkehrsmengen/mengen.tar.gz“ ablegen; danach startet der Workflow die CI auf main
+# neu, deren Deploy-Job holt das Asset.
+#
+# Läuft monatlich (die Quellen ändern sich selten – die SVZ alle fünf Jahre), von Hand und wenn sich
+# Code, Konfiguration oder dieser Workflow ändern. Rohdaten zwischen den Läufen im Actions-Cache:
+# Scheitert eine Quelle, wird mit ihrem letzten Stand gebaut; der Bericht nennt sie.
+#
+# Auf dem Branch `verkehrsmengen` (Entwurf, noch kein PR): kein Release, kein Neustart der CI – der
+# Lauf legt Kartendaten, Bericht und Rohdaten nur als Artefakte ab. Vor dem Merge den Branch aus
+# `on.push.branches` nehmen.
+name: Verkehrsmengen bauen
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 3 * *"
+  push:
+    branches: [main, verkehrsmengen]
+    paths: [pipeline/src/zaehlkarte/mengen/**, pipeline/src/zaehlkarte/projektion.py, pipeline/src/zaehlkarte/shapefile.py, pipeline/src/zaehlkarte/abruf.py, pipeline/src/zaehlkarte/ckan.py, pipeline/src/zaehlkarte/config.py, pipeline/config/quellen/mengen/**, pipeline/config/robots.yaml, pipeline/uv.lock, .github/workflows/mengen.yml]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: mengen-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  mengen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.1.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - uses: actions/cache@v6  # Rückfall: der letzte Stand jeder Quelle
+        with:
+          path: pipeline/data/raw/vm_*
+          key: mengen-roh-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            mengen-roh-${{ github.ref_name }}-
+            mengen-roh-main-
+      - name: Rohdaten holen
+        working-directory: pipeline
+        run: |
+          uv sync --locked
+          uv run zaehlkarte mengen fetch | tee "$RUNNER_TEMP/abruf.txt"
+      - name: Kartendaten bauen
+        working-directory: pipeline
+        run: |
+          uv run zaehlkarte mengen site > "$RUNNER_TEMP/site.txt"
+          cat "$RUNNER_TEMP/abruf.txt" "$RUNNER_TEMP/site.txt" | tee "$RUNNER_TEMP/bericht.txt"
+          tar -czf "$RUNNER_TEMP/mengen.tar.gz" -C ../public/data mengen
+          {
+            echo "Verkehrsmengen gebaut ($(du -h "$RUNNER_TEMP/mengen.tar.gz" | cut -f1) gepackt)."
+            echo '```'
+            head -120 "$RUNNER_TEMP/bericht.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep '^FEHLER' "$RUNNER_TEMP/bericht.txt" | sed 's/^/::warning title=Quelle gescheitert::/' || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mengen
+          path: |
+            ${{ runner.temp }}/mengen.tar.gz
+            ${{ runner.temp }}/bericht.txt
+          retention-days: 14
+      - name: Rohdaten als Artefakt (nur Branch)
+        if: ${{ github.ref != 'refs/heads/main' }}
+        run: tar -czf "$RUNNER_TEMP/roh.tar.gz" -C pipeline/data raw
+      - uses: actions/upload-artifact@v7
+        if: ${{ github.ref != 'refs/heads/main' }}
+        with:
+          name: mengen-roh
+          path: ${{ runner.temp }}/roh.tar.gz
+          retention-days: 7
+      - name: Als Release-Asset ablegen
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Kartendaten der Familie Verkehrsmengen (mengen.tar.gz, public/data/mengen/: index.json und mengen.pmtiles). Gebaut vom Workflow „Verkehrsmengen bauen“; Quellen und Lizenzen in index.json und in der Karte."
+          if ! gh release view verkehrsmengen > /dev/null 2>&1; then
+            gh release create verkehrsmengen --latest=false --title "Daten: Verkehrsmengen" --notes "$notes"
+          fi
+          gh release upload verkehrsmengen "$RUNNER_TEMP/mengen.tar.gz" "$RUNNER_TEMP/bericht.txt" --clobber
+      - name: Seite neu ausliefern
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref main

@@ -19,13 +19,16 @@ from zaehlkarte import adapters, datenlage, fetch
 from zaehlkarte.config import Pfade, konfiguration
 from zaehlkarte.dauer import bau
 from zaehlkarte.kalender import FEIERTAGE_LAENDER, FERIEN, LAENDER, ferienkalender
+from zaehlkarte.mengen import bau as mengen_bau
 
 CONFIG = Pfade().config
 CFG = konfiguration()
 KURZZEIT = CFG["quellen"]
 DAUER = CFG["dauer"]
-QUELLEN = [("quellen", c, q) for c, q in KURZZEIT.items()] + [("dauer", c, q)
-                                                              for c, q in DAUER.items()]
+MENGEN = CFG["mengen"]
+QUELLEN = ([("quellen", c, q) for c, q in KURZZEIT.items()]
+           + [("dauer", c, q) for c, q in DAUER.items()]
+           + [("mengen", c, q) for c, q in MENGEN.items()])
 LIVE = [(f, c, q) for f, c, q in QUELLEN if q["status"] == "live"]
 DATENLAGE = CFG["datenlage"]
 
@@ -41,6 +44,8 @@ BLOCK = {"kurzzeit": {"stand", "quellen", "was", "situation", "empfehlung", "weg
 ANFRAGE = {"an", "zusatz"}
 KONTAKT = {"name", "email", "fds", "fds_suche"}  # Funktionsadressen aus FragDenStaat
 EBENEN = {"land", "bund"}  # `ebene` einer Quelle, die keine Kommune betreibt
+MENGEN_EBENEN = {"bund", "land", "kommune"}  # Verkehrsmengen: wer veröffentlicht
+KENNZAHLEN = {"DTV", "DTVw", "24h"}
 
 
 def _id(x: tuple) -> str:
@@ -64,13 +69,15 @@ def test_ordner():
                 for p in (CONFIG / ordner).rglob("*") if p.is_file()}
 
     assert dateien("quellen") == ({f"kurzzeit/{c}.yaml" for c in KURZZEIT}
-                                  | {f"dauer/{c}.yaml" for c in DAUER})
+                                  | {f"dauer/{c}.yaml" for c in DAUER}
+                                  | {f"mengen/{c}.yaml" for c in MENGEN})
     assert dateien("kommunen") <= {f"{land}.yaml" for land in LAENDER}
     assert dateien("kalender") == {f"ferien/{land}.csv" for land in LAENDER}
 
 
 def test_codes_eindeutig_und_gueltig():
-    assert not set(KURZZEIT) & set(DAUER), "derselbe Code in beiden Familien"
+    assert not set(KURZZEIT) & set(DAUER), "derselbe Code in zwei Familien"
+    assert not (set(KURZZEIT) | set(DAUER)) & set(MENGEN), "derselbe Code in zwei Familien"
     for familie, code, q in QUELLEN:
         assert CODE.match(code), f"{familie}/{code}: Code nur aus a–z, 0–9 und einfachem _"
         assert "code" not in q, f"{familie}/{code}: der Code ist der Dateiname"
@@ -83,6 +90,8 @@ def test_adapter_bekannt(quelle):
     if familie == "quellen":
         assert q["adapter"] in adapters.ADAPTER, f"{code}: Adapter zum Lesen fehlt"
         assert q["adapter"] in fetch.ABRUF, f"{code}: Abruf für den Adapter fehlt (fetch.py)"
+    elif familie == "mengen":
+        assert q["adapter"] in mengen_bau.ADAPTER, f"{code}: Adapter fehlt (mengen/bau.py)"
     else:
         assert q["adapter"] in bau.ADAPTER, f"{code}: Adapter fehlt (dauer/bau.py)"
 
@@ -156,8 +165,11 @@ def test_lizenz_mit_einschraenkung_nur_mit_hinweis(quelle):
 def test_land_jeder_quelle(quelle):
     """Das Land wählt Rechtslage, Ferien (config/kalender/ferien/<LAND>.csv) und Feiertage – ein
     eigenes `ferien:` an der Quelle gibt es nicht mehr."""
-    _, code, q = quelle
-    assert q["land"] in LAENDER, f"{code}: Land {q['land']!r}"
+    familie, code, q = quelle
+    if familie == "mengen" and q.get("ebene") == "bund":
+        assert "land" not in q, f"{code}: eine Quelle des Bundes hat kein Land"
+    else:
+        assert q["land"] in LAENDER, f"{code}: Land {q['land']!r}"
     assert "ferien" not in q, f"{code}: `ferien:` entfällt, das Land wählt den Kalender"
 
 
@@ -351,10 +363,33 @@ def test_quellen_der_kommunen():
 
 @pytest.mark.parametrize("quelle", LIVE, ids=_id)
 def test_ebene(quelle):
-    """`ebene` nur bei Dauerzählstellen, die keine Kommune betreibt: Land oder Bund."""
+    """`ebene` bei Dauerzählstellen nur, wenn keine Kommune sie betreibt: Land oder Bund. Bei den
+    Verkehrsmengen immer: wer veröffentlicht (Bund, Land, Kommune) – eine Kommune mit ihrem
+    Gemeindeschlüssel (`ags`)."""
     familie, code, q = quelle
-    if "ebene" in q:
+    if familie == "mengen":
+        assert q.get("ebene") in MENGEN_EBENEN, f"{code}: ebene {q.get('ebene')!r}"
+        if q["ebene"] == "kommune":
+            assert re.fullmatch(r"\d{8}", str(q.get("ags", ""))), f"{code}: ags der Kommune"
+            assert q["ags"][:2] == {"BW": "08", "BY": "09", "BE": "11", "BB": "12", "HB": "04",
+                                    "HH": "02", "HE": "06", "MV": "13", "NI": "03", "NW": "05",
+                                    "RP": "07", "SL": "10", "SN": "14", "ST": "15", "SH": "01",
+                                    "TH": "16"}[q["land"]], f"{code}: ags passt nicht zum Land"
+        else:
+            assert "ags" not in q, f"{code}: ags nur bei Kommunen"
+    elif "ebene" in q:
         assert familie == "dauer" and q["ebene"] in EBENEN, f"{code}: ebene {q['ebene']!r}"
+
+
+@pytest.mark.parametrize("quelle", [x for x in QUELLEN if x[0] == "mengen"], ids=_id)
+def test_mengen_kennzahl_und_jahr(quelle):
+    """Verkehrsmengen: die Kennzahl der Quelle (DTV, DTVw, 24h) steht immer dabei; das Jahr an der
+    Quelle oder – bei Kommunen, die Zählungen mehrerer Jahre mitteln – je Abschnitt aus den
+    Daten."""
+    _, code, q = quelle
+    assert q.get("kennzahl") in KENNZAHLEN, f"{code}: kennzahl {q.get('kennzahl')!r}"
+    if q["ebene"] != "kommune":
+        assert isinstance(q.get("jahr"), int), f"{code}: jahr"
 
 
 def _links_ok(links) -> bool:
