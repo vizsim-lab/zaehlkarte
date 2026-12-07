@@ -125,11 +125,52 @@ jobs:
           r = abruf.regeln("https://www.bast.de/")
           print("robots.txt bast.de, Crawl-delay:", r.abstand)
           PY
-      - uses: actions/upload-artifact@v7
-        with:
-          name: bast-probe
-          path: ${{ runner.temp }}/bast
-          retention-days: 7
+      - name: Probe auswerten (Format, Tabelle, Karte, Lizenz, Beschreibung)
+        run: |
+          uv run python - "$RUNNER_TEMP/bast" <<'PY'
+          import re, sys, zipfile
+          from pathlib import Path
+          d = Path(sys.argv[1])
+          def txt(b):
+              for k in ("utf-8", "cp1252"):
+                  try:
+                      return b.decode(k)
+                  except UnicodeDecodeError:
+                      pass
+          z = zipfile.ZipFile(d / "zst1706_2025.zip")
+          for n in z.namelist():
+              print("ZIP:", n, z.getinfo(n).file_size)
+          for n in z.namelist()[:4]:
+              zeilen = txt(z.read(n)).splitlines()
+              print("DATEI", n, "Zeilen:", len(zeilen))
+              for l in zeilen[:12] + ["…"] + zeilen[-3:]:
+                  print("  |", l[:260])
+          t = (d / "jawe2025_tabelle.html").read_text("utf-8", "replace")
+          zeilen = re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S)
+          print("TABELLE Zeilen:", len(zeilen))
+          for r in zeilen[:5] + zeilen[-2:]:
+              print("  ROW:", re.sub(r"\s+", " ", re.sub("<[^>]+>", "|", r))[:400])
+          zips = sorted(set(re.findall(r'href="([^"]*zst\d+\.zip)"', t)))
+          print("TABELLE zst-ZIPs:", len(zips), zips[:3])
+          laender = re.findall(r">(Baden-Württemberg|Bayern|Berlin|Brandenburg|Bremen|Hamburg|Hessen|Mecklenburg-Vorpommern|Niedersachsen|Nordrhein-Westfalen|Rheinland-Pfalz|Saarland|Sachsen|Sachsen-Anhalt|Schleswig-Holstein|Thüringen)<", t)
+          from collections import Counter
+          print("TABELLE Länder:", Counter(laender).most_common())
+          k = (d / "jawe2025_karte.html").read_text("utf-8", "replace")
+          for muster in ["coordinates", "geometry", "latlng", "lat", "lon", "geojson", ".json", "markers", "Koordinat", "x_koord", "data-"]:
+              i = k.lower().find(muster.lower())
+              print("KARTE", muster, i, re.sub(r"\s+", " ", k[max(0, i - 200):i + 300]) if i >= 0 else "")
+          print("KARTE Skripte:", sorted(set(re.findall(r'src="([^"]+\.js[^"]*)"', k)))[:20])
+          n = re.sub(r"\s+", " ", re.sub("<[^>]+>", " ", (d / "nutzungsbedingungen.html").read_text("utf-8", "replace")))
+          i = n.find("Creative")
+          print("NUTZUNG:", n[max(0, i - 600):i + 400])
+          s = (d / "stundenwerte.html").read_text("utf-8", "replace")
+          print("STUNDENWERTE Links:", sorted(set(re.findall(r'href="([^"]*\.(?:zip|pdf)[^"]*)"', s))))
+          import pdfplumber
+          with pdfplumber.open(d / "datensatzbeschreibung.pdf") as pdf:
+              print("PDF Seiten:", len(pdf.pages))
+              for p in pdf.pages[:8]:
+                  print("PDF-SEITE:\n" + (p.extract_text() or "")[:3500])
+          PY
 
   deploy:
     name: Deploy (GitHub Pages)
