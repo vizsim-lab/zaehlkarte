@@ -108,15 +108,19 @@ class Antwort:
 
 @pytest.fixture
 def netz(monkeypatch):
-    """Antworten je URL; protokolliert jede Anfrage (Methode, URL samt Parametern)."""
-    antworten: dict[str, Antwort] = {}
+    """Antworten je URL (eine Exception statt der Antwort: keine Antwort, etwa eine
+    Zeitüberschreitung); protokolliert jede Anfrage (Methode, URL samt Parametern)."""
+    antworten: dict[str, Antwort | Exception] = {}
     anfragen: list[tuple[str, str]] = []
 
     def anfrage(methode):
         def f(url, params=None, **k):
             voll = requests.Request("GET", url, params=params).prepare().url
             anfragen.append((methode, voll))
-            return antworten.get(voll, Antwort(404))
+            antwort = antworten.get(voll, Antwort(404))
+            if isinstance(antwort, Exception):
+                raise antwort
+            return antwort
         return f
 
     monkeypatch.setattr(requests, "get", anfrage("GET"))
@@ -138,6 +142,28 @@ def test_robots_txt_status(monkeypatch, netz):
     assert abruf.regeln("https://zu.example/x").alles is True  # 4xx laut RFC 9309: erlaubt
     assert abruf.regeln("https://voll.example/x").alles is False
     assert abruf.regeln("https://kaputt.example/x").alles is False
+
+
+def test_meldung_trennt_sperre_und_nicht_erreichbare_robots_txt(monkeypatch, netz):
+    """Lädt die robots.txt nicht, ist alles gesperrt (RFC 9309) – die Meldung sagt dann, warum,
+    damit eine Störung beim Betreiber nicht wie eine neue Sperre aussieht (Hamburg, 07.12.2026)."""
+    antworten, anfragen = netz
+    monkeypatch.setattr(abruf, "_robots_text", ROBOTS_TEXT)
+    monkeypatch.setattr(abruf.time, "sleep", lambda s: None)
+    antworten["https://kaputt.example/robots.txt"] = Antwort(503)
+    antworten["https://weg.example/robots.txt"] = requests.ConnectTimeout("keine Verbindung")
+    antworten["https://sperre.example/robots.txt"] = Antwort(200, b"User-agent: *\nDisallow: /")
+    with pytest.raises(abruf.Gesperrt, match=r"^robots\.txt von https://kaputt\.example nicht "
+                       r"erreichbar \(Status 503\) – .* \(keine Ausnahme in robots\.yaml\)$"):
+        abruf.hole("https://kaputt.example/v1.1/Datastreams")
+    with pytest.raises(abruf.Gesperrt, match=r"^robots\.txt von https://weg\.example nicht "
+                       r"erreichbar \(keine Antwort: ConnectTimeout\)"):
+        abruf.hole("https://weg.example/a")
+    with pytest.raises(abruf.Gesperrt, match=r"^robots\.txt sperrt https://sperre\.example/a für"):
+        abruf.hole("https://sperre.example/a")
+    # je nicht erreichbarer robots.txt drei Versuche, die Abrufe selbst unterbleiben
+    assert [u for _, u in anfragen] == ["https://kaputt.example/robots.txt"] * 3 + [
+        "https://weg.example/robots.txt"] * 3 + ["https://sperre.example/robots.txt"]
 
 
 def robots(monkeypatch, **texte: str):

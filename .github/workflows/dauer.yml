@@ -18,6 +18,9 @@
 #   MobiData BW (neu geholt werden fehlende und die jüngsten zwei) und die Dateien Münchens (neu
 #   nur bei geänderter URL); Münster, Aachen und Berlin (Rad) holt jeder Lauf ganz neu – der Cache
 #   hält den letzten Stand, falls ein Portal einmal nicht antwortet (sonst fiele der Bau aus).
+#   Ebenso Hamburgs Stammdaten (`stellen.json`; die Werte liegen im Gedächtnis), Ettlingens
+#   Datastore und Planeggs Jahresdateien – ohne Cache brach `dauer site` ab, sobald eine dieser
+#   Quellen nicht antwortete (Hamburg, 07.12.2026); jetzt kostet eine Störung nur ihre neuen Werte.
 #   Die Opendatasoft-Exporte (Würzburg: Rad und Passanten; Rhein-Kreis Neuss; Neuss: RS5;
 #   Dortmund), Essens Quartale und Düsseldorfs Jahresdateien nur bei Änderung; Bonns
 #   Jahresdateien holt jeder Lauf neu. VMZ Niedersachsen und Dresden: Jahresdateien im Cache, neu
@@ -161,6 +164,15 @@ jobs:
             pipeline/data/raw/wuerzburg_fuss
           key: dauer-ods2-roh-${{ github.run_id }}
           restore-keys: dauer-ods2-roh-
+      - uses: actions/cache@v6  # Rückfall für Quellen, die jeder Lauf ganz neu holt (Hamburg: nur die Stammdaten)
+        with:
+          path: |
+            pipeline/data/raw/hamburg_kfz/stellen.json
+            pipeline/data/raw/hamburg_rad/stellen.json
+            pipeline/data/raw/ettlingen
+            pipeline/data/raw/planegg_rad
+          key: dauer-rueckfall-roh-${{ github.run_id }}
+          restore-keys: dauer-rueckfall-roh-
       - uses: actions/cache@v6  # Gemeindegrenzen (VG250): je Fassung einmal laden
         with:
           path: pipeline/data/raw/vg250
