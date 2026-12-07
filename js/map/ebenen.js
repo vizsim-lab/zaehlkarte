@@ -79,6 +79,9 @@ export function fuegeEbenenHinzu(map, datenlage) {
     id: "auswahl-ring",
     type: "circle",
     source: "auswahl",
+    // nur Punkte: Ein Kreis-Layer zeichnet sonst jeden Knick eines gewählten Abschnitts der
+    // Verkehrsmengen als Ring (die Linie markiert „auswahl-linie“)
+    filter: ["==", ["geometry-type"], "Point"],
     paint: {
       "circle-color": "rgba(0,0,0,0)",
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 6, 14, 13],
