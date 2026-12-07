@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { DAUER_VERSION } from "../../js/data/dauer.js";
+import { KENNZAHLEN, MENGEN_VERSION } from "../../js/data/mengen.js";
 
 test("index.json und manifest.json haben die erwarteten Felder", async ({ request }) => {
   const manifest = await (await request.get("/data/manifest.json")).json();
@@ -209,4 +210,35 @@ test("dauer/index.json, Jahres- und Detaildateien haben die erwarteten Felder", 
   for (let n = 0; n < d.details_anzahl; n += 1) {
     expect((await request.get(`/data/${d.dateien.details.replace("{n}", n)}`)).ok()).toBe(true);
   }
+});
+
+// Verkehrsmengen (eigener Bau, Release-Asset „verkehrsmengen“): Vertrag prüfen, wenn sie im Build
+// liegen – wie bei den Dauerzählstellen im PR und lokal übersprungen, solange das Asset einen
+// älteren Vertrag hat.
+test("mengen/index.json und die Kacheln haben die erwarteten Felder", async ({ request }) => {
+  const r = await request.get("/data/mengen/index.json");
+  test.skip(!r.ok(), "keine Verkehrsmengen im Build (Release-Asset fehlt)");
+  const m = await r.json();
+  const vorMerge = process.env.GITHUB_EVENT_NAME === "pull_request" || !process.env.CI;
+  test.skip(vorMerge && m.version < MENGEN_VERSION,
+    `Release-Asset mit Vertrag ${m.version}, dieser Stand erwartet ${MENGEN_VERSION} – nach dem Merge baut „Verkehrsmengen bauen“ es neu`);
+  expect(m.version, "Vertrag des Release-Assets (neu bauen: Workflow „Verkehrsmengen bauen“)").toBe(MENGEN_VERSION);
+  for (const k of ["erzeugt", "datei", "ebenen", "minzoom", "maxzoom", "leiter", "hinweise", "anzahl", "bbox", "quellen"]) {
+    expect(m).toHaveProperty(k);
+  }
+  expect(m.ebenen).toEqual(["linien", "punkte"]);
+  expect(m.quellen.length).toBeGreaterThan(0);
+  for (const q of m.quellen) {
+    expect(["bund", "land", "kommune"]).toContain(q.ebene);
+    expect(KENNZAHLEN).toContain(q.kennzahl);
+    expect(q.lizenzen.length).toBe(1);
+    const l = q.lizenzen[0];
+    expect(Boolean(l.lizenz && l.lizenz_url) || Boolean(l.ohne_lizenz && l.herkunft_url)).toBe(true);
+  }
+  // die Kacheln: PMTiles Version 3, über Range-Anfragen lesbar
+  const k = await request.get(`/data/mengen/${m.datei}`, { headers: { range: "bytes=0-126" } });
+  expect([200, 206]).toContain(k.status());
+  const kopf = await k.body();
+  expect(kopf.subarray(0, 7).toString()).toBe("PMTiles");
+  expect(kopf[7]).toBe(3);
 });

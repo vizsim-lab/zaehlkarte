@@ -1,0 +1,92 @@
+// Browserlos: Familie Verkehrsmengen – Index, Stil-Ausdrücke, Legende, Werte und Namen.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  MENGEN_FARBEN, MENGEN_GRAU, MENGEN_STUFEN, MENGEN_VERSION, abweichendeKennzahlen, anzahlObjekte, breite, entpackeMengen,
+  farbe, jahrText, kennzahlMitJahr, legendenZeilen, reihenfolge, svName, themaIn, titel, werteZeilen,
+} from "../../js/data/mengen.js";
+import { setzeSprache } from "../../js/sprache/texte.js";
+
+const INDEX = {
+  version: MENGEN_VERSION,
+  erzeugt: "2026-12-07",
+  datei: "mengen.pmtiles",
+  minzoom: 5,
+  maxzoom: 14,
+  hinweise: { eine_richtung: "…" },
+  anzahl: { linien: 3, punkte: 1, ohne_wert: 1 },
+  quellen: [
+    { code: "vm_by", name: "Bayern (SVZ 2021)", ebene: "land", kennzahl: "DTV", lizenzen: [] },
+    { code: "vm_be", name: "Berlin (Verkehrsmengen 2023)", ebene: "land", kennzahl: "DTVw", sv_name: "Lkw", lizenzen: [] },
+    { code: "vm_frankfurt", name: "Frankfurt am Main", ebene: "kommune", kennzahl: "24h", lizenzen: [] },
+    { code: "vm_koeln", name: "Köln", ebene: "kommune", kennzahl: "DTVw", lizenzen: [] },
+  ],
+};
+
+test("Index entpacken: Quellen mit ihrer Nummer in den Kacheln, Version geprüft", () => {
+  setzeSprache("de");
+  const m = entpackeMengen(INDEX);
+  assert.equal(m.quellen[1].index, 1);
+  assert.equal(m.jeCode.get("vm_koeln").kennzahl, "DTVw");
+  assert.equal(anzahlObjekte(m), 4);
+  assert.throws(() => entpackeMengen({ ...INDEX, version: MENGEN_VERSION + 1 }), /Version/);
+});
+
+test("Stil: Stufen der Farbe je Thema, ohne Wert grau; Reihenfolge hohe Werte oben", () => {
+  assert.deepEqual(farbe("kfz"), ["case", ["has", "kfz"],
+    ["step", ["get", "kfz"], MENGEN_FARBEN[0], 2000, MENGEN_FARBEN[1], 4000, MENGEN_FARBEN[2], 8000, MENGEN_FARBEN[3],
+      15000, MENGEN_FARBEN[4]], MENGEN_GRAU]);
+  assert.equal(farbe("sv")[1][1], "sv");
+  assert.equal(farbe("rad")[1][1], "kfz"); // unbekannt: Kfz
+  assert.equal(MENGEN_STUFEN.kfz.length + 1, MENGEN_FARBEN.length);
+  assert.deepEqual(reihenfolge("sv"), ["coalesce", ["get", "sv"], -1]);
+  const b = breite("kfz");
+  assert.equal(b[0], "interpolate");
+  assert.deepEqual(b[2], ["zoom"]);
+  assert.equal(themaIn("sv"), "sv");
+  assert.equal(themaIn("fuss"), "kfz");
+});
+
+test("Legende: fünf Stufen, hohe oben, dazu „keine Angabe“", () => {
+  setzeSprache("de");
+  const z = legendenZeilen("kfz");
+  assert.deepEqual(z.map((x) => x.name), ["ab 15.000", "8.000 bis unter 15.000", "4.000 bis unter 8.000",
+    "2.000 bis unter 4.000", "unter 2.000", "keine Angabe"]);
+  assert.equal(z[0].farbe, MENGEN_FARBEN[4]);
+  assert.ok(z.at(-1).ohne);
+});
+
+test("Werte: Kennzahl und Jahr immer dabei, Schwerverkehr wie die Quelle ihn nennt, nie 0", () => {
+  setzeSprache("de");
+  const m = entpackeMengen(INDEX);
+  assert.deepEqual(werteZeilen({ q: 0, k: "DTV", kfz: 25000, sv: 2000, j: 2021 }, m.quellen[0]),
+    [["Kfz", "25.000 je Tag"], ["Schwerverkehr", "2.000 je Tag"]]);
+  assert.deepEqual(werteZeilen({ q: 1, k: "DTVw", kfz: 30000, sv: 1500 }, m.quellen[1])[1], ["Lkw", "1.500 je Tag"]);
+  assert.deepEqual(werteZeilen({ q: 0, k: "DTV", svp: 6.5 }, m.quellen[0]),
+    [["Kfz", "keine Angabe"], ["Schwerverkehrsanteil", "6,5 %"]]);
+  assert.equal(kennzahlMitJahr({ k: "DTV", j: 2021 }), "DTV 2021");
+  assert.equal(kennzahlMitJahr({ k: "24h", j: 2022, zr: "2019–2023" }), "24-h-Mittel 2019–2023");
+  assert.equal(jahrText({}), "");
+  assert.equal(svName(m.quellen[1]), "Lkw");
+  assert.equal(svName(m.quellen[0]), "Schwerverkehr");
+  setzeSprache("en");
+  assert.equal(kennzahlMitJahr({ k: "DTV", j: 2021 }), "AADT 2021");
+  setzeSprache("de");
+});
+
+test("Titel: Name mit Straße, sonst Straße, sonst die Klasse", () => {
+  setzeSprache("de");
+  assert.equal(titel({ n: "Aachener Straße", s: "B 264" }), "Aachener Straße (B 264)");
+  assert.equal(titel({ n: "Autobahn A46", s: "A 46" }), "Autobahn A46 (A 46)");
+  assert.equal(titel({ n: "B 1 Unter den Linden", s: "B 1" }), "B 1 Unter den Linden");
+  assert.equal(titel({ s: "B 2" }), "B 2");
+  assert.equal(titel({ kl: "K" }), "Kreisstraße");
+});
+
+test("Legende nennt Quellen mit anderer Kennzahl als dem DTV", () => {
+  const m = entpackeMengen(INDEX);
+  assert.deepEqual(abweichendeKennzahlen(m), [
+    { kennzahl: "DTVw", quellen: ["Berlin (Verkehrsmengen 2023)", "Köln"] },
+    { kennzahl: "24h", quellen: ["Frankfurt am Main"] },
+  ]);
+});

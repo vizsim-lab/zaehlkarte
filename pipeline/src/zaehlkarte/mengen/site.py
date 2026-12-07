@@ -82,6 +82,7 @@ def schreibe(gelesen: list[tuple[dict, list[Abschnitt]]], pfade: Pfade | None = 
     anzahl: Counter = Counter()
     quellen_meta = []
     kfz_linien: list[int] = []
+    sv_linien: list[int] = []
     with pfad["linien"].open("w", encoding="utf-8") as fl, \
             pfad["punkte"].open("w", encoding="utf-8") as fp:
         for qi, (q, abschnitte) in enumerate(gelesen):
@@ -102,6 +103,8 @@ def schreibe(gelesen: list[tuple[dict, list[Abschnitt]]], pfade: Pfade | None = 
                     n["ohne_wert"] += 1
                 elif not a.punkt:
                     kfz_linien.append(a.kfz)
+                    if a.sv is not None:
+                        sv_linien.append(a.sv)
                 if a.jahr:
                     jahre.append(a.jahr)
                 pts = np.vstack(a.teile)
@@ -120,9 +123,10 @@ def schreibe(gelesen: list[tuple[dict, list[Abschnitt]]], pfade: Pfade | None = 
     dateien = []
     bericht = [f"Verkehrsmengen: {anzahl['linien']} Abschnitte, {anzahl['punkte']} Zählstellen "
                f"aus {len(gelesen)} Quellen ({anzahl['ohne_wert']} ohne Kfz-Wert)"]
-    if kfz_linien:
-        q5 = np.percentile(kfz_linien, [20, 40, 60, 80]).round(-2).astype(int).tolist()
-        bericht.append(f"Verkehrsmengen: Quintile Kfz der Abschnitte {q5}")
+    for name, werte in (("Kfz", kfz_linien), ("Schwerverkehr", sv_linien)):
+        if werte:
+            q5 = np.percentile(werte, [20, 40, 60, 80]).round(-1).astype(int).tolist()
+            bericht.append(f"Verkehrsmengen: Quintile {name} der Abschnitte {q5} ({len(werte)})")
     if kacheln:
         dateien.append(_kacheln(pfad, ziel / DATEI, bericht))
     index = {
@@ -145,7 +149,7 @@ def _kacheln(pfad: dict[str, Path], ziel: Path, bericht: list[str]) -> Path:
 
     daten = {name: str(p) for name, p in pfad.items() if p.stat().st_size}
     manby.tile(daten, str(ziel), minimum_zoom=MINZOOM, maximum_zoom=MAXZOOM,
-               no_feature_limit=True, no_tile_size_limit=True, name="Verkehrsmengen",
+               no_feature_limit=True, no_tile_size_limit=True, quiet=True, name="Verkehrsmengen",
                attribution="Verkehrsmengen: BASt, Straßenbauverwaltungen der Länder, Städte "
                            "– Lizenzen in der Zählkarte")
     bericht.append(f"Verkehrsmengen: {ziel.name} {ziel.stat().st_size / 1e6:.1f} MB")

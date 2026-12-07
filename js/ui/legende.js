@@ -15,6 +15,7 @@ import {
   DAUER_STUFEN, DAUER_THEMEN, gruppenName, hatThema, imJuengsten, kennzahlTextDauer, kennzahlTextJuengster,
   klassenDerQuellen, orteMitTageswerten, plusTage, quellenOhneTag, tageJeQuelle, tageSpanne, tageZwischen, tagtypen, zeitraumText,
 } from "../data/dauer.js";
+import { MENGEN_THEMEN, abweichendeKennzahlen, anzahlObjekte, kennzahlName, legendenZeilen } from "../data/mengen.js";
 import { DATENLAGE_KLASSEN } from "../map/ebenen.js";
 import { datum, t, wochentag, zahl } from "../sprache/texte.js";
 import { lizenzHtml, ohneLizenzHtml } from "./lizenz.js";
@@ -70,6 +71,8 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
   let dauer = null; // entpackte dauer/index.json, sobald geladen
   let dauerDa = false; // gibt es Dauerzählstellen (HEAD auf dauer/index.json)?
   let tagJetzt = null; // gezeigter Tag der Dauerzählstellen
+  let mengen = null; // entpackte mengen/index.json, sobald geladen
+  let mengenDa = false; // gibt es Verkehrsmengen (HEAD auf mengen/index.json)?
 
   // Ein-/Ausklappen: Wurzel und Abschnitte (Zustand als Klasse, CSS entscheidet)
   legende.addEventListener("click", (e) => {
@@ -92,13 +95,14 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
       if (!b) return;
       if (feld === "modus") zustand.modus[zustand.thema] = b.dataset.modus;
       else if (feld === "thema" && zustand.familie === "d") zustand.dthema = b.dataset.thema;
+      else if (feld === "thema" && zustand.familie === "v") zustand.vthema = b.dataset.thema;
       else zustand[feld] = b.dataset[feld];
       zeichne();
       geaendert();
     });
   }
 
-  // Familie: Kurzzeitzählungen | Dauerzählstellen (das Laden übernimmt main.js)
+  // Familie: Kurzzeitzählungen | Dauerzählstellen | Verkehrsmengen (das Laden übernimmt main.js)
   $("familie-chips").addEventListener("click", (e) => {
     const b = e.target.closest("[data-familie]");
     if (!b || b.disabled || b.dataset.familie === zustand.familie) return;
@@ -216,41 +220,47 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
   /** Statische Teile nach Zustand (Chips, Regler, Häkchen). */
   function zeichne() {
     const d = zustand.familie === "d";
+    const v = zustand.familie === "v";
     // Dauerzählstellen im Standard: je Stelle ihr jüngster Schultag (ohne Tagwahl)
     const j = d && dauer != null && imJuengsten(dauer, zustand);
     setzeChips($("familie-chips"), "familie", zustand.familie);
     $("familie-chips").querySelector('[data-familie="d"]').disabled = !dauerDa;
+    $("familie-chips").querySelector('[data-familie="v"]').disabled = !mengenDa;
     $("thema-chips").querySelectorAll("[data-thema]").forEach((b) => {
-      b.hidden = d ? !(b.dataset.thema in DAUER_THEMEN) || (dauer != null && !hatThema(dauer, b.dataset.thema))
+      if (v) b.hidden = !(b.dataset.thema in MENGEN_THEMEN);
+      else b.hidden = d ? !(b.dataset.thema in DAUER_THEMEN) || (dauer != null && !hatThema(dauer, b.dataset.thema))
         : !(b.dataset.thema in THEMEN);
     });
     // Schwerverkehr: bei den Dauerzählstellen EIN Chip für die Klassen der Detektoren – Lkw oder
     // Schwerverkehr, je Stelle ihre – nicht der gezählte Schwerverkehr der Kurzzeitzählungen
     const sv = $("thema-chips").querySelector('[data-thema="sv"]');
     sv.dataset.i18n = d ? "gruppe.schwer" : "gruppe.sv";
-    sv.dataset.i18nAttr = `title:${d ? "thema.schwer_tip" : "thema.sv_tip"}`;
+    const svTip = d ? "thema.schwer_tip" : v ? "thema.sv_mengen_tip" : "thema.sv_tip";
+    sv.dataset.i18nAttr = `title:${svTip}`;
     sv.textContent = t(sv.dataset.i18n);
-    sv.title = t(d ? "thema.schwer_tip" : "thema.sv_tip");
-    $("art-wahl").hidden = d;
+    sv.title = t(svTip);
+    $("art-wahl").hidden = d || v;
     $("dauer-tag").hidden = !d;
     $("dauer-modus").hidden = !dauer?.juengster;
     setzeChips($("dauer-modus"), "dmodus", j ? "j" : "t");
     $("dauer-tag-einzeln").hidden = j;
-    legende.querySelector('[data-section="filter"]').hidden = d;
+    legende.querySelector('[data-section="filter"]').hidden = d || v;
+    $("fc-zaehlungen-stat").hidden = v;
     $("fc-zaehlungen-name").dataset.i18n = d ? "dauer.zaehler.voll" : "zaehler.zaehlungen";
     $("fc-zaehlungen-name").textContent = t($("fc-zaehlungen-name").dataset.i18n);
     const zj = j ? "_j" : "";
-    setzeTip($("fc-stellen-stat"), d ? `dauer.zaehler.stellen_tip${zj}` : "zaehler.stellen_tip");
+    setzeTip($("fc-stellen-stat"), v ? "mengen.zaehler" : d ? `dauer.zaehler.stellen_tip${zj}` : "zaehler.stellen_tip");
     setzeTip($("fc-zaehlungen-stat"), d ? `dauer.zaehler.voll_tip${zj}` : "zaehler.zaehlungen_tip");
     const knopf = $("export-csv");
+    knopf.hidden = v; // für die Verkehrsmengen kein CSV – die Werte stehen bei den Quellen
     const [label, titel] = d ? [`dauer.export.label${zj}`, `dauer.export.titel${zj}`] : ["export.label", "export.titel"];
     knopf.title = t(titel);
     knopf.setAttribute("aria-label", t(label));
     knopf.dataset.i18nAttr = `aria-label:${label};title:${titel}`;
     zeichneDatenlage();
     $("toggle-datenlage").checked = zustand.datenlage;
-    if (d) {
-      setzeChips($("thema-chips"), "thema", zustand.dthema);
+    if (d || v) {
+      setzeChips($("thema-chips"), "thema", d ? zustand.dthema : zustand.vthema);
       $("modus-chips").hidden = true;
       return;
     }
@@ -345,6 +355,57 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
     $("fc-zaehlungen").textContent = zahl(zahlen.vollstaendig);
   }
 
+  /**
+   * Klassenzeilen der Verkehrsmengen: Kennwerte der Quellen auf eigener Farbskala (Linien), dazu
+   * der Hinweis, dass es keine gezählten Tage sind, und welche Quellen eine andere Kennzahl als
+   * den DTV nennen. Zähler: Abschnitte und Zählstellen in den Daten (die Kacheln zählt niemand).
+   */
+  function zeichneMengen() {
+    if (!mengen) return;
+    const thema = zustand.vthema in MENGEN_THEMEN ? zustand.vthema : "kfz";
+    const andere = abweichendeKennzahlen(mengen)
+      .map((x) => `${kennzahlName(x.kennzahl)}: ${x.quellen.join(", ")}`).join(" · ");
+    $("klassen-legende").innerHTML = `<div class="legend-hint legend-hint--titel">${esc(t("mengen.titel", { thema: MENGEN_THEMEN[thema].name }))}</div>`
+      + `<div class="legend-hint mengen-hinweis">${esc(t("mengen.hinweis"))} <span class="info-icon" data-tip="${esc(t("mengen.hinweis_tip"))}">i</span></div>`
+      + (andere ? `<div class="legend-hint mengen-andere" lang="de">${esc(t("mengen.abweichend", { liste: andere }))}</div>` : "")
+      + legendenZeilen(thema).map((z) => `
+      <div class="legend-item"><span class="label-wrapper">
+        <span class="linie${z.ohne ? " linie--ohne" : ""}" style="background:${z.farbe};${z.stufe != null ? `--g:${z.stufe}` : ""}"></span>
+        ${esc(z.name)}</span></div>`).join("")
+      + `<div class="legend-hint">${esc(t("mengen.zoom"))}</div>`;
+    $("fc-stellen").textContent = zahl(anzahlObjekte(mengen));
+  }
+
+  /** Verkehrsmengen bekannt machen: verfügbar (HEAD) bzw. geladen (Quellen). */
+  function setzeMengen({ da, m }) {
+    if (da != null) mengenDa = da;
+    if (m) {
+      mengen = m;
+      zeichneQuellenMengen();
+    }
+    zeichne();
+  }
+
+  function zeichneQuellenMengen() {
+    $("quellen-mengen")?.remove();
+    if (!mengen) return;
+    const block = document.createElement("div");
+    block.id = "quellen-mengen";
+    const umfang = (q) => [q.linien ? t("quellen.mengen_linien", { n: zahl(q.linien) }) : "",
+      q.punkte ? t("quellen.mengen_punkte", { n: zahl(q.punkte) }) : ""].filter(Boolean).join(", ");
+    const jahre = (q) => (q.jahre ? (q.jahre[0] === q.jahre[1] ? String(q.jahre[0]) : `${q.jahre[0]}–${q.jahre[1]}`) : "");
+    block.innerHTML = `<div class="legend-section-subtitle">${esc(t("quellen.mengen"))}</div>`
+      + (mengen.erzeugt ? `<div class="pop-meta">${esc(t("quellen.mengen_stand", { datum: datum(mengen.erzeugt) }))}</div>` : "")
+      + mengen.quellen.map((q) => `
+      <div class="quelle-eintrag">
+        <div class="quelle-name">${esc(q.name)} <span class="pop-meta">${esc(t("quellen.mengen_umfang", { anzahl: umfang(q), kennzahl: kennzahlName(q.kennzahl), jahre: jahre(q) }))}</span></div>
+        <div class="pop-meta" lang="de">${esc(q.art ?? "")}${q.weg ? ` · ${esc(q.weg)}` : ""}</div>
+        <ul lang="de">${q.lizenzen.map(lizenzEintrag).join("")}</ul>
+      </div>`).join("");
+    const ziel = $("quellen-text");
+    ziel.insertBefore(block, ziel.lastElementChild);
+  }
+
   /** Dauerzählstellen bekannt machen: verfügbar (HEAD) bzw. geladen (Zeitraum, Quellen). */
   function setzeDauer({ da, d }) {
     if (da != null) dauerDa = da;
@@ -385,7 +446,7 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
 
   uebersetze();
   return {
-    zeichne, zeichneKlassen, zeichneDauer, setzeDauer, hinweis,
-    uebersetze() { uebersetze(); zeichneQuellenDauer(); },
+    zeichne, zeichneKlassen, zeichneDauer, setzeDauer, zeichneMengen, setzeMengen, hinweis,
+    uebersetze() { uebersetze(); zeichneQuellenDauer(); zeichneQuellenMengen(); },
   };
 }

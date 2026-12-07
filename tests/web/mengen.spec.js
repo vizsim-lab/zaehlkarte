@@ -1,0 +1,112 @@
+// Familie Verkehrsmengen im Browser – mit einer kleinen Fixture (tests/web/fixtures/mengen/, erzeugt
+// von pipeline/werkzeuge/mengen_fixture.py): drei erfundene Quellen in Berlin-Mitte, eine Linie mit
+// Wert, eine ohne, eine Zählstelle (Bund, ohne Lizenz) und ein Abschnitt einer Stadt (24-h-Mittel).
+// Die Kacheln liest MapLibre über pmtiles:// mit Range-Anfragen – die Route antwortet mit 206.
+import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+import { oeffne, zahl } from "./helpers.js";
+
+const FIXTURES = new URL("./fixtures/mengen/", import.meta.url);
+const INDEX = readFileSync(new URL("index.json", FIXTURES));
+const KACHELN = readFileSync(new URL("mengen.pmtiles", FIXTURES));
+
+async function mitMengen(page) {
+  await page.route(/\/data\/mengen\/index\.json$/, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: INDEX }));
+  await page.route(/\/data\/mengen\/mengen\.pmtiles$/, (route) => {
+    const bereich = /bytes=(\d+)-(\d+)/.exec(route.request().headers().range ?? "");
+    if (!bereich) return route.fulfill({ status: 200, body: KACHELN });
+    const von = Number(bereich[1]);
+    const bis = Math.min(Number(bereich[2]), KACHELN.length - 1);
+    return route.fulfill({
+      status: 206,
+      body: KACHELN.subarray(von, bis + 1),
+      headers: { "content-range": `bytes ${von}-${bis}/${KACHELN.length}`, "accept-ranges": "bytes",
+        "content-type": "application/octet-stream" },
+    });
+  });
+}
+
+/** Bildschirmpunkt eines Orts, nachdem die Karte dort steht und fertig gezeichnet hat. */
+async function punktBei(page, lon, lat, zoom = 15) {
+  return page.evaluate(async ([x, y, z]) => {
+    const k = window.__app.karte;
+    k.jumpTo({ center: [x, y], zoom: z });
+    await new Promise((ok) => k.once("idle", ok));
+    const p = k.project([x, y]);
+    return { x: p.x, y: p.y };
+  }, [lon, lat, zoom]);
+}
+
+test("Verkehrsmengen: umschalten, Legende, Klick auf einen Abschnitt, Permalink", async ({ page }) => {
+  await mitMengen(page);
+  const fehler = await oeffne(page);
+  const chip = page.locator('#familie-chips [data-familie="v"]');
+  await expect(chip).toBeEnabled();
+  await chip.click();
+  await page.waitForFunction(() => window.__app.zustand.familie === "v" && window.__app.mengen());
+
+  // Legende: eigener Titel, der Hinweis auf die Kennwerte, die Stufen und „keine Angabe“
+  const legende = page.locator("#klassen-legende");
+  await expect(legende).toContainText("Kfz je Tag – Kennwert der Quelle");
+  await expect(legende).toContainText("Kennwerte der Quellen, keine gezählten Tage");
+  await expect(legende).toContainText("Andere Kennzahl: 24-h-Mittel: Teststadt (24-h-Mittel)");
+  await expect(legende.locator(".linie")).toHaveCount(6);
+  await expect(page.locator("#export-csv")).toBeHidden();
+  await expect(page.locator("#fc-zaehlungen-stat")).toBeHidden();
+  expect(await zahl(page.locator("#fc-stellen"))).toBe(4);
+  await expect(page.locator("#quellen-mengen")).toContainText("Bundesfernstraßen (SVZ 2021, Test)");
+  await expect(page.locator("#quellen-mengen")).toContainText("ohne Lizenz");
+  // die Zählkarte zeigt jetzt nur die Ebenen der Verkehrsmengen
+  const sichtbar = await page.evaluate(() => ["stellen-kreis", "dauer-kreis", "mengen-linien", "mengen-punkte"]
+    .map((id) => window.__app.karte.getLayoutProperty(id, "visibility")));
+  expect(sichtbar).toEqual(["none", "none", "visible", "visible"]);
+
+  // Klick auf den Abschnitt mit Wert: Seitenleiste mit Wert, Kennzahl und Jahr, Quelle und Lizenz
+  const p = await punktBei(page, 13.405, 52.52);
+  await page.mouse.click(p.x, p.y);
+  const detail = page.locator("#mengen-detail");
+  await expect(detail).toBeVisible();
+  await expect(detail.locator(".detail-titel")).toHaveText("B 2");
+  await expect(detail.locator(".pop-hero")).toHaveText("25.000 je Tag");
+  await expect(detail).toContainText("DTV 2021");
+  await expect(detail).toContainText("Schwerverkehr");
+  await expect(detail).toContainText("2.000 je Tag");
+  await expect(detail).toContainText("CC BY 4.0");
+  await expect(page).toHaveURL(/f=v/);
+
+  // Schwerverkehr: Titel der Legende; der Abschnitt einer Stadt nennt seinen Lkw und den Hinweis
+  await page.locator('#thema-chips [data-thema="sv"]').click();
+  await expect(legende).toContainText("Schwerverkehr je Tag – Kennwert der Quelle");
+  const q = await punktBei(page, 13.405, 52.508);
+  await page.mouse.click(q.x, q.y);
+  await expect(detail.locator(".detail-titel")).toHaveText("Teststraße");
+  await expect(detail).toContainText("24-h-Mittel 2019–2023");
+  await expect(detail).toContainText("Lkw");
+  await expect(detail).toContainText("Wert nur einer Fahrtrichtung");
+  await expect(page).toHaveURL(/t=sv\.menge/);
+
+  // ohne Wert: „keine Angabe“, nie 0
+  const o = await punktBei(page, 13.405, 52.514);
+  await page.mouse.click(o.x, o.y);
+  await expect(detail.locator(".pop-hero")).toHaveText("keine Angabe");
+  expect(fehler).toEqual([]);
+});
+
+test("Verkehrsmengen: Permalink f=v öffnet die Familie, ohne Daten bleibt der Chip aus", async ({ page }) => {
+  await mitMengen(page);
+  await oeffne(page, "#f=v&t=sv.menge");
+  await page.waitForFunction(() => window.__app.zustand.familie === "v" && window.__app.mengen());
+  await expect(page.locator('#familie-chips [data-familie="v"]')).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator('#thema-chips [data-thema="sv"]')).toHaveAttribute("aria-checked", "true");
+  // Kurzzeit-Chips wie Rad gibt es hier nicht
+  await expect(page.locator('#thema-chips [data-thema="rad"]')).toBeHidden();
+});
+
+test("Verkehrsmengen fehlen: Chip aus, f=v fällt auf die Kurzzeitzählungen zurück", async ({ page }) => {
+  await page.route(/\/data\/mengen\//, (route) => route.fulfill({ status: 404, body: "" }));
+  await oeffne(page, "#f=v");
+  await expect(page.locator('#familie-chips [data-familie="v"]')).toBeDisabled();
+  expect(await page.evaluate(() => window.__app.zustand.familie)).toBe("k");
+  await expect(page.locator("#familie-hinweis")).toContainText("Verkehrsmengen sind gerade nicht verfügbar");
+});

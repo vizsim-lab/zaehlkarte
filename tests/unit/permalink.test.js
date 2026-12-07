@@ -63,6 +63,21 @@ test("Dauerzählstellen: f, t und z hin und zurück; Kurzzeit-Links bleiben glei
   assert.equal(dekodiere("#f=d&z=gestern", std()).zustand.tag, null);
 });
 
+test("Verkehrsmengen: f=v und t hin und zurück, ohne gewählte Stelle", () => {
+  const z = std();
+  z.familie = "v";
+  z.vthema = "sv";
+  const hash = kodiere(z, std(), null, "berlin:K10921");
+  assert.equal(hash, "f=v&t=sv.menge");
+  const { zustand, stelle } = dekodiere(`#${hash}&s=berlin:K10921`, std());
+  assert.equal(zustand.familie, "v");
+  assert.equal(zustand.vthema, "sv");
+  assert.equal(stelle, null); // die Abschnitte stehen nur in den Kacheln
+  assert.equal(zustand.dthema, "kfz"); // die anderen Familien bleiben im Standard
+  assert.equal(dekodiere("#f=v&t=rad.menge", std()).zustand.vthema, "kfz");
+  assert.equal(kodiere({ ...z, vthema: "kfz" }, std(), null, null), "f=v");
+});
+
 test("Ungültiges wird ignoriert, Standard bleibt unberührt", () => {
   const s = std();
   const { zustand, karte, kommune } = dekodiere("#t=kfz.anteil&a=x&j=2030-1990&m=99/1/1&k=Berlin", s);
