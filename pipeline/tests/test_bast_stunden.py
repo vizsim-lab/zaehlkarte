@@ -50,12 +50,14 @@ def pfade(tmp_path):
                                 {"LoA": 10, "Lzg": 20, "Bus": 3, "Sat": 15, "PmA": 7}, k=k))
             zeilen.append(zeile(1706, "13", "B", 104, tag, h, 50, 9, None, k=k))
             zeilen.append(zeile(8002, "08", "A", 8, tag, h, 70, 5, {"LoA": 1}, k=k))
+            zeilen.append(zeile(101, "10", "A", 6, tag, h, 30, 2, None, k=k))  # Saarland: 0101
     with zipfile.ZipFile(ordner / "2025_A_S.zip", "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("2025_A_S.txt", "\r\n".join(zeilen) + "\r\n")
     (ordner / "karte_2025.html").write_text(
         'addBKGPoempel(results, "461000.0,5428000.0,red,A5: Oberreut (8001),<div>x</div>");\n'
         'addBKGPoempel(results, "717067.0,5963120.0,blue,B104: Klueß (1706),<div>x</div>");\n'
-        'addBKGPoempel(results, "500000.0,5400000.0,red,A8: Doppelt (8002),<div>x</div>");\n',
+        'addBKGPoempel(results, "500000.0,5400000.0,red,A8: Doppelt (8002),<div>x</div>");\n'
+        'addBKGPoempel(results, "360274.0,5454882.0,red,A6: Bischmisheim (0101),<div>x</div>");\n',
         encoding="utf-8")
     return p
 
@@ -66,13 +68,14 @@ Q = {"code": "bast_kfz", "jahre": [2025], "ohne_doppelte": ["bw_land_kfz"]}
 def test_lese_gruppen_kennzeichen_und_zeitumstellung(pfade):
     bericht = bast.Bericht()
     r = bast.lese({**Q, "ohne_kennungen": {"8002-1", "8002-2"}}, pfade, bericht)
-    assert [s.kennung for s in r.stellen] == ["1706-1", "1706-2", "8001-1", "8001-2"]
-    assert [s.land for s in r.stellen] == ["MV", "MV", "BW", "BW"]
-    assert r.stellen[2].name == "A 5 Oberreut" and r.stellen[0].name == "B 104 Klueß"
-    assert r.stellen[2].richtung == "Fahrtrichtung 1"
+    assert [s.kennung for s in r.stellen] == ["0101-1", "0101-2", "1706-1", "1706-2", "8001-1",
+                                               "8001-2"]
+    assert [s.land for s in r.stellen] == ["SL", "SL", "MV", "MV", "BW", "BW"]
+    assert r.stellen[4].name == "A 5 Oberreut" and r.stellen[2].name == "B 104 Klueß"
+    assert r.stellen[4].richtung == "Fahrtrichtung 1"
     # UTM 32 -> Länge/Breite (Karlsruhe bzw. Mecklenburg)
-    assert abs(r.stellen[2].lon - 8.46) < 0.01 and abs(r.stellen[2].lat - 49.0) < 0.01
-    assert abs(r.stellen[0].lon - 12.29) < 0.01 and abs(r.stellen[0].lat - 53.77) < 0.01  # Klueß
+    assert abs(r.stellen[4].lon - 8.46) < 0.01 and abs(r.stellen[4].lat - 49.0) < 0.01
+    assert abs(r.stellen[2].lon - 12.29) < 0.01 and abs(r.stellen[2].lat - 53.77) < 0.01  # Klueß
     assert bericht.doppelt == ["8002"] and "abgeglichen mit bw_land_kfz" in bericht.abgleich
     i = {t: r.index(date.fromisoformat(t)) for t in ("2025-03-29", "2025-03-30", "2025-03-31",
                                                        "2025-10-26")}
@@ -80,17 +83,17 @@ def test_lese_gruppen_kennzeichen_und_zeitumstellung(pfade):
     sv, _ = tagessummen(r, "sv")
     lkw, _ = tagessummen(r, "lkw")
     # normaler Tag: 24 Stunden
-    assert kfz[2, i["2025-03-29"]] == 2400 and kfz[0, i["2025-03-29"]] == 1200
+    assert kfz[4, i["2025-03-29"]] == 2400 and kfz[2, i["2025-03-29"]] == 1200
     # Schwerverkehr aus den Arten (LoA + Lzg + Bus), nicht die Spalte Lkw (40)
-    assert sv[2, i["2025-03-29"]] == 33 * 24 and lkw[2, i["2025-03-29"]] < 0
+    assert sv[4, i["2025-03-29"]] == 33 * 24 and lkw[4, i["2025-03-29"]] < 0
     # zwei Klassen: die Spalte Lkw als Lkw-ähnliche, kein Schwerverkehr
-    assert lkw[0, i["2025-03-29"]] == 9 * 24 and sv[0, i["2025-03-29"]] < 0
+    assert lkw[2, i["2025-03-29"]] == 9 * 24 and sv[2, i["2025-03-29"]] < 0
     # Sommerzeit: 2–3 Uhr gibt es nicht (Zeile mit „z“ verworfen) -> 23 Stunden, vollständig
-    assert kfz[2, i["2025-03-30"]] == 2300
+    assert kfz[4, i["2025-03-30"]] == 2300
     # Schätzwert („s“) um 7–8 Uhr -> der Tag ist nicht vollständig
-    assert kfz[2, i["2025-03-31"]] < 0 and r.werte["kfz"][2, i["2025-03-31"], 7] < 0
+    assert kfz[4, i["2025-03-31"]] < 0 and r.werte["kfz"][4, i["2025-03-31"], 7] < 0
     # Herbst: 2–3 Uhr nur einmal, mit „z“ -> nicht gezählt
-    assert kfz[2, i["2025-10-26"]] < 0
+    assert kfz[4, i["2025-10-26"]] < 0
     # die Zeile 2–3 Uhr am Tag der Sommerzeit verwirft setze_lokal (die Stunde gibt es nicht)
     assert bericht.kennungen[("KFZ", "z")] > 0 and bericht.sommerzeit > 0
     assert any("Prüfkennzeichen" in z for z in bericht.zeilen())
@@ -99,7 +102,7 @@ def test_lese_gruppen_kennzeichen_und_zeitumstellung(pfade):
 def test_ohne_abgleich_steht_im_bericht(pfade):
     bericht = bast.Bericht()
     r = bast.lese(Q, pfade, bericht)
-    assert len(r.stellen) == 6
+    assert len(r.stellen) == 8
     assert bericht.abgleich.startswith("NICHT abgeglichen")
 
 
@@ -107,6 +110,7 @@ def test_liste_der_zaehlstellen_wird_einmal_gelesen(pfade):
     archiv = pfade.roh / "bast_kfz" / "2025_A_S.zip"
     stellen = bast.stellen_im_archiv(archiv)
     assert stellen["8001"] == {"land": "08", "klasse": "A", "nummer": "5", "zeilen": 96}
+    assert stellen["0101"]["land"] == "10"
     assert (archiv.parent / "2025_A_S.zip.stellen.json").exists()
     assert bast.stellen_im_archiv(archiv) == stellen
 

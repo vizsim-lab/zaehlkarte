@@ -69,6 +69,7 @@ ARTEN_SV = ("LoA", "Lzg", "Bus")  # Schwerverkehr laut BASt (Lzg enthält die Sa
 SPALTEN = ["Zst", "Datum", "Stunde"] + [f"{p}{a}_R{r}" for r in (1, 2)
                                         for a in ("KFZ", "Lkw", *ARTEN_SV) for p in ("", "K_")]
 BLOCK = 128  # Stellen je Aufruf von setze_lokal (Speicher für die Zellen)
+SEITENDATEI = 2  # Fassung von <zip>.stellen.json (2: Nummern mit vier Ziffern)
 ZEILEN_JE_TEIL = 1_000_000
 
 
@@ -142,13 +143,18 @@ def hole(q: dict, pfade: Pfade) -> list[str]:
 # ---------------------------------------------------------------- Lesen
 
 
+def nummer(nr: str | int) -> str:
+    """Nummer der Zählstelle mit vier Ziffern („101“ und „0101“ -> „0101“, Saarland)."""
+    return f"{int(nr):04d}"
+
+
 def lies_karte(text: str) -> dict[str, tuple[float, float, str, str]]:
     """Marker der Kartenseite: Nummer -> (Ostwert, Nordwert, Straße, Name)."""
     aus = {}
     for m in MARKER.finditer(text):
         x, y, strasse, name, nr = m.groups()
-        aus[nr] = (float(x), float(y), " ".join(strasse.split()),
-                   " ".join(html.unescape(name).split()))
+        aus[nummer(nr)] = (float(x), float(y), " ".join(strasse.split()),
+                           " ".join(html.unescape(name).split()))
     return aus
 
 
@@ -181,15 +187,16 @@ def stellen_im_archiv(pfad: Path) -> dict[str, dict]:
     groesse = pfad.stat().st_size
     if neben.exists():
         d = json.loads(neben.read_text("utf-8"))
-        if d.get("groesse") == groesse:
+        if d.get("groesse") == groesse and d.get("version") == SEITENDATEI:
             return d["stellen"]
     stellen: dict[str, dict] = {}
     for teil in _lese_teile(pfad, ["Zst", "Land", "Strklas", "Strnum"]):
-        for (zst, land, klasse, nummer), n in teil.value_counts(sort=False).items():
-            s = stellen.setdefault(str(zst), {"land": land.strip(), "klasse": klasse.strip(),
-                                              "nummer": nummer.strip(), "zeilen": 0})
+        for (zst, land, klasse, strnum), n in teil.value_counts(sort=False).items():
+            s = stellen.setdefault(nummer(zst), {"land": land.strip(), "klasse": klasse.strip(),
+                                                 "nummer": strnum.strip(), "zeilen": 0})
             s["zeilen"] += int(n)
-    neben.write_text(json.dumps({"groesse": groesse, "stellen": stellen}), encoding="utf-8")
+    neben.write_text(json.dumps({"version": SEITENDATEI, "groesse": groesse, "stellen": stellen}),
+                     encoding="utf-8")
     return stellen
 
 
@@ -222,7 +229,8 @@ def lese(q: dict, pfade: Pfade, bericht: Bericht) -> Messreihe:
             meta[nr] = s
             bericht.stundenzeilen += s["zeilen"]
     bericht.zaehlstellen = len(meta)
-    ohne = {k.split("-")[0] for k in q.get("ohne_kennungen", ())}
+    ohne = {nummer(k.split("-")[0]) for k in q.get("ohne_kennungen", ())
+            if k.split("-")[0].isdigit()}
     if q.get("ohne_doppelte"):
         mit = ", ".join(q["ohne_doppelte"])
         bericht.abgleich = (f"abgeglichen mit {mit}: {len(ohne)} Nummern" if "ohne_kennungen" in q
