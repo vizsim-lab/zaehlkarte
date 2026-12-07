@@ -1379,7 +1379,11 @@ Entwurf auf dem Branch `verkehrsmengen`: die dritte Familie mit den Kennwerten d
   Kacheln: manby 0.2.16 (Rust, PyPI, BSD-2-Clause, Wheel ohne Abhängigkeiten),
   `manby.tile({"linien": …, "punkte": …}, ziel, minimum_zoom=5, maximum_zoom=14,
   no_feature_limit=True, no_tile_size_limit=True)` – Optionen mit den langen Namen von
-  tippecanoe, `"tippecanoe": {"minzoom": n}` je Objekt wirkt. 48 MB statt 68 MB in svz.
+  tippecanoe, `"tippecanoe": {"minzoom": n}` je Objekt wirkt. 48 MB statt 68 MB in svz. Nur die
+  Linien kommen in die Kacheln; die rund 18.000 Zählstellen (BASt, Baden-Württemberg, Saarland)
+  stehen als Tabelle in `mengen/index.json` (wie die Stellen der anderen Familien), der Zoom je
+  Punkt (`z`, dieselbe Leiter) wirkt über den Filter der Ebene (`["zoom"]` in Filtern wertet
+  MapLibre bei ganzen Zoomstufen aus).
 - **Lizenzen:** Die Excel-Tabellen der SVZ 2021 der BASt tragen keine Lizenz (svz: „© BASt“) →
   `ohne_lizenz`; die CC BY 4.0 der BASt gilt laut ihrer Seite für die Daten der automatischen
   Zählstellen (oben, Dauerzählstellen, „BASt“).

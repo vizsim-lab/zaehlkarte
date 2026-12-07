@@ -1,6 +1,7 @@
-"""Fixture der Verkehrsmengen für die Browser-Tests (tests/web/fixtures/mengen/): index.json und
-mengen.pmtiles aus drei erfundenen Quellen in Berlin-Mitte – gebaut wie die echten Kartendaten
-(zaehlkarte.mengen.site, Kacheln mit manby). Neu erzeugen, wenn sich der Vertrag ändert:
+"""Fixture der Verkehrsmengen für die Browser-Tests (tests/web/fixtures/mengen/): index.json (mit
+der Zählstelle) und mengen.pmtiles (Abschnitte) aus drei erfundenen Quellen in Berlin-Mitte –
+gebaut wie die echten Kartendaten (zaehlkarte.mengen.site, Kacheln mit manby). Neu erzeugen, wenn
+sich der Vertrag ändert:
 
     uv run python werkzeuge/mengen_fixture.py   (aus pipeline/)
 """

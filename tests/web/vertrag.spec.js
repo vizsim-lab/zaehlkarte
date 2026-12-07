@@ -226,8 +226,16 @@ test("mengen/index.json und die Kacheln haben die erwarteten Felder", async ({ r
   for (const k of ["erzeugt", "datei", "ebenen", "minzoom", "maxzoom", "leiter", "hinweise", "anzahl", "bbox", "quellen"]) {
     expect(m).toHaveProperty(k);
   }
-  expect(m.ebenen).toEqual(["linien", "punkte"]);
+  expect(m.ebenen).toEqual(["linien"]);
   expect(m.quellen.length).toBeGreaterThan(0);
+  // Zählstellen als Tabelle: Felder fest, je Zeile so viele Werte wie Felder, Quelle bekannt
+  expect(m.punkte.felder).toEqual(["q", "lon", "lat", "z", "kfz", "sv", "svp", "j", "zr", "kl", "s", "n", "id", "h"]);
+  expect(m.punkte.werte.length).toBe(m.anzahl.punkte);
+  for (const z of m.punkte.werte.slice(0, 500)) {
+    expect(z.length).toBe(m.punkte.felder.length);
+    expect(m.quellen[z[0]]).toBeTruthy();
+    expect(z[4] === null || z[4] > 0).toBe(true); // nie 0
+  }
   for (const q of m.quellen) {
     expect(["bund", "land", "kommune"]).toContain(q.ebene);
     expect(KENNZAHLEN).toContain(q.kennzahl);

@@ -3,8 +3,7 @@
  "erzeugt": "2026-12-07",
  "datei": "mengen.pmtiles",
  "ebenen": [
-  "linien",
-  "punkte"
+  "linien"
  ],
  "minzoom": 5,
  "maxzoom": 14,
@@ -161,5 +160,8 @@
    ],
    "hinweise": []
   }
- ]
+ ],
+ "punkte": {"felder": ["q", "lon", "lat", "z", "kfz", "sv", "svp", "j", "zr", "kl", "s", "n", "id", "h"], "werte": [
+[1,13.388,52.517,5,61000,9000,null,2021,null,"A","A 100",null,"36460002",null]
+]}
 }

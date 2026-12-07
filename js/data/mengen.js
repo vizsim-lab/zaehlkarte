@@ -1,7 +1,8 @@
 // mengen.js — Familie Verkehrsmengen: der Kennwert der Quelle je Abschnitt oder Zählstelle –
 // DTV (Mittel aller Tage), DTVw (Mittel der Werktage) oder das Mittel einzelner 24-Stunden-Zählungen,
-// meist aus wenigen gezählten Tagen hochgerechnet. Daten: mengen/index.json (Quellen, Lizenzen)
-// und die Vektorkacheln mengen/mengen.pmtiles (pipeline/src/zaehlkarte/mengen/site.py).
+// meist aus wenigen gezählten Tagen hochgerechnet. Daten: mengen/index.json (Quellen, Lizenzen und
+// die Zählstellen als Tabelle) und die Vektorkacheln der Abschnitte mengen/mengen.pmtiles
+// (pipeline/src/zaehlkarte/mengen/site.py).
 //
 // REIN halten (kein DOM, kein window): tests/unit/mengen.test.js prüft es browserlos. Der Stil
 // der Ebenen (Farbe, Breite, Reihenfolge) entsteht hier als MapLibre-Ausdruck und wird in
@@ -40,13 +41,15 @@ export const MENGEN_THEMEN = {
 };
 export const KENNZAHLEN = ["DTV", "DTVw", "24h"];
 
-/** mengen/index.json -> Quellen mit ihrer Stelle in den Kacheln (`q`), Code -> Quelle. */
+/** mengen/index.json -> Quellen mit ihrer Nummer in den Daten (`q`), Code -> Quelle, und die
+ *  Zählstellen als GeoJSON (Eigenschaften wie in den Kacheln, dazu `z`: ab welchem Zoom). */
 export function entpackeMengen(index) {
   if (index.version !== MENGEN_VERSION) {
     throw new Error(`mengen/index.json: Version ${index.version}, erwartet ${MENGEN_VERSION}`);
   }
   const quellen = index.quellen.map((q, i) => ({ ...q, index: i }));
   return {
+    punkte: punkteAlsGeojson(index.punkte, quellen),
     erzeugt: index.erzeugt,
     datei: index.datei,
     minzoom: index.minzoom,
@@ -57,6 +60,21 @@ export function entpackeMengen(index) {
     quellen,
     jeCode: new Map(quellen.map((q) => [q.code, q])),
   };
+}
+
+/** Tabelle `punkte` (felder, werte) -> FeatureCollection; fehlende Werte fehlen, `k` aus der Quelle. */
+export function punkteAlsGeojson(tabelle, quellen) {
+  const features = [];
+  if (!tabelle) return { type: "FeatureCollection", features };
+  const ix = Object.fromEntries(tabelle.felder.map((f, i) => [f, i]));
+  for (const zeile of tabelle.werte) {
+    const properties = { k: quellen[zeile[ix.q]]?.kennzahl };
+    tabelle.felder.forEach((f, i) => {
+      if (f !== "lon" && f !== "lat" && zeile[i] != null) properties[f] = zeile[i];
+    });
+    features.push({ type: "Feature", geometry: { type: "Point", coordinates: [zeile[ix.lon], zeile[ix.lat]] }, properties });
+  }
+  return { type: "FeatureCollection", features };
 }
 
 /** Thema im Stand der Karte (unbekannt: Kfz). */
@@ -130,5 +148,5 @@ export function abweichendeKennzahlen(m) {
   return KENNZAHLEN.filter((k) => je[k]).map((k) => ({ kennzahl: k, quellen: je[k] }));
 }
 
-/** Zahl der Objekte in den Kacheln (Abschnitte und Zählstellen). */
+/** Zahl der Objekte (Abschnitte in den Kacheln und Zählstellen). */
 export const anzahlObjekte = (m) => (m?.anzahl ? m.anzahl.linien + m.anzahl.punkte : 0);

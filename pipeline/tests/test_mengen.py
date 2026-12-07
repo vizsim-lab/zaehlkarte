@@ -383,9 +383,25 @@ def test_site_index_und_zeilen(tmp_path):
     assert zeilen[0]["tippecanoe"] == {"minzoom": 5}
     assert zeilen[1]["properties"] == {"q": 0, "k": "DTV", "j": 2021, "kl": "G"}  # nie 0
     assert zeilen[1]["tippecanoe"] == {"minzoom": 8}
-    punkt = json.loads((pfade.interim / "mengen" / "punkte.geojsonl").read_text("utf-8"))
-    assert punkt["properties"]["q"] == 1 and punkt["geometry"]["type"] == "Point"
+    # Zählstellen nicht in den Kacheln, sondern als Tabelle im Index (null, wo nichts steht)
+    assert not (pfade.interim / "mengen" / "punkte.geojsonl").exists()
+    assert index["ebenen"] == ["linien"]
+    punkte = index["punkte"]
+    assert punkte["felder"] == site.FELDER_PUNKTE
+    zeile = dict(zip(punkte["felder"], punkte["werte"][0], strict=True))
+    assert zeile == {"q": 1, "lon": 10.0, "lat": 50.0, "z": 5, "kfz": 61000, "sv": 9000,
+                     "svp": None, "j": 2021, "zr": None, "kl": "A", "s": "A 3", "n": None,
+                     "id": "5", "h": None}
     assert any("Quintile" in z for z in bericht)
+    assert any("1 Zählstellen" in z for z in bericht)
+
+
+def test_site_index_ohne_punkte(tmp_path):
+    """Ohne Zählstellen bleibt die Tabelle leer (gültiges JSON)."""
+    pfade = _pfade(tmp_path)
+    site.schreibe(_gelesen()[:1], pfade, kacheln=False)
+    index = json.loads((pfade.karte / "mengen" / "index.json").read_text("utf-8"))
+    assert index["punkte"] == {"felder": site.FELDER_PUNKTE, "werte": []}
 
 
 def test_site_kacheln_mit_manby(tmp_path):
@@ -397,3 +413,11 @@ def test_site_kacheln_mit_manby(tmp_path):
     # Kopf: min_zoom und max_zoom an Byte 100 und 101 (PMTiles v3)
     assert (roh[100], roh[101]) == (site.MINZOOM, site.MAXZOOM)
     assert io.BytesIO(roh).getbuffer().nbytes > 127
+    # Metadaten (gzip-JSON, Lage im Kopf): nur die Ebene der Abschnitte
+    import gzip
+    import struct
+
+    ab, laenge = struct.unpack_from("<QQ", roh, 24)
+    meta = roh[ab:ab + laenge]
+    meta = json.loads(gzip.decompress(meta) if meta[:2] == b"\x1f\x8b" else meta)
+    assert [e["id"] for e in meta["vector_layers"]] == ["linien"]

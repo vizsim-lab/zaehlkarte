@@ -291,8 +291,10 @@ Straßenabschnitt als Linie oder je Zählstelle als Punkt. Übernommen aus
 - **Kein CSV-Export und kein Steckbrief:** Die Werte stehen in den Kacheln, nicht je Stelle wie bei
   den anderen Familien; den Download gibt es bei den Quellen selbst (Link in der Legende). Der
   Steckbrief einer Kommune zählt die Verkehrsmengen nicht mit, die Datenlage kennt sie nicht.
-- **Technik:** Eine Kacheldatei (`mengen.pmtiles`, rund 50 MB, Zoom 5–14, Ebenen `linien` und
-  `punkte`), gebaut mit [manby](https://pypi.org/project/manby/) ohne GDAL, geopandas und
-  tippecanoe; die Karte liest sie über HTTP-Range-Anfragen (Paket `pmtiles`). Dazu
-  `mengen/index.json` mit den Quellen, Lizenzen und Hinweisen. Beides baut der Workflow
-  „Verkehrsmengen bauen“ einmal im Monat als Release-Asset (ENTWICKLUNG.md).
+- **Technik:** Die Abschnitte stehen in einer Kacheldatei (`mengen.pmtiles`, Zoom 5–14, Ebene
+  `linien`), gebaut mit [manby](https://pypi.org/project/manby/) ohne GDAL, geopandas und
+  tippecanoe; die Karte liest sie über HTTP-Range-Anfragen (Paket `pmtiles`). Die rund 18.000
+  Zählstellen (Punkte) brauchen keine Kacheln: Sie stehen als Tabelle in `mengen/index.json`
+  (rund 1,5 MB, gzip etwa 0,4 MB) neben den Quellen, Lizenzen und Hinweisen – wie die Stellen der
+  anderen Familien. Beides baut der Workflow „Verkehrsmengen bauen“ einmal im Monat als
+  Release-Asset (ENTWICKLUNG.md).

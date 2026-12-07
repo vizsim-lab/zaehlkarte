@@ -3,20 +3,24 @@
 
 Vertrag mit dem Frontend (js/data/mengen.js, tests/web/vertrag.spec.js) – wer ihn ändert, zieht
 beide im selben Schritt mit und erhöht VERSION (= MENGEN_VERSION in js/data/mengen.js):
-- mengen/mengen.pmtiles: Vektorkacheln (MVT, gzip) mit den Ebenen `linien` (Abschnitte) und
-  `punkte` (Zählstellen), Zoom `minzoom` bis `maxzoom` (darüber vergrößert die Karte). Je Objekt:
-  `q` Nummer der Quelle (Stelle in `quellen`), `k` Kennzahl (DTV, DTVw, 24h), `kfz` Fahrzeuge je
-  Tag (fehlt: die Quelle nennt keinen Wert), `sv` Schwerverkehr je Tag oder `svp` sein Anteil in %
-  (nur wo die Quelle keinen absoluten Wert nennt), `j` Jahr, `zr` Zeitraum eines Mittels über
-  mehrere Jahre, `kl` Straßenklasse (A, B, L, K, G), `s` Straßennummer, `n` Name, `id` Nummer laut
-  Quelle, `h` Kürzel eines Hinweises (`hinweise`). Fehlende Werte fehlen, nie 0 oder leer.
-  Wann ein Objekt erscheint, regelt die DTV-Leiter (`leiter`, `zaehlkarte.mengen.modell`).
-- mengen/index.json: `version`, `erzeugt`, `datei`, `ebenen`, `minzoom`, `maxzoom`, `leiter`,
-  `hinweise` (Kürzel -> Text), `anzahl` (linien, punkte, ohne_wert), `bbox` und `quellen`: je
-  Quelle (in der Reihenfolge von `nr`) Code, Name, Ebene (bund, land, kommune), Land, Gemeinde-
-  schlüssel (Kommunen), Kennzahl, `sv_name` (wie die Quelle ihren Schwerverkehr nennt, etwa
-  „Lkw“; fehlt: Schwerverkehr), Jahre, Anzahl Linien und Punkte, Umriss, Art, Weg, Portal,
-  Hinweise und Lizenzen (wie in dauer/index.json; ohne Lizenz mit `ohne_lizenz`).
+- mengen/mengen.pmtiles: Vektorkacheln (MVT, gzip) der Abschnitte, Ebene `linien`, Zoom
+  `minzoom` bis `maxzoom` (darüber vergrößert die Karte). Je Abschnitt: `q` Nummer der Quelle
+  (Stelle in `quellen`), `k` Kennzahl (DTV, DTVw, 24h), `kfz` Fahrzeuge je Tag (fehlt: die Quelle
+  nennt keinen Wert), `sv` Schwerverkehr je Tag oder `svp` sein Anteil in % (nur wo die Quelle
+  keinen absoluten Wert nennt), `j` Jahr, `zr` Zeitraum eines Mittels über mehrere Jahre, `kl`
+  Straßenklasse (A, B, L, K, G), `s` Straßennummer, `n` Name, `id` Nummer laut Quelle, `h`
+  Kürzel eines Hinweises (`hinweise`). Fehlende Werte fehlen, nie 0 oder leer. Wann ein
+  Abschnitt erscheint, regelt die DTV-Leiter (`leiter`, `zaehlkarte.mengen.modell`).
+- mengen/index.json: `version`, `erzeugt`, `datei` (die Kacheln), `ebenen`, `minzoom`, `maxzoom`,
+  `leiter`, `hinweise` (Kürzel -> Text), `anzahl` (linien, punkte, ohne_wert), `bbox`, `quellen`
+  – je Quelle (in der Reihenfolge von `nr`) Code, Name, Ebene (bund, land, kommune), Land,
+  Gemeindeschlüssel (Kommunen), Kennzahl, `sv_name` (wie die Quelle ihren Schwerverkehr nennt,
+  etwa „Lkw“; fehlt: Schwerverkehr), Jahre, Anzahl Linien und Punkte, Umriss, Art, Weg, Portal,
+  Hinweise und Lizenzen (wie in dauer/index.json; ohne Lizenz mit `ohne_lizenz`) – und `punkte`:
+  die Zählstellen (rund 18.000) als Tabelle (`felder`, `werte` je Zeile; Felder wie in den
+  Kacheln ohne `k`, dazu `lon`, `lat` und `z`, der Zoom, ab dem der Punkt erscheint). Punkte
+  brauchen keine Kacheln: als Tabelle sind sie rund 1,5 MB groß (gzip etwa 0,4 MB), so viel wie
+  die Stellen der anderen Familien.
 
 Gebaut werden die Kacheln mit manby (Optionen wie tippecanoe) aus GeoJSON-Zeilen in
 pipeline/data/interim/mengen/.
@@ -38,6 +42,8 @@ from zaehlkarte.mengen.modell import HINWEISE, LEITER, ZOOM_SONST, Abschnitt, mi
 VERSION = 1
 MINZOOM, MAXZOOM = 5, 14
 DATEI = "mengen.pmtiles"
+FELDER_PUNKTE = ["q", "lon", "lat", "z", "kfz", "sv", "svp", "j", "zr", "kl", "s", "n", "id", "h"]
+NACHKOMMA_PUNKTE = 5  # Länge/Breite auf rund 1 m
 
 
 def _lizenzen(q: dict) -> list[dict]:
@@ -60,6 +66,14 @@ def eigenschaften(a: Abschnitt, qi: int, q: dict) -> dict:
     return {k: v for k, v in p.items() if v is not None}
 
 
+def zeile_punkt(a: Abschnitt, qi: int, q: dict) -> list:
+    """Eine Zeile der Tabelle `punkte` (Felder FELDER_PUNKTE; fehlende Werte null)."""
+    x, y = (round(float(v), NACHKOMMA_PUNKTE) for v in a.teile[0][0])
+    p = eigenschaften(a, qi, q)
+    p.update(lon=x, lat=y, z=minzoom(a.kfz, q["ebene"]))
+    return [p.get(f) for f in FELDER_PUNKTE]
+
+
 def _box(boxen: list[list[float]]) -> list[float] | None:
     if not boxen:
         return None
@@ -70,21 +84,21 @@ def _box(boxen: list[list[float]]) -> list[float] | None:
 
 def schreibe(gelesen: list[tuple[dict, list[Abschnitt]]], pfade: Pfade | None = None,
              erzeugt: date | None = None, *, kacheln: bool = True) -> tuple[list[Path], list[str]]:
-    """GeoJSON-Zeilen schreiben, mit manby kacheln, index.json schreiben -> (Dateien, Bericht).
-    `kacheln=False`: ohne manby (Tests des Index)."""
+    """Abschnitte als GeoJSON-Zeilen schreiben und mit manby kacheln, Zählstellen und Quellen in
+    index.json -> (Dateien, Bericht). `kacheln=False`: ohne manby (Tests des Index)."""
     pfade = pfade or Pfade()
     erzeugt = erzeugt or date.today()
     ziel = pfade.karte / "mengen"
     ziel.mkdir(parents=True, exist_ok=True)
     zwischen = pfade.interim / "mengen"
     zwischen.mkdir(parents=True, exist_ok=True)
-    pfad = {"linien": zwischen / "linien.geojsonl", "punkte": zwischen / "punkte.geojsonl"}
+    pfad = {"linien": zwischen / "linien.geojsonl"}
     anzahl: Counter = Counter()
     quellen_meta = []
+    punkte: list[list] = []
     kfz_linien: list[int] = []
     sv_linien: list[int] = []
-    with pfad["linien"].open("w", encoding="utf-8") as fl, \
-            pfad["punkte"].open("w", encoding="utf-8") as fp:
+    with pfad["linien"].open("w", encoding="utf-8") as fl:
         for qi, (q, abschnitte) in enumerate(gelesen):
             n: Counter = Counter()
             jahre, boxen = [], []
@@ -93,10 +107,12 @@ def schreibe(gelesen: list[tuple[dict, list[Abschnitt]]], pfade: Pfade | None = 
                 if g is None:
                     n["ohne_form"] += 1
                     continue
-                f = {"type": "Feature", "geometry": g, "properties": eigenschaften(a, qi, q),
-                     "tippecanoe": {"minzoom": minzoom(a.kfz, q["ebene"])}}
-                (fp if a.punkt else fl).write(json.dumps(f, ensure_ascii=False,
-                                                         separators=(",", ":")) + "\n")
+                if a.punkt:
+                    punkte.append(zeile_punkt(a, qi, q))
+                else:
+                    f = {"type": "Feature", "geometry": g, "properties": eigenschaften(a, qi, q),
+                         "tippecanoe": {"minzoom": minzoom(a.kfz, q["ebene"])}}
+                    fl.write(json.dumps(f, ensure_ascii=False, separators=(",", ":")) + "\n")
                 art = "punkte" if a.punkt else "linien"
                 n[art] += 1
                 if a.kfz is None:
@@ -131,16 +147,24 @@ def schreibe(gelesen: list[tuple[dict, list[Abschnitt]]], pfade: Pfade | None = 
         dateien.append(_kacheln(pfad, ziel / DATEI, bericht))
     index = {
         "version": VERSION, "erzeugt": erzeugt.isoformat(), "datei": DATEI,
-        "ebenen": ["linien", "punkte"], "minzoom": MINZOOM, "maxzoom": MAXZOOM,
+        "ebenen": ["linien"], "minzoom": MINZOOM, "maxzoom": MAXZOOM,
         "leiter": [[ab, z] for ab, z in LEITER] + [[0, ZOOM_SONST]],
         "hinweise": HINWEISE,
         "anzahl": {k: anzahl[k] for k in ("linien", "punkte", "ohne_wert")},
         "bbox": _box([m["bbox"] for m in quellen_meta if m["bbox"]]),
         "quellen": quellen_meta,
+        "punkte": {"felder": FELDER_PUNKTE, "werte": punkte},
     }
-    (ziel / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1),
-                                     encoding="utf-8")
+    # Kopf lesbar eingerückt, die Tabelle der Punkte eine Zeile je Punkt
+    text = json.dumps({**index, "punkte": None}, ensure_ascii=False, indent=1)
+    zeilen = ",\n".join(json.dumps(z, ensure_ascii=False, separators=(",", ":")) for z in punkte)
+    tabelle = (f'{{"felder": {json.dumps(FELDER_PUNKTE)}, "werte": [\n{zeilen}\n]}}'
+               if punkte else json.dumps(index["punkte"]))
+    text = text.replace('"punkte": null', f'"punkte": {tabelle}')
+    (ziel / "index.json").write_text(text, encoding="utf-8")
     dateien.append(ziel / "index.json")
+    bericht.append(f"Verkehrsmengen: index.json {len(text.encode()) / 1e6:.1f} MB "
+                   f"mit {len(punkte)} Zählstellen")
     return dateien, bericht
 
 

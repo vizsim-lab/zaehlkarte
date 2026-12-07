@@ -6,9 +6,9 @@
 // Familie Dauerzählstellen (f=d): dauer/index.json erst beim Umschalten – im Standard zeigt sie je
 // Stelle ihren jüngsten Schultag (alle Quellen zugleich); erst mit einem gewählten Tag (z=) kommt
 // dessen Jahresdatei dazu. Details einer Dauerstelle lädt dauerdetail.js beim Klick.
-// Familie Verkehrsmengen (f=v): mengen/index.json erst beim Umschalten, die Kacheln
-// (mengen/mengen.pmtiles) liest MapLibre selbst; ein Klick auf einen Abschnitt öffnet seine
-// Seitenleiste (js/ui/mengendetail.js) mit den Eigenschaften aus der Kachel.
+// Familie Verkehrsmengen (f=v): mengen/index.json (Quellen und Zählstellen) erst beim Umschalten,
+// die Kacheln der Abschnitte (mengen/mengen.pmtiles) liest MapLibre selbst; ein Klick auf einen
+// Abschnitt oder eine Zählstelle öffnet die Seitenleiste (js/ui/mengendetail.js).
 // Sprache (DE Standard, EN wählbar): js/sprache/ – nach einem Wechsel wird neu gezeichnet.
 // Kommunen der Datenlage: in beiden Ansichten; ein Klick öffnet ihren Steckbrief (js/ui/kommune.js,
 // beide Zählarten) – eine Zeile dort stellt Zählart und Verkehrsart um und zeigt die Stellen.
@@ -147,7 +147,7 @@ async function start() {
   async function holeMengen() {
     if (!mengen) {
       const m = entpackeMengen(await ladeMengen());
-      fuegeMengenHinzu(karte, mengenUrl(m.datei));
+      fuegeMengenHinzu(karte, mengenUrl(m.datei), m.punkte);
       mengen = m;
       zustand.vthema = mengenThemaIn(zustand.vthema);
       legende.setzeMengen({ da: true, m });

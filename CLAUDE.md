@@ -37,7 +37,8 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   sind die Stunden verloren). Eine zweite Kopie jeder Fassung liegt je Jahr im Release
   `gedaechtnis-kopie-JJJJ` (ebenso nie löschen); `zaehlkarte dauer frische` macht den
   Wochenlauf rot, wenn das Gedächtnis einer Quelle seit 10 Tagen nicht gewachsen ist.
-- **`public/data/mengen/`** — Verkehrsmengen (`index.json`, `mengen.pmtiles`), erzeugt von
+- **`public/data/mengen/`** — Verkehrsmengen (`index.json` mit Quellen und Zählstellen,
+  `mengen.pmtiles` mit den Abschnitten), erzeugt von
   `zaehlkarte mengen site`, NICHT im Git (gitignored): Workflow „Verkehrsmengen bauen“ legt sie
   als Release-Asset `verkehrsmengen/mengen.tar.gz` ab, die CI holt es vor dem Build.
 - **Repo-Wurzel** — das Frontend (Vite): `index.html`, `main.js`, `js/`, `style.css`,
@@ -92,9 +93,10 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   Fixtures `tests/web/fixtures/dauer/`, und die Vertragsversion erhöhen (`VERSION` in
   `dauer/site.py` = `DAUER_VERSION` in `js/data/dauer.js`): Bis „Dauerzählstellen bauen“ nach dem
   Merge neu gebaut hat, überspringt der Vertragstest das alte Asset im PR; auf `main` hält er die
-  Auslieferung so lange an. Verkehrsmengen: `mengen/index.json` und die Eigenschaften in den
-  Kacheln (`q`, `k`, `kfz`, `sv`, `svp`, `j`, `zr`, `kl`, `s`, `n`, `id`, `h`; Ebenen `linien`,
-  `punkte`; Kopf von `pipeline/src/zaehlkarte/mengen/site.py`) – mitziehen: `js/data/mengen.js`,
+  Auslieferung so lange an. Verkehrsmengen: `mengen/index.json` (samt der Zählstellen als
+  Tabelle `punkte`) und die Eigenschaften der Abschnitte in den Kacheln (`q`, `k`, `kfz`, `sv`,
+  `svp`, `j`, `zr`, `kl`, `s`, `n`, `id`, `h`; Ebene `linien`; Kopf von
+  `pipeline/src/zaehlkarte/mengen/site.py`) – mitziehen: `js/data/mengen.js`,
   `js/map/ebenen.js`, `js/ui/mengendetail.js`, `tests/web/vertrag.spec.js` und die Fixture
   `tests/web/fixtures/mengen/` (`pipeline/werkzeuge/mengen_fixture.py`); Version: `VERSION` in
   `mengen/site.py` = `MENGEN_VERSION` in `js/data/mengen.js`, wie bei den Dauerzählstellen.

@@ -27,12 +27,15 @@ async function mitMengen(page) {
   });
 }
 
-/** Bildschirmpunkt eines Orts, nachdem die Karte dort steht und fertig gezeichnet hat. */
+/** Bildschirmpunkt eines Orts, nachdem die Karte dort steht und fertig gezeichnet hat (steht sie
+ *  schon still, käme „idle“ nie – darum neu zeichnen lassen). */
 async function punktBei(page, lon, lat, zoom = 15) {
   return page.evaluate(async ([x, y, z]) => {
     const k = window.__app.karte;
+    const ruhig = new Promise((ok) => k.once("idle", ok));
     k.jumpTo({ center: [x, y], zoom: z });
-    await new Promise((ok) => k.once("idle", ok));
+    k.triggerRepaint();
+    await ruhig;
     const p = k.project([x, y]);
     return { x: p.x, y: p.y };
   }, [lon, lat, zoom]);
@@ -90,6 +93,25 @@ test("Verkehrsmengen: umschalten, Legende, Klick auf einen Abschnitt, Permalink"
   const o = await punktBei(page, 13.405, 52.514);
   await page.mouse.click(o.x, o.y);
   await expect(detail.locator(".pop-hero")).toHaveText("keine Angabe");
+
+  // Zählstelle (aus der Tabelle in index.json, nicht aus den Kacheln): Bund, ohne Lizenz
+  await page.locator('#thema-chips [data-thema="kfz"]').click();
+  const z = await punktBei(page, 13.388, 52.517);
+  await page.mouse.click(z.x, z.y);
+  await expect(detail.locator(".detail-titel")).toHaveText("A 100");
+  await expect(detail.locator(".pop-hero")).toHaveText("61.000 je Tag");
+  await expect(detail).toContainText("DTV 2021");
+  await expect(detail).toContainText("ohne Lizenz");
+  // bei kleinem Maßstab nur das Hauptnetz: die Zählstelle (61.000) ab Zoom 5 sichtbar
+  const sichtbarBei5 = await page.evaluate(async () => {
+    const k = window.__app.karte;
+    const ruhig = new Promise((ok) => k.once("idle", ok));
+    k.jumpTo({ center: [13.388, 52.517], zoom: 5.5 });
+    k.triggerRepaint();
+    await ruhig;
+    return k.queryRenderedFeatures({ layers: ["mengen-punkte"] }).length;
+  });
+  expect(sichtbarBei5).toBe(1);
   expect(fehler).toEqual([]);
 });
 

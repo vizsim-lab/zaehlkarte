@@ -132,13 +132,15 @@ let mitPmtiles = false;
 
 /** Verkehrsmengen: Kacheln (pmtiles://`url`) und ihre Ebenen – einmal, beim ersten Umschalten.
  *  Unter den Zählstellen, damit die Auswahl und die Kommunen darüber liegen. */
-export function fuegeMengenHinzu(map, url) {
+export function fuegeMengenHinzu(map, url, punkte) {
   if (map.getSource("mengen")) return;
   if (!mitPmtiles) {
     addProtocol("pmtiles", new Protocol().tile);
     mitPmtiles = true;
   }
   map.addSource("mengen", { type: "vector", url: `pmtiles://${url}` });
+  // Zählstellen ohne Kacheln: aus der Tabelle in mengen/index.json
+  map.addSource("mengen-punkte", { type: "geojson", data: punkte ?? LEER });
   const vor = map.getLayer("stellen-kreis") ? "stellen-kreis" : undefined;
   map.addLayer({
     id: "mengen-linien",
@@ -151,8 +153,9 @@ export function fuegeMengenHinzu(map, url) {
   map.addLayer({
     id: "mengen-punkte",
     type: "circle",
-    source: "mengen",
-    "source-layer": "punkte",
+    source: "mengen-punkte",
+    // wie die Abschnitte in den Kacheln: bei kleinem Maßstab nur das Hauptnetz (`z` je Punkt)
+    filter: [">=", ["zoom"], ["get", "z"]],
     layout: { "circle-sort-key": reihenfolge("kfz"), visibility: "none" },
     paint: {
       "circle-color": farbe("kfz"),

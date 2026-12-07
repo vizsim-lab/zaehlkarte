@@ -131,6 +131,13 @@ jobs:
           const { chromium } = require("@playwright/test");
           const ziel = process.argv[2];
           const BASIS = "http://127.0.0.1:4173/index.html";
+          // steht die Karte schon still, käme „idle“ nie – neu zeichnen lassen, höchstens 20 s warten
+          const ruhig = (page) => page.evaluate(() => new Promise((ok) => {
+            const k = window.__app.karte;
+            const t = setTimeout(ok, 20000);
+            k.once("idle", () => { clearTimeout(t); ok(); });
+            k.triggerRepaint();
+          }));
           const ansichten = [
             ["deutschland", "#f=v&m=5.60/51.15/10.40"],
             ["deutschland_sv", "#f=v&t=sv.menge&m=5.60/51.15/10.40"],
@@ -150,7 +157,7 @@ jobs:
               for (const [name, hash] of (sprache === "de" ? ansichten : ansichten.slice(0, 1))) {
                 await page.goto(`${BASIS}?lang=${sprache}${hash}`);
                 await page.waitForFunction(() => document.documentElement.dataset.bereit === "1", null, { timeout: 60000 });
-                await page.evaluate(() => new Promise((ok) => window.__app.karte.once("idle", ok)));
+                await ruhig(page);
                 await page.waitForTimeout(1500);
                 await page.screenshot({ path: `${ziel}/${name}_${sprache}.png` });
                 console.log("Foto", name, sprache, "Fehler:", fehler.splice(0));
@@ -159,7 +166,7 @@ jobs:
                 // Klick auf den Abschnitt mit dem höchsten Wert in Köln: Seitenleiste
                 await page.goto(`${BASIS}#f=v&m=13.40/50.938/6.958`);
                 await page.waitForFunction(() => document.documentElement.dataset.bereit === "1");
-                await page.evaluate(() => new Promise((ok) => window.__app.karte.once("idle", ok)));
+                await ruhig(page);
                 const p = await page.evaluate(() => {
                   const k = window.__app.karte;
                   const f = k.queryRenderedFeatures({ layers: ["mengen-linien"] }).filter((x) => x.properties.kfz)
@@ -178,7 +185,7 @@ jobs:
                 // Hover-Kärtchen in Düsseldorf
                 await page.goto(`${BASIS}#f=v&m=13.00/51.225/6.790`);
                 await page.waitForFunction(() => document.documentElement.dataset.bereit === "1");
-                await page.evaluate(() => new Promise((ok) => window.__app.karte.once("idle", ok)));
+                await ruhig(page);
                 const h = await page.evaluate(() => {
                   const k = window.__app.karte;
                   const f = k.queryRenderedFeatures({ layers: ["mengen-linien"] }).find((x) => x.properties.kfz > 20000);

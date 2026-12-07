@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   MENGEN_FARBEN, MENGEN_GRAU, MENGEN_STUFEN, MENGEN_VERSION, abweichendeKennzahlen, anzahlObjekte, breite, entpackeMengen,
-  farbe, jahrText, kennzahlMitJahr, legendenZeilen, reihenfolge, svName, themaIn, titel, werteZeilen,
+  farbe, jahrText, kennzahlMitJahr, legendenZeilen, punkteAlsGeojson, reihenfolge, svName, themaIn, titel, werteZeilen,
 } from "../../js/data/mengen.js";
 import { setzeSprache } from "../../js/sprache/texte.js";
 
@@ -15,6 +15,10 @@ const INDEX = {
   maxzoom: 14,
   hinweise: { eine_richtung: "…" },
   anzahl: { linien: 3, punkte: 1, ohne_wert: 1 },
+  punkte: {
+    felder: ["q", "lon", "lat", "z", "kfz", "sv", "svp", "j", "zr", "kl", "s", "n", "id", "h"],
+    werte: [[0, 11.5, 48.1, 5, 61000, null, null, 2021, null, "A", "A 9", null, "9001", null]],
+  },
   quellen: [
     { code: "vm_by", name: "Bayern (SVZ 2021)", ebene: "land", kennzahl: "DTV", lizenzen: [] },
     { code: "vm_be", name: "Berlin (Verkehrsmengen 2023)", ebene: "land", kennzahl: "DTVw", sv_name: "Lkw", lizenzen: [] },
@@ -89,4 +93,13 @@ test("Legende nennt Quellen mit anderer Kennzahl als dem DTV", () => {
     { kennzahl: "DTVw", quellen: ["Berlin (Verkehrsmengen 2023)", "Köln"] },
     { kennzahl: "24h", quellen: ["Frankfurt am Main"] },
   ]);
+});
+
+test("Zählstellen: Tabelle -> GeoJSON, Kennzahl aus der Quelle, fehlende Werte fehlen", () => {
+  const m = entpackeMengen(INDEX);
+  assert.equal(m.punkte.features.length, 1);
+  const f = m.punkte.features[0];
+  assert.deepEqual(f.geometry, { type: "Point", coordinates: [11.5, 48.1] });
+  assert.deepEqual(f.properties, { k: "DTV", q: 0, z: 5, kfz: 61000, j: 2021, kl: "A", s: "A 9", id: "9001" });
+  assert.deepEqual(punkteAlsGeojson(undefined, m.quellen), { type: "FeatureCollection", features: [] });
 });

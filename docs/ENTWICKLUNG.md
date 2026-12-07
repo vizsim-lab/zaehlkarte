@@ -70,19 +70,18 @@ Jede Dauerzählstelle bekommt beim Bau den Schlüssel der Gemeinde, in der sie l
 den Gemeindegrenzen VG250 des BKG, `pipeline/config/gemeinden.yaml`; einmal je Fassung geladen,
 im Actions-Cache). Fehlen die Grenzen, baut der Lauf trotzdem – ohne Gemeinde je Stelle.
 
-Die Verkehrsmengen baut der Workflow „Verkehrsmengen bauen“ (monatlich, von Hand und bei
-Änderungen an `pipeline/src/zaehlkarte/mengen/` oder `pipeline/config/quellen/mengen/`) als
-Release-Asset `verkehrsmengen/mengen.tar.gz` (rund 40 MB, darin `mengen/index.json` und
-`mengen/mengen.pmtiles`); die CI holt es wie das der Dauerzählstellen, fehlt es, bleibt der
-Umschalter „Verkehrsmengen“ aus. Die Quellen ändern sich selten (meist alle fünf Jahre mit der
-Straßenverkehrszählung); scheitert eine, bauen die anderen, und die Rohdaten liegen im
-Actions-Cache. Die Kacheln baut [manby](https://pypi.org/project/manby/) (Rust, als Python-Paket
-ohne weitere Abhängigkeiten) – ohne tippecanoe, GDAL und geopandas: Shapefile, GML, GeoJSON,
-CSV und Excel liest die Pipeline selbst, Gauß-Krüger und UTM rechnet `projektion.py`
-(Krüger-Reihe, DHDN nach ETRS89 mit den Parametern der .prj bzw. EPSG:1777; gegen PROJ unter
-1 mm). Eine
-kleine Fixture für die Browser-Tests (`tests/web/fixtures/mengen/`) erzeugt
-`pipeline/werkzeuge/mengen_fixture.py`.
+Die Verkehrsmengen baut der Workflow „Verkehrsmengen bauen“ (monatlich, von Hand und bei Änderungen
+an `pipeline/src/zaehlkarte/mengen/` oder `pipeline/config/quellen/mengen/`) als Release-Asset
+`verkehrsmengen/mengen.tar.gz` (rund 40 MB, darin `mengen/index.json` mit den Quellen und den
+Zählstellen als Tabelle und `mengen/mengen.pmtiles` mit den Abschnitten); die CI holt es wie das der
+Dauerzählstellen, fehlt es, bleibt der Umschalter „Verkehrsmengen“ aus. Die Quellen ändern sich
+selten (meist alle fünf Jahre mit der Straßenverkehrszählung); scheitert eine, bauen die anderen,
+und die Rohdaten liegen im Actions-Cache. Die Kacheln der Linien baut
+[manby](https://pypi.org/project/manby/) (Rust, als Python-Paket ohne weitere Abhängigkeiten; Punkte
+brauchen keine Kacheln) – ohne tippecanoe, GDAL und geopandas: Shapefile, GML, GeoJSON, CSV und
+Excel liest die Pipeline selbst, Gauß-Krüger und UTM rechnet `projektion.py` (Krüger-Reihe, DHDN
+nach ETRS89 mit den Parametern der .prj bzw. EPSG:1777; gegen PROJ unter 1 mm). Eine kleine Fixture
+für die Browser-Tests (`tests/web/fixtures/mengen/`) erzeugt `pipeline/werkzeuge/mengen_fixture.py`.
 
 ## Gedächtnis
 
