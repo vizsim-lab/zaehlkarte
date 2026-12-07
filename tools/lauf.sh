@@ -112,4 +112,15 @@ vg250() {  # vg250 <branch>
 #
 # Moers, Fußgänger Steinstraße: Adapter des App-Branches `moers-fuss` gegen das Portal prüfen
 # (holen über abruf mit Crawl-delay 10 s – 54 Monatsdateien, rund zehn Minuten; lesen, Kartendaten).
-pruefe moers-fuss moers_fuss
+# geprüft (ergebnis/moers_fuss), PR gemergt.
+# pruefe moers-fuss moers_fuss
+#
+# Saarbrücken, Passanten Bahnhofstraße (07.12.2026): Adapter des App-Branches
+# `saarbruecken-fuss` gegen das Open-Data-Portal prüfen (CKAN-API, eine CSV; lesen,
+# Kartendaten); die Rohdatei samt abruf.json nach ergebnis/saarbruecken_fuss/roh/. Lage der
+# Fußgängerzone aus OpenStreetMap (tools/saarbruecken_osm.py, ergebnis/saarbruecken_osm/).
+pruefe saarbruecken-fuss saarbruecken_fuss
+mkdir -p ergebnis/saarbruecken_fuss/roh
+cp app/pipeline/data/raw/saarbruecken_fuss/* ergebnis/saarbruecken_fuss/roh/ 2>/dev/null || true
+mkdir -p ergebnis/saarbruecken_osm
+timeout 10m python3 tools/saarbruecken_osm.py ergebnis/saarbruecken_osm > ergebnis/saarbruecken_osm/lauf.txt 2>&1 || true
