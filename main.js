@@ -131,7 +131,9 @@ async function start() {
     familieWechseln: (f) => familieWechseln(f),
     tagWechseln: (iso) => tagWechseln(iso),
     dauerModus: (m) => dauerModus(m),
+    gibZoom: () => karte.getZoom(),
   });
+  karte.on("zoomend", () => legende.zoomGeaendert());
   // Panels nehmen Rücksicht: Legende klappt bei Platzmangel zu, Auswahl bleibt sichtbar (js/ui/platz.js)
   const platz = erstellePlatz(karte);
 

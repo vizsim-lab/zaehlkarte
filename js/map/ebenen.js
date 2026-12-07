@@ -159,9 +159,10 @@ export function fuegeMengenHinzu(map, url, punkte) {
     layout: { "circle-sort-key": reihenfolge("kfz"), visibility: "none" },
     paint: {
       "circle-color": farbe("kfz"),
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 2, 9, 3.5, 13, 6, 16, 8],
+      // klein bei kleinem Maßstab (sonst überdecken die Punkte der BASt das Netz), ohne Rand
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 1.4, 8, 2.4, 11, 4, 14, 6, 16, 8],
       "circle-stroke-color": "#ffffff",
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 10, 1, 14, 1.5],
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 7, 0, 9, 0.8, 14, 1.5],
     },
   }, vor);
   map.addLayer({

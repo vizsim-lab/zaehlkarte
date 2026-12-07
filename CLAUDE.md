@@ -121,7 +121,7 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   zugleich in der Karte; der Tag steht bei jedem Wert), ein gewählter Tag gilt für alle.
 - **Verkehrsmengen: Kennwerte der Quelle, nie selbst gerechnet.** Nur in dieser Familie stehen
   Jahres- oder Mehrjahresmittel – wie die Quelle sie veröffentlicht, mit Kennzahl (`DTV`, `DTVw`,
-  `24h`) und Jahr bzw. Zeitraum bei jedem Wert, in eigener Farbskala (Orange, nie die Blautöne der
+  `24h`) und Jahr bzw. Zeitraum bei jedem Wert, in eigener Farbskala (Violett, nie die Blautöne der
   Zählwerte). Nie umrechnen (kein DTVw zu DTV, kein DTV aus Stunden der Dauerzählstellen, kein
   Mittel über Quellen oder Jahre), keine Modellwerte (Umlegungen eines Verkehrsmodells; im
   Zweifel `status: research`). Eine 0 der Quelle bei Kfz heißt „keine Angabe“ (grau), nie 0.

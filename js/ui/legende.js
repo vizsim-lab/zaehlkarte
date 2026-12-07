@@ -15,7 +15,7 @@ import {
   DAUER_STUFEN, DAUER_THEMEN, gruppenName, hatThema, imJuengsten, kennzahlTextDauer, kennzahlTextJuengster,
   klassenDerQuellen, orteMitTageswerten, plusTage, quellenOhneTag, tageJeQuelle, tageSpanne, tageZwischen, tagtypen, zeitraumText,
 } from "../data/dauer.js";
-import { MENGEN_THEMEN, abweichendeKennzahlen, anzahlObjekte, kennzahlName, legendenZeilen } from "../data/mengen.js";
+import { MENGEN_THEMEN, abweichendeKennzahlen, anzahlObjekte, kennzahlName, legendenZeilen, zoomAlle } from "../data/mengen.js";
 import { DATENLAGE_KLASSEN } from "../map/ebenen.js";
 import { datum, t, wochentag, zahl } from "../sprache/texte.js";
 import { lizenzHtml, ohneLizenzHtml } from "./lizenz.js";
@@ -66,7 +66,7 @@ function setzeChips(container, attr, wert) {
   });
 }
 
-export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage, familieWechseln, tagWechseln, dauerModus }) {
+export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage, familieWechseln, tagWechseln, dauerModus, gibZoom = () => 0 }) {
   const legende = $("legend");
   let dauer = null; // entpackte dauer/index.json, sobald geladen
   let dauerDa = false; // gibt es Dauerzählstellen (HEAD auf dauer/index.json)?
@@ -360,6 +360,15 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
    * der Hinweis, dass es keine gezählten Tage sind, und welche Quellen eine andere Kennzahl als
    * den DTV nennen. Zähler: Abschnitte und Zählstellen in den Daten (die Kacheln zählt niemand).
    */
+  /** Hinweis „nur das Hauptnetz“ nur, solange die Karte nicht alles zeigt (Zoom der Leiter). */
+  const zeigeZoomHinweis = () => Boolean(mengen) && gibZoom() < zoomAlle(mengen);
+
+  /** Nach jedem Zoom: den Hinweis „nur das Hauptnetz“ zeigen oder verbergen. */
+  function zoomGeaendert() {
+    const el = document.getElementById("mengen-zoom-hinweis");
+    if (el) el.hidden = !zeigeZoomHinweis();
+  }
+
   function zeichneMengen() {
     if (!mengen) return;
     const thema = zustand.vthema in MENGEN_THEMEN ? zustand.vthema : "kfz";
@@ -372,7 +381,7 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
       <div class="legend-item"><span class="label-wrapper">
         <span class="linie${z.ohne ? " linie--ohne" : ""}" style="background:${z.farbe};${z.stufe != null ? `--g:${z.stufe}` : ""}"></span>
         ${esc(z.name)}</span></div>`).join("")
-      + `<div class="legend-hint">${esc(t("mengen.zoom"))}</div>`;
+      + `<div class="legend-hint" id="mengen-zoom-hinweis"${zeigeZoomHinweis() ? "" : " hidden"}>${esc(t("mengen.zoom"))}</div>`;
     $("fc-stellen").textContent = zahl(anzahlObjekte(mengen));
   }
 
@@ -446,7 +455,7 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
 
   uebersetze();
   return {
-    zeichne, zeichneKlassen, zeichneDauer, setzeDauer, zeichneMengen, setzeMengen, hinweis,
+    zeichne, zeichneKlassen, zeichneDauer, setzeDauer, zeichneMengen, setzeMengen, zoomGeaendert, hinweis,
     uebersetze() { uebersetze(); zeichneQuellenDauer(); zeichneQuellenMengen(); },
   };
 }

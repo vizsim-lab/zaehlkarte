@@ -9,7 +9,7 @@
 // js/map/ebenen.js nur eingesetzt.
 //
 // Regeln (docs/KARTE.md, „Verkehrsmengen“): Die Zählkarte rechnet nichts davon selbst; die
-// Kennzahl und das Jahr stehen bei jedem Wert; eine eigene Farbskala (Orange statt des Blaus der
+// Kennzahl und das Jahr stehen bei jedem Wert; eine eigene Farbskala (Violett statt des Blaus der
 // Zählungen), damit kein Kennwert neben einer gezählten Tagessumme auf derselben Skala steht.
 // Fehlt ein Wert, steht „keine Angabe“ (grau) – nie 0.
 import { t, zahl } from "../sprache/texte.js";
@@ -18,20 +18,26 @@ import { formatiere, stufenText } from "./modell.js";
 /** Vertrag mit mengen/index.json (`version`, VERSION in pipeline/src/zaehlkarte/mengen/site.py). */
 export const MENGEN_VERSION = 1;
 
-// Farbstufen: eine Farbe (Orange) von hell nach dunkel, als geordnete Rampe geprüft (Skill
-// „dataviz“, validate_palette.js --ordinal gegen den Hintergrund rgb(242,243,240): Helligkeit
-// monoton, sichtbare Abstände, die hellste Stufe mit 2,24:1 noch vom Hintergrund abgesetzt).
-export const MENGEN_FARBEN = ["#ec8d38", "#df6815", "#c64a0d", "#a7320c", "#822516"];
+// Farbstufen: eine Farbe (Violett, OKLCH-Farbton 310) von hell nach dunkel, als geordnete Rampe
+// geprüft (Skill „dataviz“, validate_palette.js --ordinal gegen den Hintergrund rgb(242,243,240):
+// Helligkeit monoton, sichtbare Abstände, die hellste Stufe mit 2,53:1 vom Hintergrund abgesetzt).
+// Nicht Orange: Das Orange der Datenlage („Anfrage aussichtsreich“, #eb6834) läge mit ΔE 3 auf
+// einer Stufe; Violett hält zu allen vier Farben der Datenlage ΔE ≥ 12 (OKLab ×100).
+export const MENGEN_FARBEN = ["#b786db", "#9f5dcb", "#873ab5", "#692590", "#491966"];
 export const MENGEN_GRAU = "#9ca3af";
 
-// Klassengrenzen (4 Grenzen -> 5 Stufen) an den Quintilen ausgerichtet: Kfz der Abschnitte aller
-// Quellen 2.000 / 4.300 / 7.600 / 13.300 (Bau vom 07.12.2026, 47.658 Abschnitte) – gerundet.
-// Die Breite der Linie wächst zusätzlich mit dem Wert, damit sich die Autobahnen (bis über 150.000)
-// in der obersten Stufe noch abheben.
+// Klassengrenzen (4 Grenzen -> 5 Stufen) an den Quintilen der Abschnitte aller Quellen
+// ausgerichtet (Bau vom 07.12.2026, 46.106 Abschnitte mit Kfz-Wert) und gerundet: Kfz
+// 2.000 / 4.300 / 7.600 / 13.300, Schwerverkehr 80 / 170 / 310 / 590. Die Breite der Linie wächst
+// zusätzlich mit dem Wert, damit sich die Autobahnen (Kfz bis über 150.000, Schwerverkehr bis über
+// 20.000) in der obersten Stufe noch abheben.
 export const MENGEN_STUFEN = {
   kfz: [2000, 4000, 8000, 15000],
-  sv: [150, 400, 1000, 3000],
+  sv: [100, 200, 400, 800],
 };
+
+/** Ab welchem Zoom alle Abschnitte und Zählstellen zu sehen sind (oberste Stufe der Leiter). */
+export const zoomAlle = (m) => Math.max(0, ...(m?.leiter ?? []).map(([, z]) => z));
 
 // Themen der Karte (Chips): Kfz und Schwerverkehr – beim Schwerverkehr nennt jede Quelle, was sie
 // zählt (`sv_name`, etwa „Lkw“); zusammengezählt oder umgerechnet wird nichts.
@@ -56,6 +62,7 @@ export function entpackeMengen(index) {
     maxzoom: index.maxzoom,
     hinweise: index.hinweise ?? {},
     anzahl: index.anzahl,
+    leiter: index.leiter ?? [],
     bbox: index.bbox,
     quellen,
     jeCode: new Map(quellen.map((q) => [q.code, q])),

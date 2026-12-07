@@ -268,10 +268,11 @@ Straßenabschnitt als Linie oder je Zählstelle als Punkt. Übernommen aus
   Dauerzählstellen, kein Mittel über Quellen. Modellwerte (Umlegungen eines Verkehrsmodells)
   kommen nicht in die Karte (Hamburgs Verkehrsmengen 2019 deshalb noch nicht, siehe
   [QUELLEN.md](QUELLEN.md#verkehrsmengen)).
-- **Eigene Farbskala:** Orange, hell für wenig, dunkel für viel – anders als die Blautöne der
-  gezählten Werte, damit niemand einen Kennwert für einen gezählten Tag hält. Stufen für Kfz:
-  unter 2.000, 4.000, 8.000, 15.000 und mehr je Tag; für Schwerverkehr: unter 150, 400, 1.000,
-  3.000 und mehr. Linien werden mit dem Wert breiter. Grau heißt „keine Angabe“: Die Quelle
+- **Eigene Farbskala:** Violett, hell für wenig, dunkel für viel – anders als die Blautöne der
+  gezählten Werte, damit niemand einen Kennwert für einen gezählten Tag hält, und weit genug vom
+  Orange der Datenlage. Stufen (an den Quintilen der Abschnitte ausgerichtet) für Kfz: unter
+  2.000, 4.000, 8.000, 15.000 und mehr je Tag; für Schwerverkehr: unter 100, 200, 400, 800 und
+  mehr. Linien werden mit dem Wert breiter. Grau heißt „keine Angabe“: Die Quelle
   nennt für den Abschnitt keinen Wert. Viele Quellen schreiben dann 0; die Zählkarte nimmt eine 0
   bei Kfz nie als Wert (Schwerverkehr 0 nur neben einem Kfz-Wert).
 - **Schwerverkehr** heißt, wie die Quelle ihn nennt: meist „Schwerverkehr“, in Berlin und
@@ -283,6 +284,7 @@ Straßenabschnitt als Linie oder je Zählstelle als Punkt. Übernommen aus
   Linien, hohe Werte über niedrigen.
 - **Was bei welchem Maßstab zu sehen ist** (wie in vizsim/svz): Zoom 5 ab 10.000 Kfz je Tag,
   6 ab 2.000, 7 ab 1.000, sonst ab 8; Abschnitte ohne Wert und die Netze der Städte ab Zoom 8.
+  Darunter sagt die Legende, dass nur das Hauptnetz zu sehen ist.
 - **Kärtchen und Seitenleiste:** Name bzw. Straße, Wert mit Kennzahl und Jahr, Schwerverkehr,
   Straßenklasse und Kennung laut Quelle, Hinweise der Quelle und die Lizenz. Köln nennt Werte je
   Fahrtrichtung: Die Karte zeigt je Kante das jüngste Jahr, in dem beide Richtungen einen Wert

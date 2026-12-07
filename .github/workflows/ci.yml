@@ -155,7 +155,8 @@ jobs:
               const fehler = [];
               page.on("pageerror", (e) => fehler.push(e.message));
               for (const [name, hash] of (sprache === "de" ? ansichten : ansichten.slice(0, 1))) {
-                await page.goto(`${BASIS}?lang=${sprache}${hash}`);
+                // eigene Abfrage je Ansicht: sonst ändert goto nur den #-Teil, und die Karte bleibt stehen
+                await page.goto(`${BASIS}?lang=${sprache}&foto=${name}${hash}`);
                 await page.waitForFunction(() => document.documentElement.dataset.bereit === "1", null, { timeout: 60000 });
                 await ruhig(page);
                 await page.waitForTimeout(1500);
@@ -164,16 +165,16 @@ jobs:
               }
               if (sprache === "de") {
                 // Klick auf den Abschnitt mit dem höchsten Wert in Köln: Seitenleiste
-                await page.goto(`${BASIS}#f=v&m=13.40/50.938/6.958`);
+                await page.goto(`${BASIS}?foto=koeln_detail#f=v&m=13.40/50.938/6.958`);
                 await page.waitForFunction(() => document.documentElement.dataset.bereit === "1");
                 await ruhig(page);
                 const p = await page.evaluate(() => {
                   const k = window.__app.karte;
-                  const f = k.queryRenderedFeatures({ layers: ["mengen-linien"] }).filter((x) => x.properties.kfz)
+                  const f = k.queryRenderedFeatures([[420, 120], [1000, 800]], { layers: ["mengen-linien"] }).filter((x) => x.properties.kfz)
                     .sort((a, b) => b.properties.kfz - a.properties.kfz)[0];
                   if (!f) return null;
-                  const c = f.geometry.type === "LineString" ? f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)] : f.geometry.coordinates[0][0];
-                  const s = k.project(c);
+                  const pts = f.geometry.type === "LineString" ? f.geometry.coordinates : f.geometry.coordinates.flat();
+                  const s = pts.map((c) => k.project(c)).find((p) => p.x > 420 && p.x < 1000 && p.y > 120 && p.y < 800) ?? k.project(pts[0]);
                   return { x: s.x, y: s.y, props: f.properties };
                 });
                 console.log("Klick auf", JSON.stringify(p));
@@ -183,15 +184,15 @@ jobs:
                   await page.screenshot({ path: `${ziel}/koeln_detail_de.png` });
                 }
                 // Hover-Kärtchen in Düsseldorf
-                await page.goto(`${BASIS}#f=v&m=13.00/51.225/6.790`);
+                await page.goto(`${BASIS}?foto=duesseldorf#f=v&m=13.00/51.225/6.790`);
                 await page.waitForFunction(() => document.documentElement.dataset.bereit === "1");
                 await ruhig(page);
                 const h = await page.evaluate(() => {
                   const k = window.__app.karte;
-                  const f = k.queryRenderedFeatures({ layers: ["mengen-linien"] }).find((x) => x.properties.kfz > 20000);
+                  const f = k.queryRenderedFeatures([[420, 120], [1000, 800]], { layers: ["mengen-linien"] }).find((x) => x.properties.kfz > 20000);
                   if (!f) return null;
-                  const c = f.geometry.type === "LineString" ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
-                  const s = k.project(c);
+                  const pts = f.geometry.type === "LineString" ? f.geometry.coordinates : f.geometry.coordinates.flat();
+                  const s = pts.map((c) => k.project(c)).find((p) => p.x > 420 && p.x < 1000 && p.y > 120 && p.y < 800) ?? k.project(pts[0]);
                   return { x: s.x, y: s.y };
                 });
                 if (h) {

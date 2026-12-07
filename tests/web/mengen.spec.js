@@ -70,6 +70,8 @@ test("Verkehrsmengen: umschalten, Legende, Klick auf einen Abschnitt, Permalink"
   await page.mouse.click(p.x, p.y);
   const detail = page.locator("#mengen-detail");
   await expect(detail).toBeVisible();
+  // bei Zoom 15 ist alles zu sehen: kein Hinweis „nur das Hauptnetz“
+  await expect(page.locator("#mengen-zoom-hinweis")).toBeHidden();
   await expect(detail.locator(".detail-titel")).toHaveText("B 2");
   await expect(detail.locator(".pop-hero")).toHaveText("25.000 je Tag");
   await expect(detail).toContainText("DTV 2021");
@@ -112,6 +114,7 @@ test("Verkehrsmengen: umschalten, Legende, Klick auf einen Abschnitt, Permalink"
     return k.queryRenderedFeatures({ layers: ["mengen-punkte"] }).length;
   });
   expect(sichtbarBei5).toBe(1);
+  await expect(page.locator("#mengen-zoom-hinweis")).toBeVisible();
   expect(fehler).toEqual([]);
 });
 

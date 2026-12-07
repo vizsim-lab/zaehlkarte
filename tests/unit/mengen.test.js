@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   MENGEN_FARBEN, MENGEN_GRAU, MENGEN_STUFEN, MENGEN_VERSION, abweichendeKennzahlen, anzahlObjekte, breite, entpackeMengen,
   farbe, jahrText, kennzahlMitJahr, legendenZeilen, punkteAlsGeojson, reihenfolge, svName, themaIn, titel, werteZeilen,
+  zoomAlle,
 } from "../../js/data/mengen.js";
 import { setzeSprache } from "../../js/sprache/texte.js";
 
@@ -15,6 +16,7 @@ const INDEX = {
   maxzoom: 14,
   hinweise: { eine_richtung: "…" },
   anzahl: { linien: 3, punkte: 1, ohne_wert: 1 },
+  leiter: [[10000, 5], [2000, 6], [1000, 7], [0, 8]],
   punkte: {
     felder: ["q", "lon", "lat", "z", "kfz", "sv", "svp", "j", "zr", "kl", "s", "n", "id", "h"],
     werte: [[0, 11.5, 48.1, 5, 61000, null, null, 2021, null, "A", "A 9", null, "9001", null]],
@@ -102,4 +104,9 @@ test("Zählstellen: Tabelle -> GeoJSON, Kennzahl aus der Quelle, fehlende Werte 
   assert.deepEqual(f.geometry, { type: "Point", coordinates: [11.5, 48.1] });
   assert.deepEqual(f.properties, { k: "DTV", q: 0, z: 5, kfz: 61000, j: 2021, kl: "A", s: "A 9", id: "9001" });
   assert.deepEqual(punkteAlsGeojson(undefined, m.quellen), { type: "FeatureCollection", features: [] });
+});
+
+test("Zoom, ab dem alles zu sehen ist: oberste Stufe der Leiter", () => {
+  assert.equal(zoomAlle(entpackeMengen(INDEX)), 8);
+  assert.equal(zoomAlle(null), 0);
 });
