@@ -74,12 +74,10 @@ test("Verkehrsmengen: umschalten, Legende, Klick auf einen Abschnitt, Permalink"
   await expect(page.locator("#mengen-zoom-hinweis")).toBeHidden();
   await expect(detail.locator(".detail-titel")).toHaveText("B 2");
   // gewählt: die Linie markiert, kein Ring an ihren Knicken
-  const markiert = await page.evaluate(() => {
+  await expect.poll(() => page.evaluate(() => {
     const k = window.__app.karte;
-    return { linie: k.queryRenderedFeatures({ layers: ["auswahl-linie"] }).length, ring: k.queryRenderedFeatures({ layers: ["auswahl-ring"] }).length };
-  });
-  expect(markiert.linie).toBeGreaterThan(0);
-  expect(markiert.ring).toBe(0);
+    return [k.queryRenderedFeatures({ layers: ["auswahl-linie"] }).length > 0, k.queryRenderedFeatures({ layers: ["auswahl-ring"] }).length];
+  })).toEqual([true, 0]);
   await expect(detail.locator(".pop-hero")).toHaveText("25.000 je Tag");
   await expect(detail).toContainText("DTV 2021");
   await expect(detail).toContainText("Schwerverkehr");
