@@ -7086,15 +7086,15 @@
      ]
     },
     "dauer": {
-     "stand": "ohne_lizenz",
+     "stand": "in_karte",
      "quellen": [
       "dresden_rad"
      ],
-     "was": "38 Rad-Dauerzählstellen (35 in Betrieb): Stundenwerte je Richtung seit September 2009 über die OGC-API-Schnittstelle des Themenstadtplans, ohne Lizenzangabe – in der Karte mit Hinweis. Die Kfz-Dauerzählstellen nur als Mittelwerte in der Verkehrsmengenkarte, nicht die Zählwerte",
-     "situation": "Die Stadt veröffentlicht die Stundenwerte ihrer Rad-Dauerzählstellen je Richtung als Ebene „Radverkehr – Dauerzählstellen – alle Zählwerte“ des Themenstadtplans, abrufbar über die OGC-API-Schnittstelle; eine Lizenz nennt die Schnittstelle nicht. Von den Kfz-Dauerzählstellen sind laut Antwort AF0915/25 nur Mittelwerte offen.",
+     "was": "38 Rad-Dauerzählstellen (35 in Betrieb): Stundenwerte je Richtung seit September 2009 über die OGC-API-Schnittstelle des Themenstadtplans, dl-de/by-2-0 laut Open-Data-Portal. Die Kfz-Dauerzählstellen nur als Mittelwerte in der Verkehrsmengenkarte, nicht die Zählwerte",
+     "situation": "Die Stadt veröffentlicht die Stundenwerte ihrer Rad-Dauerzählstellen je Richtung als Ebene „Radverkehr – Dauerzählstellen – alle Zählwerte“ des Themenstadtplans, abrufbar über die OGC-API-Schnittstelle. Die Schnittstelle selbst nennt keine Lizenz, das Open-Data-Portal für den Datensatz die Datenlizenz Deutschland – Namensnennung 2.0. Von den Kfz-Dauerzählstellen sind laut Antwort AF0915/25 nur Mittelwerte offen.",
      "links": [
       {
-       "titel": "Open-Data-Portal: Radverkehr – Dauerzählstellen",
+       "titel": "Open-Data-Portal: Radverkehr – Dauerzählstellen (Lizenz dl-de/by-2-0)",
        "url": "https://opendata.dresden.de/informationsportal/?open=1&result=12AF3111B61A442AAF4B04AC1E0FDD1D#app/mainpage////"
       },
       {
@@ -7108,7 +7108,7 @@
      ]
     },
     "stand_k": "kandidat",
-    "stand_d": "ohne_lizenz"
+    "stand_d": "in_karte"
    }
   },
   {

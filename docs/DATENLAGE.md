@@ -1,6 +1,6 @@
 # Datenlage: Verkehrszählungen je Kommune
 
-Erzeugt von `zaehlkarte site` bzw. `zaehlkarte datenlage` am 2026-11-15 aus
+Erzeugt von `zaehlkarte site` bzw. `zaehlkarte datenlage` am 2026-12-07 aus
 `pipeline/config/kommunen/` (je Land eine Datei) – nicht von Hand ändern. Dieselben
 Angaben zeigt die Karte unter „Datenlage je Kommune“ (Kurzzeitzählungen bzw.
 Dauerzählstellen). Kommunen, von denen nur Dauerzählstellen bekannt sind, haben keinen
@@ -43,7 +43,7 @@ FragDenStaat.
 | Dietzenbach | HE | erhoben – Anfrage aussichtsreich |  | Anfrage nach beiden Zählungen |
 | Dortmund | NW | nur Summen oder Mittelwerte offen | in der Karte | Anfrage nach den Ergebnissen der Zählungen im Zählstellenplan, nach IFG NRW |
 | Dreieich | HE | – | vorhanden, Werte nicht offen |  |
-| Dresden | SN | erhoben – Anfrage aussichtsreich | vorhanden, aber ohne Lizenz | Anfrage über FragDenStaat an die Landeshauptstadt Dresden nach den Einzelzählungen seit 2015, mit Verweis auf AF0915/25 |
+| Dresden | SN | erhoben – Anfrage aussichtsreich | in der Karte | Anfrage über FragDenStaat an die Landeshauptstadt Dresden nach den Einzelzählungen seit 2015, mit Verweis auf AF0915/25 |
 | Düsseldorf | NW | nur Summen oder Mittelwerte offen | in der Karte | Anfrage nach den Einzelzählungen, aus denen die Mittelwerte entstehen, an das Amt für Verkehrsmanagement |
 | Elmstein | RP | erhoben – Anfrage aussichtsreich |  | Anfrage nach den Exporten des Geräts (je Messung, mit Ort und Zeitraum), mit Lizenz |
 | Emmendingen | BW | – | in der Karte |  |
@@ -881,7 +881,7 @@ Verkehrsmengen sind Umweltinformationen: Sie bestimmen die Belastung durch Lärm
 
 **Weg:** FragDenStaat, Sächsisches Umweltinformationsgesetz
 
-**Dauerzählstellen (vorhanden, aber ohne Lizenz):** Die Stadt veröffentlicht die Stundenwerte ihrer Rad-Dauerzählstellen je Richtung als Ebene „Radverkehr – Dauerzählstellen – alle Zählwerte“ des Themenstadtplans, abrufbar über die OGC-API-Schnittstelle; eine Lizenz nennt die Schnittstelle nicht. Von den Kfz-Dauerzählstellen sind laut Antwort AF0915/25 nur Mittelwerte offen.
+**Dauerzählstellen (in der Karte):** Die Stadt veröffentlicht die Stundenwerte ihrer Rad-Dauerzählstellen je Richtung als Ebene „Radverkehr – Dauerzählstellen – alle Zählwerte“ des Themenstadtplans, abrufbar über die OGC-API-Schnittstelle. Die Schnittstelle selbst nennt keine Lizenz, das Open-Data-Portal für den Datensatz die Datenlizenz Deutschland – Namensnennung 2.0. Von den Kfz-Dauerzählstellen sind laut Antwort AF0915/25 nur Mittelwerte offen.
 
 **Kontakt:** [FragDenStaat](https://fragdenstaat.de/behoerden/?q=Landeshauptstadt+Dresden)
 
@@ -903,7 +903,7 @@ Bitte nennen Sie mir außerdem, unter welchen Bedingungen ich die Daten weiterve
 Verkehrsmengen sind Umweltinformationen: Sie bestimmen die Belastung durch Lärm und Luftschadstoffe und gehen in Lärmkartierung und Luftreinhalteplanung ein.
 ```
 
-**Belege:** [Antwort AF0915/25 (18.11.2025)](https://team-zastrow.de/wp-content/uploads/2025/11/AF0915_25-Verkehrszaehlung.pdf) · [Open-Data-Portal: Radverkehr – Dauerzählstellen](https://opendata.dresden.de/informationsportal/?open=1&result=12AF3111B61A442AAF4B04AC1E0FDD1D#app/mainpage////) · [OGC-API: Radverkehr – Dauerzählstellen – alle Zählwerte](https://kommisdd.dresden.de/net4/public/ogcapi/collections/L1780)
+**Belege:** [Antwort AF0915/25 (18.11.2025)](https://team-zastrow.de/wp-content/uploads/2025/11/AF0915_25-Verkehrszaehlung.pdf) · [Open-Data-Portal: Radverkehr – Dauerzählstellen (Lizenz dl-de/by-2-0)](https://opendata.dresden.de/informationsportal/?open=1&result=12AF3111B61A442AAF4B04AC1E0FDD1D#app/mainpage////) · [OGC-API: Radverkehr – Dauerzählstellen – alle Zählwerte](https://kommisdd.dresden.de/net4/public/ogcapi/collections/L1780)
 
 
 ## Düsseldorf (NW) – nur Summen oder Mittelwerte offen
