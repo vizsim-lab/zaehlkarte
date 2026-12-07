@@ -24,3 +24,12 @@
     links:
       - ["Mobilitätsplan 2040", "https://mobilitaetsplan.saarbruecken.de/analyse_grundlagen/verkehrserhebungen"]
       - ["SIFG (Datenschutz Saarland)", "https://www.datenschutz.saarland.de/fileadmin/user_upload/uds/informationsfreiheit/IFG_Flyer_web.pdf"]
+  dauer:
+    stand: in_karte
+    quellen: [saarbruecken_fuss]
+    was: >-
+      Passantenzählung in der Bahnhofstraße (Fußgängerzone): die gezählten Personen je Tag, in
+      Wochenzeilen seit 2022 (dazu eine Woche 2019), als CSV im Open-Data-Portal der Stadt (seit
+      November 2026, jährlich ergänzt); keine Stunden
+    links:
+      - ["Passantenfrequenz Bahnhofstraße (Open Data Saarbrücken)", "https://opendata.saarbruecken.de/dataset/passantenfrequenz-bahnhofstra%C3%9Fe-2019-2026"]

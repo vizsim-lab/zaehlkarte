@@ -2,7 +2,8 @@
 # SensorThings API; Ettlingen: Datastore; Dauerzählstellen des Landes Baden-Württemberg über
 # MobiData BW; Rad-Zählstellen von MobiData BW, Münster, Aachen, Berlin,
 # München, Würzburg, Rhein-Kreis Neuss, Dortmund, Essen, Leipzig, Rostock, Bochum, Bonn,
-# Düsseldorf, Dresden und der VMZ Niedersachsen; Fuß in Augsburg, Würzburg und Moers),
+# Düsseldorf, Dresden und der VMZ Niedersachsen; Fuß in Augsburg, Würzburg, Moers und
+# Saarbrücken),
 # Kartendaten nach public/data/dauer/ schreiben und als Release-Asset
 # „dauerzaehlstellen/dauer.tar.gz“ ablegen –
 # nicht ins Git (zu groß, ändert sich laufend). Danach startet der Workflow die CI auf main neu:
@@ -19,8 +20,9 @@
 #   nur bei geänderter URL); Münster, Aachen und Berlin (Rad) holt jeder Lauf ganz neu – der Cache
 #   hält den letzten Stand, falls ein Portal einmal nicht antwortet (sonst fiele der Bau aus).
 #   Ebenso Hamburgs Stammdaten (`stellen.json`; die Werte liegen im Gedächtnis), Ettlingens
-#   Datastore und Planeggs Jahresdateien – ohne Cache brach `dauer site` ab, sobald eine dieser
-#   Quellen nicht antwortete (Hamburg, 07.12.2026); jetzt kostet eine Störung nur ihre neuen Werte.
+#   Datastore, Planeggs Jahresdateien und Saarbrückens Passanten-CSV – ohne Cache brach
+#   `dauer site` ab, sobald eine dieser Quellen nicht antwortete (Hamburg, 07.12.2026); jetzt
+#   kostet eine Störung nur ihre neuen Werte.
 #   Die Opendatasoft-Exporte (Würzburg: Rad und Passanten; Rhein-Kreis Neuss; Neuss: RS5;
 #   Dortmund), Essens Quartale und Düsseldorfs Jahresdateien nur bei Änderung; Bonns
 #   Jahresdateien holt jeder Lauf neu. VMZ Niedersachsen und Dresden: Jahresdateien im Cache, neu
@@ -171,6 +173,7 @@ jobs:
             pipeline/data/raw/hamburg_rad/stellen.json
             pipeline/data/raw/ettlingen
             pipeline/data/raw/planegg_rad
+            pipeline/data/raw/saarbruecken_fuss
           key: dauer-rueckfall-roh-${{ github.run_id }}
           restore-keys: dauer-rueckfall-roh-
       - uses: actions/cache@v6  # Gemeindegrenzen (VG250): je Fassung einmal laden

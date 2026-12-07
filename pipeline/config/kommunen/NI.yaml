@@ -275,12 +275,14 @@
     links:
       - ["Verkehrszählung Ofenerdiek", "https://www.oldenburg.de/startseite/stadtraum/verkehr-mobilitaet/oeffentliche-verkehrsmittel/bahn/bahnuebergang-am-stadtrand/verkehrszaehlung-ofenerdiek.html"]
   dauer:
-    stand: kandidat
+    stand: aggregiert
     was: >-
-      Rad-Zählsäule am Pophankenweg seit Februar 2023 (Werte nicht als Daten veröffentlicht);
-      Passantenzählung des Innenstadtmanagements an vier Standorten der Fußgängerzone, veröffentlicht
-      nur als Monatswerte
+      Rad-Zählstellen der Stadt: seit November 2025 offener Datensatz „Radzähldaten“
+      (dl-de/by-2-0), je Zählstelle aber nur Monatswerte und der Zwischenstand des laufenden Tages,
+      keine Werte je Stunde oder Tag; Passantenzählung des Innenstadtmanagements an vier Standorten
+      der Fußgängerzone, veröffentlicht nur als Monatswerte
     links:
+      - ["Radzähldaten (Open Data Oldenburg)", "https://opendata.oldenburg.de/dataset/radz%C3%A4hldaten"]
       - ["Zählsäule am Pophankenweg", "https://www.oldenburg.de/startseite/stadtraum/verkehr-mobilitaet/radverkehr/woran-wir-noch-arbeiten/konkretes-aus-dem-rad-und-fussverkehrsprogramm/fahrradzaehlstation/radzaehlsaeule-am-pophankenweg-1.html"]
       - ["City: Passantenfrequenzen", "https://www.oldenburg.de/startseite/wirtschaft/standort-oldenburg/innenstadtmanagement/city-passantenfrequenzen.html"]
 - ags: "03457013"
