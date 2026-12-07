@@ -211,8 +211,9 @@ def lese(q: dict, pfade: Pfade, bericht: Bericht) -> Messreihe:
             summe = wert(zelle(r, "Summe"))
         except ValueError:
             summe = None
-        if not unlesbar and summe is not None and summe != sum(w or 0 for w in werte):
-            bericht.summe_falsch.append(f"{name} (Summe {summe}, Tage {sum(w or 0 for w in werte)})")
+        tage = sum(w or 0 for w in werte)
+        if not unlesbar and summe is not None and summe != tage:
+            bericht.summe_falsch.append(f"{name} (Summe {summe}, Tage {tage})")
             continue
         wochen[montag].append(tuple(werte))
         namen[montag] = kw
