@@ -421,3 +421,31 @@ def test_site_kacheln_mit_manby(tmp_path):
     meta = roh[ab:ab + laenge]
     meta = json.loads(gzip.decompress(meta) if meta[:2] == b"\x1f\x8b" else meta)
     assert [e["id"] for e in meta["vector_layers"]] == ["linien"]
+
+
+def test_tabelle_behaelt_alten_stand_wenn_abruf_scheitert(tmp_path, monkeypatch):
+    """Scheitert der Abruf (CKAN-API 502), bleiben die Dateien des letzten Laufs liegen."""
+    from zaehlkarte.mengen import tabelle
+
+    pfade = _pfade(tmp_path)
+    ordner = pfade.roh / "vm_bw"
+    ordner.mkdir(parents=True)
+    (ordner / "daten_1.csv").write_text("alt", encoding="utf-8")
+
+    def scheitert(q):
+        raise RuntimeError("502 Server Error")
+
+    monkeypatch.setattr(tabelle, "_urls", scheitert)
+    with pytest.raises(RuntimeError):
+        tabelle.hole({"code": "vm_bw"}, pfade)
+    assert (ordner / "daten_1.csv").read_text("utf-8") == "alt"
+
+    def lade(url, ziel):
+        ziel.write_text("neu", encoding="utf-8")
+        return ziel
+
+    monkeypatch.setattr(tabelle, "_urls", lambda q: ["https://example.org/a.csv"])
+    monkeypatch.setattr(tabelle.abruf, "lade", lade)
+    tabelle.hole({"code": "vm_bw"}, pfade)
+    assert (ordner / "daten_1.csv").read_text("utf-8") == "neu"
+    assert not list(ordner.glob("neu_*"))

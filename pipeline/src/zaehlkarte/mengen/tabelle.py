@@ -51,12 +51,18 @@ def _endung(url: str) -> str:
 
 
 def hole(q: dict, pfade: Pfade) -> list[str]:
+    """Erst alles neu laden (`neu_*`), dann den alten Stand ersetzen – scheitert ein Abruf (etwa
+    die CKAN-API mit 502, 07.12.2026), bleibt der alte Stand aus dem Cache für den Bau."""
     ordner = pfade.roh / q["code"]
+    for rest in ordner.glob("neu_*"):
+        rest.unlink()
+    geladen = [(i, url, abruf.lade(url, ordner / f"neu_{i}{_endung(url)}"))
+               for i, url in enumerate(_urls(q), start=1)]
     for alt in ordner.glob("daten_*"):
         alt.unlink()
     log = []
-    for i, url in enumerate(_urls(q), start=1):
-        ziel = abruf.lade(url, ordner / f"daten_{i}{_endung(url)}")
+    for i, url, neu in geladen:
+        ziel = neu.rename(ordner / f"daten_{i}{_endung(url)}")
         (ordner / f"daten_{i}.url").write_text(url + "\n", encoding="utf-8")
         log.append(f"{q['code']}: {url} -> {ziel.name} ({ziel.stat().st_size / 1e6:.1f} MB)")
     return log
