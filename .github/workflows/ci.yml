@@ -77,6 +77,114 @@ jobs:
         with:
           path: dist/
 
+  # Vorübergehend (Branch `bast-dauer`, Entwurf): die Jahresarchive der BASt-Stundenwerte über
+  # `abruf` holen und im Lauf auswerten – Pushes aus den Sitzungen starten keine Läufe, Artefakte
+  # sind aus der Sandbox nicht lesbar. Vor dem Merge entfernen.
+  bast_probe:
+    name: Probe BASt-Jahresarchive (Branch-Entwurf)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bast-dauer' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.1.0
+      - run: uv sync --locked
+      - name: Über abruf holen (robots.txt, Crawl-delay)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bast"
+          df -h "$RUNNER_TEMP" | tail -1
+          uv run python - "$RUNNER_TEMP/bast" <<'PY'
+          import re, sys, time
+          from pathlib import Path
+          from zaehlkarte import abruf
+          ziel = Path(sys.argv[1])
+          basis = "https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/"
+          seite = abruf.lade(basis + "Stundenwerte.html", ziel / "stundenwerte.html")
+          s = seite.read_text("utf-8", "replace")
+          links = sorted(set(re.findall(r'href="([^"]*?(20(?:23|24|25))_([AB])_S\.zip)"', s)))
+          print("LINKS", links)
+          for url, jahr, art in links:
+              t = time.time()
+              try:
+                  p = abruf.lade(url, ziel / f"{jahr}_{art}_S.zip")
+                  print(f"ARCHIV {jahr} {art}: {p.stat().st_size / 1e6:.1f} MB in {time.time() - t:.0f} s")
+              except Exception as e:
+                  print(f"ARCHIV {jahr} {art}: FEHLER {e!r}")
+          for jahr in (2023, 2024, 2025):
+              for teil in (f"Daten/{jahr}_1/Jawe{jahr}.html?map=1", f"Daten/{jahr}/Jawe{jahr}.html?map=1"):
+                  try:
+                      p = abruf.lade(basis + teil, ziel / f"jawe{jahr}_karte.html")
+                      n = p.read_text("utf-8", "replace").count("addBKGPoempel(results")
+                      print(f"KARTE {jahr} {teil}: {p.stat().st_size} Bytes, {n} Marker")
+                      if n:
+                          break
+                  except Exception as e:
+                      print(f"KARTE {jahr} {teil}: FEHLER {e!r}")
+          PY
+          ls -la "$RUNNER_TEMP/bast"
+      - name: Jahresarchive auswerten
+        run: |
+          uv run python - "$RUNNER_TEMP/bast" <<'PY'
+          import csv, io, re, sys, zipfile
+          from collections import Counter, defaultdict
+          from pathlib import Path
+          d = Path(sys.argv[1])
+          for z in sorted(d.glob("*_S.zip")):
+              with zipfile.ZipFile(z) as zf:
+                  infos = zf.infolist()
+                  print(f"== {z.name}: {len(infos)} Dateien, {sum(i.file_size for i in infos) / 1e9:.2f} GB entpackt")
+                  for i in infos[:5]:
+                      print("   ", i.filename, i.file_size, i.compress_size)
+                  innen = [i for i in infos if i.filename.lower().endswith((".zip", ".csv", ".txt"))]
+                  print("   Endungen:", Counter(Path(i.filename).suffix.lower() for i in infos).most_common())
+                  if not innen:
+                      continue
+                  erste = innen[0]
+                  daten = zf.read(erste)
+                  if erste.filename.lower().endswith(".zip"):
+                      with zipfile.ZipFile(io.BytesIO(daten)) as inner:
+                          print("   inneres ZIP:", [(j.filename, j.file_size) for j in inner.infolist()[:3]])
+                          daten = inner.read(inner.infolist()[0])
+                  text = daten.decode("utf-8", "replace")
+                  zeilen = text.splitlines()
+                  print("   Kopf:", zeilen[0][:900])
+                  for zl in zeilen[1:4]:
+                      print("   Zeile:", zl[:600])
+                  print("   Zeilen in der ersten Datei:", len(zeilen))
+          # eine Jahresdatei ganz durchgehen: Stellen, Stunden je Tag (Zeitumstellung), Kennzeichen
+          z = d / "2025_B_S.zip"
+          if z.exists():
+              with zipfile.ZipFile(z) as zf:
+                  i = [i for i in zf.infolist() if i.filename.lower().endswith(".csv")]
+                  if i:
+                      i = i[0]
+                      kenn = Counter(); stellen = set(); je_tag = defaultdict(Counter); laender = Counter()
+                      with zf.open(i) as f:
+                          r = csv.reader(io.TextIOWrapper(f, "utf-8", "replace"), delimiter=";")
+                          kopf = [k.strip() for k in next(r)]
+                          ix = {k: n for n, k in enumerate(kopf)}
+                          print("SPALTEN", kopf)
+                          zahl = 0
+                          for zeile in r:
+                              zahl += 1
+                              zst = zeile[ix["Zst"]]
+                              stellen.add(zst)
+                              laender[zeile[ix["Land"]]] += 1
+                              datum = zeile[ix["Datum"]]
+                              if datum in ("250330", "251026", "250331"):
+                                  je_tag[datum][zeile[ix["Stunde"]]] += 1
+                              for k in ("K_KFZ_R1", "K_KFZ_R2", "K_Lkw_R1"):
+                                  if k in ix:
+                                      kenn[(k, zeile[ix[k]])] += 1
+                          print("ZEILEN", zahl, "STELLEN", len(stellen), "LAENDER", laender.most_common())
+                          print("KENNZEICHEN", sorted(kenn.items()))
+                          for datum, c in je_tag.items():
+                              print("TAG", datum, sorted(c.items()))
+          PY
+
   deploy:
     name: Deploy (GitHub Pages)
     needs: web
