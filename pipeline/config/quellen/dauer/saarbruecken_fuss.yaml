@@ -1,0 +1,55 @@
+# Fußverkehr: Passantenfrequenz in der Fußgängerzone Bahnhofstraße, Datensatz des Amts für
+# Wirtschaftsförderung & Arbeitsmarkt im Open-Data-Portal der Landeshauptstadt Saarbrücken (CKAN,
+# öffentlich seit 26.11.2026): Personen je Tag, je Kalenderwoche eine Zeile, Januar 2022 bis
+# April 2026, dazu eine Woche im April 2019 (Fund vom 07.12.2026, Projektnotiz
+# `claude/bewegung-quellen-2026-12.md`; geprüft im Werkzeug-Branch `werkzeug/dauer`,
+# ergebnis/saarbruecken_fuss/). Aufbau und Fallen im Adapter und in AGENTS.md.
+# Lizenz: Das Portal nennt nur „datenliz-de“ (CKAN-Feld license_id, ohne Eintrag in seiner
+# Lizenzliste) – Datenlizenz Deutschland ohne Variante. Die Zählkarte nennt die strengere,
+# Namensnennung 2.0, mit Hinweis; offen: die Variante bei opendata@saarbruecken.de erfragen
+# (AGENTS.md). Nennt das Portal Zero, `lizenz` und `lizenz_url` umstellen und den Hinweis streichen.
+nr: 29
+status: live
+adapter: saarbruecken_fuss
+name: Saarbrücken (Passanten Bahnhofstraße)
+land: SL
+traeger: Landeshauptstadt Saarbrücken (Amt für Wirtschaftsförderung & Arbeitsmarkt)
+art: >-
+  Passantenzählung in der Fußgängerzone Bahnhofstraße: Personen je Tag, keine Stunden, Januar 2022
+  bis April 2026 und eine Woche im April 2019
+weg: offen als CSV im Open-Data-Portal der Stadt (eine Datei, jährlich ergänzt)
+portal: https://opendata.saarbruecken.de/dataset/passantenfrequenz-bahnhofstra%C3%9Fe-2019-2026
+api: https://opendata.saarbruecken.de
+datensatz: 6f65e931-1826-49cc-8762-da06a9b11fc5  # Kennung; der Name trägt die Jahre
+stelle:
+  kennung: bahnhofstrasse
+  name: Bahnhofstraße
+  abschnitt: Fußgängerzone
+  lon: 6.99426
+  lat: 49.23661
+  hinweise:
+    - >-
+      Lage ungefähr: Mitte der Fußgängerzone Bahnhofstraße laut OpenStreetMap
+      (© OpenStreetMap-Mitwirkende, ODbL) – den Ort des Zählers nennt die Quelle nicht.
+titel: >-
+  Landeshauptstadt Saarbrücken: Passantenfrequenz Bahnhofstraße (verändert: Tageswerte aus den
+  Wochenzeilen übernommen, ohne Wochen mit doppelten Werten)
+herausgeber: Landeshauptstadt Saarbrücken
+quellenvermerk: Landeshauptstadt Saarbrücken
+lizenz: dl-de/by-2-0
+lizenz_url: https://www.govdata.de/dl-de/by-2-0
+hinweise:
+  - >-
+    Lizenz: Das Portal nennt nur „datenliz-de“, die Datenlizenz Deutschland ohne Variante. Die
+    Zählkarte nennt die strengere der beiden, Namensnennung 2.0.
+  - >-
+    Die Quelle liefert nur Tageswerte (je Kalenderwoche eine Zeile mit den sieben Tagen), keine
+    Stunden: Ob an einem Tag jede Stunde gezählt ist, lässt sich nicht prüfen. Die Karte zeigt den
+    Tageswert, wie die Quelle ihn liefert; ein leerer Wert gilt als nicht gezählt.
+  - >-
+    Wochen, deren sieben Werte in der Datei zweimal vorkommen (KW 35 und KW 37 2025), übernimmt
+    die Zählkarte nicht: Welche Woche die echte ist, sagt die Datei nicht. Ebenso Wochen, deren
+    Wochensumme nicht zur Summe der Tage passt.
+  - >-
+    Zwischen der einen Woche im April 2019 und Januar 2022 enthält die Datei nichts. Zählverfahren
+    und Gerät nennt die Quelle nicht.

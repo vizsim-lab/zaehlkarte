@@ -4660,11 +4660,15 @@
      ]
     },
     "dauer": {
-     "stand": "kandidat",
+     "stand": "aggregiert",
      "quellen": [],
-     "was": "Rad-Zählsäule am Pophankenweg seit Februar 2023 (Werte nicht als Daten veröffentlicht); Passantenzählung des Innenstadtmanagements an vier Standorten der Fußgängerzone, veröffentlicht nur als Monatswerte",
+     "was": "Rad-Zählstellen der Stadt: seit November 2025 offener Datensatz „Radzähldaten“ (dl-de/by-2-0), je Zählstelle aber nur Monatswerte und der Zwischenstand des laufenden Tages, keine Werte je Stunde oder Tag; Passantenzählung des Innenstadtmanagements an vier Standorten der Fußgängerzone, veröffentlicht nur als Monatswerte",
      "situation": null,
      "links": [
+      {
+       "titel": "Radzähldaten (Open Data Oldenburg)",
+       "url": "https://opendata.oldenburg.de/dataset/radz%C3%A4hldaten"
+      },
       {
        "titel": "Zählsäule am Pophankenweg",
        "url": "https://www.oldenburg.de/startseite/stadtraum/verkehr-mobilitaet/radverkehr/woran-wir-noch-arbeiten/konkretes-aus-dem-rad-und-fussverkehrsprogramm/fahrradzaehlstation/radzaehlsaeule-am-pophankenweg-1.html"
@@ -4676,7 +4680,7 @@
      ]
     },
     "stand_k": "kandidat",
-    "stand_d": "kandidat"
+    "stand_d": "aggregiert"
    }
   },
   {
@@ -6596,12 +6600,51 @@
     "dauer": {
      "stand": "kandidat",
      "quellen": [],
-     "was": "30 Rad-Dauerzählstellen, eingerichtet ab 16. November 2026 an Radwegen und viel befahrenen Straßen (überwiegend Induktionsschleifen, vereinzelt Kamera oder Radar), Auswertung nach Richtung und Tageszeit; geplant ist eine interaktive Online-Karte mit Dashboards – Werte noch nicht veröffentlicht",
+     "was": "30 Rad-Dauerzählstellen an Radwegen und viel befahrenen Straßen (überwiegend Induktionsschleifen, vereinzelt Kamera oder Radar), Einbau ab 16. November 2026, Anfang Dezember weitgehend abgeschlossen; Auswertung nach Richtung und Tageszeit, die Werte fließen in die urbane Datenplattform des Kreises, ein Dashboard für alle ist ab Januar 2027 angekündigt – Werte noch nicht veröffentlicht, von offenen Daten ist keine Rede",
      "situation": null,
      "links": [
       {
        "titel": "Landkreis richtet 30 dauerhafte Radzählstellen ein (November 2026)",
        "url": "https://www.kvmyk.de/aktuelles/pressemeldungen-2026/2026-11/landkreis-richtet-30-dauerhafte-radzaehlstellen-ein/"
+      },
+      {
+       "titel": "Radzählung im Kreis Mayen-Koblenz (Antenne Koblenz, Dezember 2026)",
+       "url": "https://antenne-koblenz.de/radzaehlung-im-kreis-mayen-koblenz-und-brueckenarbeiten-an-der-a48/"
+      }
+     ]
+    },
+    "stand_d": "kandidat"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.2736,
+     49.999
+    ]
+   },
+   "properties": {
+    "ags": "07315000",
+    "name": "Mainz",
+    "land": "RP",
+    "recht": "Landestransparenzgesetz (LTranspG) – Antragsrecht auch gegenüber Gemeinden",
+    "kontakt": null,
+    "kurzzeit": null,
+    "dauer": {
+     "stand": "kandidat",
+     "quellen": [],
+     "was": "rund 30 Rad-Zählstellen (Zählschleifen) im Stadtgebiet, laut Antwort der Stadt vom März 2026 fast alle gebaut und im Dauermessbetrieb, aber noch nicht im Regelbetrieb (Werte werden noch aufbereitet und kalibriert); geplant sind Anzeigestelen und eine Weboberfläche, auf der alle die Zahlen ansehen können – von offenen Daten ist keine Rede, Werte noch nicht veröffentlicht",
+     "situation": null,
+     "links": [
+      {
+       "titel": "Antwort auf die Anfrage 0182/2026 zu Fahrrad-Messstellen (März 2026)",
+       "url": "https://bi.mainz.de/getfile.php?id=330574&type=do"
+      },
+      {
+       "titel": "30 Messstellen: So sollen Radfahrer in Mainz gezählt werden (Allgemeine Zeitung)",
+       "url": "https://www.allgemeine-zeitung.de/lokales/mainz/stadt-mainz/30-messstellen-so-sollen-radfahrer-in-mainz-gezaehlt-werden-5299130"
       }
      ]
     },
@@ -6976,8 +7019,22 @@
       }
      ]
     },
-    "dauer": null,
-    "stand_k": "kandidat"
+    "dauer": {
+     "stand": "in_karte",
+     "quellen": [
+      "saarbruecken_fuss"
+     ],
+     "was": "Passantenzählung in der Bahnhofstraße (Fußgängerzone): die gezählten Personen je Tag, in Wochenzeilen seit 2022 (dazu eine Woche 2019), als CSV im Open-Data-Portal der Stadt (seit November 2026, jährlich ergänzt); keine Stunden",
+     "situation": null,
+     "links": [
+      {
+       "titel": "Passantenfrequenz Bahnhofstraße (Open Data Saarbrücken)",
+       "url": "https://opendata.saarbruecken.de/dataset/passantenfrequenz-bahnhofstra%C3%9Fe-2019-2026"
+      }
+     ]
+    },
+    "stand_k": "kandidat",
+    "stand_d": "in_karte"
    }
   },
   {
