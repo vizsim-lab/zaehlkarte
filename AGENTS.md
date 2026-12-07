@@ -1040,8 +1040,10 @@ robots.txt für alle Robots sperrt. Seitdem:
       Straße 2024: 93 Tage, L 826 Rastede 2026: 81, K 139 Ilten 2024: 61) – Werte wie geliefert,
       Hinweis an der Quelle. Braunschweigs Datenportal hat dieselben Zählstellen nur als
       Tageswerte (CC BY 4.0).
-  - **Dresden** (`dresden_rad`, ohne Lizenz – die Schnittstelle nennt keine, das Open-Data-Portal
-    ist nicht geprüft; Entscheidung der Projektleitung 14.11.2026: erst einmal ohne Lizenz zeigen;
+  - **Dresden** (`dresden_rad`, dl-de/by-2-0 – die Schnittstelle nennt keine Lizenz, das
+    Open-Data-Portal nennt dl-de/by-2-0 für den Datensatz, Issue #48 vom 01.12.2026; davor ab
+    14.11.2026 ohne Lizenz in der Karte, weil das Portal nicht geprüft war. Lehre: bei einer
+    Schnittstelle ohne Lizenz immer auch den Eintrag im Open-Data-Portal prüfen;
     Werkzeug-Branch `werkzeug/erkundung`, `tools/holen.py` Runden 4–8):
     - **Schnittstelle:** OGC API des Themenstadtplans (cardo,
       `https://kommisdd.dresden.de/net4/public/ogcapi/collections/`). Ebene `L1780` „Radverkehr –
