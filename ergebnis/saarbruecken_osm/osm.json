@@ -1,0 +1,2089 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.4 2390de5a",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-07T19:42:34Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 6385138003,
+   "lat": 49.2364316,
+   "lon": 7.0031172,
+   "tags": {
+    "man_made": "monitoring_station",
+    "manufacturer": "piciorgros GmbH",
+    "model": "SolaRadio SS20F",
+    "support": "pole"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6519049018,
+   "lat": 49.2402395,
+   "lon": 6.9868955,
+   "tags": {
+    "man_made": "monitoring_station",
+    "manufacturer": "piciorgros GmbH",
+    "model": "SolaRadio SS20F",
+    "support": "pole"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6528035053,
+   "lat": 49.2401428,
+   "lon": 6.9931379,
+   "tags": {
+    "man_made": "monitoring_station",
+    "manufacturer": "piciorgros GmbH",
+    "model": "SolaRadio SS20F",
+    "support": "pole"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6942777323,
+   "lat": 49.2314076,
+   "lon": 7.0007356,
+   "tags": {
+    "man_made": "monitoring_station",
+    "manufacturer": "piciorgros GmbH",
+    "model": "SolaRadio SS20F",
+    "support": "pole"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7205647556,
+   "lat": 49.2386786,
+   "lon": 6.9978014,
+   "tags": {
+    "layer": "1",
+    "location": "roof",
+    "man_made": "monitoring_station",
+    "monitoring:wind_direction": "yes",
+    "monitoring:wind_speed": "anemometer",
+    "support": "pole"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7212869002,
+   "lat": 49.2362482,
+   "lon": 6.9963109,
+   "tags": {
+    "inscription": "htw saar Forschungsgruppe Verkehrstelemetrie",
+    "man_made": "monitoring_station",
+    "monitoring:traffic": "yes",
+    "support": "pole"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7313022130,
+   "lat": 49.2312653,
+   "lon": 6.9975958,
+   "tags": {
+    "man_made": "monitoring_station",
+    "monitoring:wind_speed": "anemometer",
+    "support": "wall_mounted"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7978349770,
+   "lat": 49.2346099,
+   "lon": 6.9936621,
+   "tags": {
+    "covered": "yes",
+    "display:analog": "yes",
+    "location": "outdoor",
+    "man_made": "monitoring_station",
+    "monitoring:weather": "yes",
+    "support": "wall_mounted"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9844934426,
+   "lat": 49.2315488,
+   "lon": 7.0056591,
+   "tags": {
+    "inscription": "GWM",
+    "location": "underground",
+    "man_made": "monitoring_station",
+    "monitoring:groundwater": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9844934428,
+   "lat": 49.2317413,
+   "lon": 7.0048869,
+   "tags": {
+    "inscription": "GWM",
+    "location": "underground",
+    "man_made": "monitoring_station",
+    "monitoring:groundwater": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9970956329,
+   "lat": 49.2284251,
+   "lon": 6.997683,
+   "tags": {
+    "inscription": "GWM",
+    "location": "underground",
+    "man_made": "monitoring_station",
+    "monitoring:groundwater": "yes",
+    "note": "Ovale Straßenkappe"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10128233286,
+   "lat": 49.2318764,
+   "lon": 6.9913207,
+   "tags": {
+    "inscription": "GWM",
+    "location": "underground",
+    "man_made": "monitoring_station",
+    "monitoring:groundwater": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10128454828,
+   "lat": 49.2359966,
+   "lon": 6.98904,
+   "tags": {
+    "inscription": "GWM",
+    "location": "underground",
+    "man_made": "monitoring_station",
+    "monitoring:groundwater": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11457322104,
+   "lat": 49.2401316,
+   "lon": 6.9892488,
+   "tags": {
+    "inscription": "GRUNDWASSERMEßSTELLE",
+    "location": "underground",
+    "man_made": "monitoring_station",
+    "monitoring:groundwater": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11541720826,
+   "lat": 49.2354255,
+   "lon": 6.9892049,
+   "tags": {
+    "display:analog": "yes",
+    "man_made": "monitoring_station",
+    "monitoring:weather": "yes",
+    "name": "Wetterstation",
+    "support": "wall"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12138562194,
+   "lat": 49.2278664,
+   "lon": 6.998692,
+   "tags": {
+    "inscription": "GWM",
+    "location": "underground",
+    "man_made": "monitoring_station",
+    "monitoring:groundwater": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12143088747,
+   "lat": 49.2303903,
+   "lon": 6.9938968,
+   "tags": {
+    "inscription": "PEGEL-TWD|D-400",
+    "location": "underground",
+    "man_made": "monitoring_station",
+    "monitoring:water_level": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12143088748,
+   "lat": 49.2303776,
+   "lon": 6.9939165,
+   "tags": {
+    "inscription": "PEGEL-TWD|D-400",
+    "location": "underground",
+    "man_made": "monitoring_station",
+    "monitoring:water_level": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13107934501,
+   "lat": 49.2356952,
+   "lon": 6.9902118,
+   "tags": {
+    "inscription": "GWM",
+    "location": "underground",
+    "man_made": "monitoring_station",
+    "monitoring:groundwater": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 103530233,
+   "bounds": {
+    "minlat": 49.2331668,
+    "minlon": 6.9953862,
+    "maxlat": 49.2337811,
+    "maxlon": 6.9959366
+   },
+   "nodes": [
+    1373928380,
+    6144335604,
+    2140280545,
+    6144335603,
+    2140258544,
+    6144335602,
+    1373928368,
+    6144335601,
+    1373928374,
+    6146616791,
+    817529460,
+    816402459,
+    814132434,
+    12190329289,
+    12177402455,
+    1373486235,
+    11989331299,
+    5497878137,
+    11990719639,
+    2286397948,
+    6144335599,
+    6144335598,
+    6144335597,
+    1049099409,
+    1270149487,
+    1049099324,
+    1373838357,
+    6144335608,
+    1224166159,
+    1373838363,
+    817551739,
+    1270066051,
+    817671178,
+    13621036768,
+    817671105,
+    7591468852,
+    5526530712,
+    1264049936,
+    864581926,
+    817670551,
+    6144335606,
+    1373930909,
+    6144335605,
+    1373928380
+   ],
+   "geometry": [
+    {
+     "lat": 49.2334468,
+     "lon": 6.9957906
+    },
+    {
+     "lat": 49.2334242,
+     "lon": 6.9958038
+    },
+    {
+     "lat": 49.2333906,
+     "lon": 6.9958227
+    },
+    {
+     "lat": 49.2333732,
+     "lon": 6.9958348
+    },
+    {
+     "lat": 49.2333535,
+     "lon": 6.9958487
+    },
+    {
+     "lat": 49.2333296,
+     "lon": 6.9958652
+    },
+    {
+     "lat": 49.2333068,
+     "lon": 6.9958807
+    },
+    {
+     "lat": 49.2332889,
+     "lon": 6.9958943
+    },
+    {
+     "lat": 49.2332687,
+     "lon": 6.9959091
+    },
+    {
+     "lat": 49.2332513,
+     "lon": 6.995922
+    },
+    {
+     "lat": 49.2332317,
+     "lon": 6.9959366
+    },
+    {
+     "lat": 49.2332053,
+     "lon": 6.9958756
+    },
+    {
+     "lat": 49.2331668,
+     "lon": 6.9957945
+    },
+    {
+     "lat": 49.2331702,
+     "lon": 6.9957933
+    },
+    {
+     "lat": 49.233172,
+     "lon": 6.9957927
+    },
+    {
+     "lat": 49.23329,
+     "lon": 6.995752
+    },
+    {
+     "lat": 49.2333041,
+     "lon": 6.9957448
+    },
+    {
+     "lat": 49.2333178,
+     "lon": 6.9957374
+    },
+    {
+     "lat": 49.2333307,
+     "lon": 6.9957304
+    },
+    {
+     "lat": 49.2333325,
+     "lon": 6.9957294
+    },
+    {
+     "lat": 49.2333554,
+     "lon": 6.9957132
+    },
+    {
+     "lat": 49.2334064,
+     "lon": 6.9956784
+    },
+    {
+     "lat": 49.233443,
+     "lon": 6.9956529
+    },
+    {
+     "lat": 49.2334709,
+     "lon": 6.9956333
+    },
+    {
+     "lat": 49.2334844,
+     "lon": 6.9956225
+    },
+    {
+     "lat": 49.2335031,
+     "lon": 6.9956061
+    },
+    {
+     "lat": 49.233529,
+     "lon": 6.9955783
+    },
+    {
+     "lat": 49.2335849,
+     "lon": 6.9955183
+    },
+    {
+     "lat": 49.2335964,
+     "lon": 6.995506
+    },
+    {
+     "lat": 49.2336397,
+     "lon": 6.9954595
+    },
+    {
+     "lat": 49.233708,
+     "lon": 6.9953862
+    },
+    {
+     "lat": 49.2337409,
+     "lon": 6.9954582
+    },
+    {
+     "lat": 49.2337811,
+     "lon": 6.9955476
+    },
+    {
+     "lat": 49.2336883,
+     "lon": 6.9956362
+    },
+    {
+     "lat": 49.2336726,
+     "lon": 6.9956511
+    },
+    {
+     "lat": 49.233661,
+     "lon": 6.9956623
+    },
+    {
+     "lat": 49.2336358,
+     "lon": 6.9956771
+    },
+    {
+     "lat": 49.2336062,
+     "lon": 6.9956951
+    },
+    {
+     "lat": 49.2335919,
+     "lon": 6.9957038
+    },
+    {
+     "lat": 49.2335769,
+     "lon": 6.995713
+    },
+    {
+     "lat": 49.2335419,
+     "lon": 6.9957343
+    },
+    {
+     "lat": 49.233505,
+     "lon": 6.9957568
+    },
+    {
+     "lat": 49.2334864,
+     "lon": 6.9957684
+    },
+    {
+     "lat": 49.2334468,
+     "lon": 6.9957906
+    }
+   ],
+   "tags": {
+    "area": "yes",
+    "bicycle": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "motor_vehicle:conditional": "delivery @ (06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "surface": "sett",
+    "wikidata": "Q801724",
+    "wikimedia_commons": "Category:Bahnhofstraße (Saarbrücken)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 111483938,
+   "bounds": {
+    "minlat": 49.2356744,
+    "minlon": 6.9934039,
+    "maxlat": 49.2357182,
+    "maxlon": 6.9935085
+   },
+   "nodes": [
+    10243525181,
+    1270066040
+   ],
+   "geometry": [
+    {
+     "lat": 49.2356744,
+     "lon": 6.9934039
+    },
+    {
+     "lat": 49.2357182,
+     "lon": 6.9935085
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "name": "Bahnhofstraße",
+    "paving_stones:shape": "rectangle",
+    "smoothness": "excellent",
+    "surface": "paving_stones"
+   }
+  },
+  {
+   "type": "way",
+   "id": 111483942,
+   "bounds": {
+    "minlat": 49.2372393,
+    "minlon": 6.9919329,
+    "maxlat": 49.2373208,
+    "maxlon": 6.9921265
+   },
+   "nodes": [
+    8607589807,
+    1270066065
+   ],
+   "geometry": [
+    {
+     "lat": 49.2373208,
+     "lon": 6.9921265
+    },
+    {
+     "lat": 49.2372393,
+     "lon": 6.9919329
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "check_date:smoothness": "2025-09-30",
+    "foot": "designated",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "smoothness": "excellent",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 111483944,
+   "bounds": {
+    "minlat": 49.2332053,
+    "minlon": 6.9955578,
+    "maxlat": 49.2336456,
+    "maxlon": 6.9958756
+   },
+   "nodes": [
+    816402459,
+    814132423,
+    1270149482,
+    1312806002,
+    8188239471
+   ],
+   "geometry": [
+    {
+     "lat": 49.2332053,
+     "lon": 6.9958756
+    },
+    {
+     "lat": 49.233332,
+     "lon": 6.9957984
+    },
+    {
+     "lat": 49.2335054,
+     "lon": 6.9956825
+    },
+    {
+     "lat": 49.2335634,
+     "lon": 6.9956368
+    },
+    {
+     "lat": 49.2336456,
+     "lon": 6.9955578
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "highway": "pedestrian",
+    "lanes": "2",
+    "lit": "yes",
+    "motor_vehicle:conditional": "delivery @ (06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "surface": "sett",
+    "wikidata": "Q801724",
+    "wikimedia_commons": "Category:Bahnhofstraße (Saarbrücken)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 111519873,
+   "bounds": {
+    "minlat": 49.2353859,
+    "minlon": 6.9936881,
+    "maxlat": 49.2354263,
+    "maxlon": 6.9937884
+   },
+   "nodes": [
+    1270344331,
+    1270344329
+   ],
+   "geometry": [
+    {
+     "lat": 49.2353859,
+     "lon": 6.9936881
+    },
+    {
+     "lat": 49.2354263,
+     "lon": 6.9937884
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "designated",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "smoothness": "excellent",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 111958707,
+   "bounds": {
+    "minlat": 49.2381506,
+    "minlon": 6.9906264,
+    "maxlat": 49.2385671,
+    "maxlon": 6.9910993
+   },
+   "nodes": [
+    11417674969,
+    5610456970,
+    9254357980,
+    14309798674,
+    9254357990,
+    9254357974,
+    9254357973,
+    9254357988,
+    1270066053,
+    5238151417
+   ],
+   "geometry": [
+    {
+     "lat": 49.2381506,
+     "lon": 6.9910993
+    },
+    {
+     "lat": 49.2381549,
+     "lon": 6.9910949
+    },
+    {
+     "lat": 49.2381596,
+     "lon": 6.9910901
+    },
+    {
+     "lat": 49.2381615,
+     "lon": 6.9910881
+    },
+    {
+     "lat": 49.2381791,
+     "lon": 6.9910073
+    },
+    {
+     "lat": 49.2381992,
+     "lon": 6.9909602
+    },
+    {
+     "lat": 49.2382407,
+     "lon": 6.990918
+    },
+    {
+     "lat": 49.2382591,
+     "lon": 6.990899
+    },
+    {
+     "lat": 49.2384207,
+     "lon": 6.9907452
+    },
+    {
+     "lat": 49.2385671,
+     "lon": 6.9906264
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "designated",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "smoothness": "excellent",
+    "surface": "paving_stones",
+    "wikidata": "Q801724",
+    "wikimedia_commons": "Category:Bahnhofstraße (Saarbrücken)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 188445054,
+   "bounds": {
+    "minlat": 49.2348262,
+    "minlon": 6.9911866,
+    "maxlat": 49.2380676,
+    "maxlon": 6.9943858
+   },
+   "nodes": [
+    5500028617,
+    8345663859,
+    9254403934,
+    1375487929,
+    8999015354,
+    8999015355,
+    7157197973,
+    7157197974,
+    7157197975,
+    7157197976,
+    1270344329,
+    5534736254,
+    1270066064,
+    1270066040,
+    1270066076,
+    1515593598,
+    12710601786,
+    12710601776,
+    1515593597,
+    1270066074,
+    1270066065,
+    7157197972,
+    5521367878,
+    9254357991,
+    9254357972,
+    5521367877,
+    11417674970
+   ],
+   "geometry": [
+    {
+     "lat": 49.2348262,
+     "lon": 6.9943858
+    },
+    {
+     "lat": 49.234833,
+     "lon": 6.9943788
+    },
+    {
+     "lat": 49.2348342,
+     "lon": 6.9943776
+    },
+    {
+     "lat": 49.2348782,
+     "lon": 6.9943327
+    },
+    {
+     "lat": 49.2349883,
+     "lon": 6.9942246
+    },
+    {
+     "lat": 49.2351434,
+     "lon": 6.9940733
+    },
+    {
+     "lat": 49.2352361,
+     "lon": 6.9939802
+    },
+    {
+     "lat": 49.2352625,
+     "lon": 6.9940433
+    },
+    {
+     "lat": 49.235396,
+     "lon": 6.9939112
+    },
+    {
+     "lat": 49.2353697,
+     "lon": 6.9938481
+    },
+    {
+     "lat": 49.2354263,
+     "lon": 6.9937884
+    },
+    {
+     "lat": 49.2356029,
+     "lon": 6.9936174
+    },
+    {
+     "lat": 49.2356033,
+     "lon": 6.9936173
+    },
+    {
+     "lat": 49.2357182,
+     "lon": 6.9935085
+    },
+    {
+     "lat": 49.2357497,
+     "lon": 6.9934788
+    },
+    {
+     "lat": 49.2358564,
+     "lon": 6.9933781
+    },
+    {
+     "lat": 49.2360281,
+     "lon": 6.9932078
+    },
+    {
+     "lat": 49.2360006,
+     "lon": 6.993145
+    },
+    {
+     "lat": 49.2365498,
+     "lon": 6.9926077
+    },
+    {
+     "lat": 49.2369019,
+     "lon": 6.9922668
+    },
+    {
+     "lat": 49.2372393,
+     "lon": 6.9919329
+    },
+    {
+     "lat": 49.237979,
+     "lon": 6.9911945
+    },
+    {
+     "lat": 49.2380481,
+     "lon": 6.9912071
+    },
+    {
+     "lat": 49.2380587,
+     "lon": 6.9911959
+    },
+    {
+     "lat": 49.2380598,
+     "lon": 6.9911948
+    },
+    {
+     "lat": 49.2380634,
+     "lon": 6.991191
+    },
+    {
+     "lat": 49.2380676,
+     "lon": 6.9911866
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "designated",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "smoothness": "excellent",
+    "surface": "paving_stones",
+    "wikidata": "Q801724",
+    "wikimedia_commons": "Category:Bahnhofstraße (Saarbrücken)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 401933551,
+   "bounds": {
+    "minlat": 49.2387988,
+    "minlon": 6.9902369,
+    "maxlat": 49.2390115,
+    "maxlon": 6.9904173
+   },
+   "nodes": [
+    1270101047,
+    5238151418,
+    9118172682,
+    5238154422
+   ],
+   "geometry": [
+    {
+     "lat": 49.2387988,
+     "lon": 6.9904173
+    },
+    {
+     "lat": 49.2388504,
+     "lon": 6.9903708
+    },
+    {
+     "lat": 49.2389275,
+     "lon": 6.9903057
+    },
+    {
+     "lat": 49.2390115,
+     "lon": 6.9902369
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-12:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:de": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "paving_stones:shape": "rectangle",
+    "surface": "paving_stones"
+   }
+  },
+  {
+   "type": "way",
+   "id": 541735708,
+   "bounds": {
+    "minlat": 49.2388836,
+    "minlon": 6.9902663,
+    "maxlat": 49.2389439,
+    "maxlon": 6.9903422
+   },
+   "nodes": [
+    9118172683,
+    5566009881,
+    9118172682,
+    5238193990
+   ],
+   "geometry": [
+    {
+     "lat": 49.2388836,
+     "lon": 6.9902663
+    },
+    {
+     "lat": 49.2388862,
+     "lon": 6.9902782
+    },
+    {
+     "lat": 49.2389275,
+     "lon": 6.9903057
+    },
+    {
+     "lat": 49.2389439,
+     "lon": 6.9903422
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "name": "Bahnhofstraße",
+    "name:de": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones"
+   }
+  },
+  {
+   "type": "way",
+   "id": 572226406,
+   "bounds": {
+    "minlat": 49.2333178,
+    "minlon": 6.9957374,
+    "maxlat": 49.233332,
+    "maxlon": 6.9957984
+   },
+   "nodes": [
+    814132423,
+    5497878137
+   ],
+   "geometry": [
+    {
+     "lat": 49.233332,
+     "lon": 6.9957984
+    },
+    {
+     "lat": 49.2333178,
+     "lon": 6.9957374
+    }
+   ],
+   "tags": {
+    "highway": "pedestrian",
+    "lit": "yes",
+    "name": "Bahnhofstraße",
+    "surface": "sett",
+    "wikidata": "Q801724",
+    "wikimedia_commons": "Category:Bahnhofstraße (Saarbrücken)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 572492522,
+   "bounds": {
+    "minlat": 49.2337805,
+    "minlon": 6.9948942,
+    "maxlat": 49.2342813,
+    "maxlon": 6.9953868
+   },
+   "nodes": [
+    1312806001,
+    5500029423,
+    13954346689,
+    9213053917,
+    9214975142,
+    1515619042,
+    9254403932,
+    1488948579,
+    1376864456,
+    8680170149
+   ],
+   "geometry": [
+    {
+     "lat": 49.2337805,
+     "lon": 6.9953868
+    },
+    {
+     "lat": 49.2337833,
+     "lon": 6.9952744
+    },
+    {
+     "lat": 49.2340737,
+     "lon": 6.9950307
+    },
+    {
+     "lat": 49.2342163,
+     "lon": 6.9949105
+    },
+    {
+     "lat": 49.2342361,
+     "lon": 6.9948942
+    },
+    {
+     "lat": 49.2342579,
+     "lon": 6.9949506
+    },
+    {
+     "lat": 49.234278,
+     "lon": 6.9949315
+    },
+    {
+     "lat": 49.2342791,
+     "lon": 6.9949305
+    },
+    {
+     "lat": 49.2342802,
+     "lon": 6.9949294
+    },
+    {
+     "lat": 49.2342813,
+     "lon": 6.9949284
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724",
+    "wikimedia_commons": "Category:Bahnhofstraße (Saarbrücken)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 584001477,
+   "bounds": {
+    "minlat": 49.2342579,
+    "minlon": 6.9949506,
+    "maxlat": 49.2342991,
+    "maxlon": 6.9950554
+   },
+   "nodes": [
+    1515619042,
+    5582938758
+   ],
+   "geometry": [
+    {
+     "lat": 49.2342579,
+     "lon": 6.9949506
+    },
+    {
+     "lat": 49.2342991,
+     "lon": 6.9950554
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 880329738,
+   "bounds": {
+    "minlat": 49.2336456,
+    "minlon": 6.9953868,
+    "maxlat": 49.2337805,
+    "maxlon": 6.9955578
+   },
+   "nodes": [
+    8188239471,
+    1270066051,
+    1312806001
+   ],
+   "geometry": [
+    {
+     "lat": 49.2336456,
+     "lon": 6.9955578
+    },
+    {
+     "lat": 49.2337409,
+     "lon": 6.9954582
+    },
+    {
+     "lat": 49.2337805,
+     "lon": 6.9953868
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "highway": "pedestrian",
+    "lanes": "2",
+    "lit": "yes",
+    "motor_vehicle:conditional": "delivery @ (06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "smoothness": "good",
+    "surface": "paving_stones",
+    "wikidata": "Q801724",
+    "wikimedia_commons": "Category:Bahnhofstraße (Saarbrücken)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 880330048,
+   "bounds": {
+    "minlat": 49.2331411,
+    "minlon": 6.9958756,
+    "maxlat": 49.2332053,
+    "maxlon": 6.9959272
+   },
+   "nodes": [
+    1290889398,
+    816402459
+   ],
+   "geometry": [
+    {
+     "lat": 49.2331411,
+     "lon": 6.9959272
+    },
+    {
+     "lat": 49.2332053,
+     "lon": 6.9958756
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "highway": "pedestrian",
+    "lanes": "2",
+    "lit": "yes",
+    "motor_vehicle:conditional": "delivery @ (06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "smoothness": "intermediate",
+    "surface": "sett",
+    "wikidata": "Q801724",
+    "wikimedia_commons": "Category:Bahnhofstraße (Saarbrücken)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 956356783,
+   "bounds": {
+    "minlat": 49.2385671,
+    "minlon": 6.9902413,
+    "maxlat": 49.2388288,
+    "maxlon": 6.9906264
+   },
+   "nodes": [
+    5238151417,
+    1270066036,
+    1270101047,
+    2174706676,
+    2174706670,
+    271054692,
+    10543774703
+   ],
+   "geometry": [
+    {
+     "lat": 49.2385671,
+     "lon": 6.9906264
+    },
+    {
+     "lat": 49.2386925,
+     "lon": 6.9905162
+    },
+    {
+     "lat": 49.2387988,
+     "lon": 6.9904173
+    },
+    {
+     "lat": 49.238819,
+     "lon": 6.9903738
+    },
+    {
+     "lat": 49.2388288,
+     "lon": 6.9903296
+    },
+    {
+     "lat": 49.2388282,
+     "lon": 6.9902891
+    },
+    {
+     "lat": 49.2388273,
+     "lon": 6.9902413
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "designated",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-12:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 997803750,
+   "bounds": {
+    "minlat": 49.234331,
+    "minlon": 6.9947112,
+    "maxlat": 49.2343749,
+    "maxlon": 6.9948396
+   },
+   "nodes": [
+    9213029207,
+    9213029206
+   ],
+   "geometry": [
+    {
+     "lat": 49.234331,
+     "lon": 6.9947112
+    },
+    {
+     "lat": 49.2343749,
+     "lon": 6.9948396
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 997803753,
+   "bounds": {
+    "minlat": 49.2347239,
+    "minlon": 6.9944877,
+    "maxlat": 49.2347874,
+    "maxlon": 6.9945699
+   },
+   "nodes": [
+    5500006345,
+    9213029214
+   ],
+   "geometry": [
+    {
+     "lat": 49.2347874,
+     "lon": 6.9945699
+    },
+    {
+     "lat": 49.2347239,
+     "lon": 6.9944877
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 997803755,
+   "bounds": {
+    "minlat": 49.2343635,
+    "minlon": 6.994851,
+    "maxlat": 49.234403,
+    "maxlon": 6.9949536
+   },
+   "nodes": [
+    1653457503,
+    9213029216
+   ],
+   "geometry": [
+    {
+     "lat": 49.234403,
+     "lon": 6.9949536
+    },
+    {
+     "lat": 49.2343635,
+     "lon": 6.994851
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "paving_stones:shape": "rectangle",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 997803756,
+   "bounds": {
+    "minlat": 49.2342074,
+    "minlon": 6.9948821,
+    "maxlat": 49.2342163,
+    "maxlon": 6.9949105
+   },
+   "nodes": [
+    1270334282,
+    9213053917
+   ],
+   "geometry": [
+    {
+     "lat": 49.2342074,
+     "lon": 6.9948821
+    },
+    {
+     "lat": 49.2342163,
+     "lon": 6.9949105
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 997803757,
+   "bounds": {
+    "minlat": 49.2342,
+    "minlon": 6.9947873,
+    "maxlat": 49.2342361,
+    "maxlon": 6.9948942
+   },
+   "nodes": [
+    9213053968,
+    9214975142
+   ],
+   "geometry": [
+    {
+     "lat": 49.2342,
+     "lon": 6.9947873
+    },
+    {
+     "lat": 49.2342361,
+     "lon": 6.9948942
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1000073723,
+   "bounds": {
+    "minlat": 49.2346679,
+    "minlon": 6.9943906,
+    "maxlat": 49.2347362,
+    "maxlon": 6.9944754
+   },
+   "nodes": [
+    9231413329,
+    9231413330
+   ],
+   "geometry": [
+    {
+     "lat": 49.2347362,
+     "lon": 6.9944754
+    },
+    {
+     "lat": 49.2346679,
+     "lon": 6.9943906
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-12:00)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1002768089,
+   "bounds": {
+    "minlat": 49.2381657,
+    "minlon": 6.9908761,
+    "maxlat": 49.2381862,
+    "maxlon": 6.9909283
+   },
+   "nodes": [
+    9254357976,
+    9254357984
+   ],
+   "geometry": [
+    {
+     "lat": 49.2381862,
+     "lon": 6.9909283
+    },
+    {
+     "lat": 49.2381657,
+     "lon": 6.9908761
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "covered": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1002768090,
+   "bounds": {
+    "minlat": 49.2381862,
+    "minlon": 6.9909283,
+    "maxlat": 49.2381992,
+    "maxlon": 6.9909602
+   },
+   "nodes": [
+    9254357976,
+    9254357974
+   ],
+   "geometry": [
+    {
+     "lat": 49.2381862,
+     "lon": 6.9909283
+    },
+    {
+     "lat": 49.2381992,
+     "lon": 6.9909602
+    }
+   ],
+   "tags": {
+    "bicycle": "customers",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1002768092,
+   "bounds": {
+    "minlat": 49.2382261,
+    "minlon": 6.9908166,
+    "maxlat": 49.2382465,
+    "maxlon": 6.9908678
+   },
+   "nodes": [
+    9254357978,
+    9254357995
+   ],
+   "geometry": [
+    {
+     "lat": 49.2382465,
+     "lon": 6.9908678
+    },
+    {
+     "lat": 49.2382261,
+     "lon": 6.9908166
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "covered": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1002768093,
+   "bounds": {
+    "minlat": 49.2381586,
+    "minlon": 6.990956,
+    "maxlat": 49.2381791,
+    "maxlon": 6.9910073
+   },
+   "nodes": [
+    9254357986,
+    9254357990
+   ],
+   "geometry": [
+    {
+     "lat": 49.2381586,
+     "lon": 6.990956
+    },
+    {
+     "lat": 49.2381791,
+     "lon": 6.9910073
+    }
+   ],
+   "tags": {
+    "bicycle": "customers",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1002768094,
+   "bounds": {
+    "minlat": 49.2382279,
+    "minlon": 6.9908865,
+    "maxlat": 49.2382407,
+    "maxlon": 6.990918
+   },
+   "nodes": [
+    9254357985,
+    9254357973
+   ],
+   "geometry": [
+    {
+     "lat": 49.2382279,
+     "lon": 6.9908865
+    },
+    {
+     "lat": 49.2382407,
+     "lon": 6.990918
+    }
+   ],
+   "tags": {
+    "bicycle": "customers",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "smoothness": "excellent",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1002768095,
+   "bounds": {
+    "minlat": 49.2382076,
+    "minlon": 6.9908343,
+    "maxlat": 49.2382279,
+    "maxlon": 6.9908865
+   },
+   "nodes": [
+    9254357985,
+    9254357982
+   ],
+   "geometry": [
+    {
+     "lat": 49.2382279,
+     "lon": 6.9908865
+    },
+    {
+     "lat": 49.2382076,
+     "lon": 6.9908343
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "covered": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1002768096,
+   "bounds": {
+    "minlat": 49.2382465,
+    "minlon": 6.9908678,
+    "maxlat": 49.2382591,
+    "maxlon": 6.990899
+   },
+   "nodes": [
+    9254357978,
+    9254357988
+   ],
+   "geometry": [
+    {
+     "lat": 49.2382465,
+     "lon": 6.9908678
+    },
+    {
+     "lat": 49.2382591,
+     "lon": 6.990899
+    }
+   ],
+   "tags": {
+    "bicycle": "customers",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1002768097,
+   "bounds": {
+    "minlat": 49.2381377,
+    "minlon": 6.9909035,
+    "maxlat": 49.2381586,
+    "maxlon": 6.990956
+   },
+   "nodes": [
+    9254357986,
+    9254357977
+   ],
+   "geometry": [
+    {
+     "lat": 49.2381586,
+     "lon": 6.990956
+    },
+    {
+     "lat": 49.2381377,
+     "lon": 6.9909035
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "covered": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "smoothness": "excellent",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1495318709,
+   "bounds": {
+    "minlat": 49.2356033,
+    "minlon": 6.9936173,
+    "maxlat": 49.2356433,
+    "maxlon": 6.9937115
+   },
+   "nodes": [
+    13700120118,
+    1270066064
+   ],
+   "geometry": [
+    {
+     "lat": 49.2356433,
+     "lon": 6.9937115
+    },
+    {
+     "lat": 49.2356033,
+     "lon": 6.9936173
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "designated",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "smoothness": "excellent",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1495318711,
+   "bounds": {
+    "minlat": 49.2358564,
+    "minlon": 6.9933781,
+    "maxlat": 49.2358947,
+    "maxlon": 6.9934662
+   },
+   "nodes": [
+    1515593598,
+    13700120119
+   ],
+   "geometry": [
+    {
+     "lat": 49.2358564,
+     "lon": 6.9933781
+    },
+    {
+     "lat": 49.2358947,
+     "lon": 6.9934662
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "designated",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "smoothness": "excellent",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1495318713,
+   "bounds": {
+    "minlat": 49.2365498,
+    "minlon": 6.9926077,
+    "maxlat": 49.2366152,
+    "maxlon": 6.9928245
+   },
+   "nodes": [
+    1515593597,
+    12710990474,
+    12710990476,
+    13700120122
+   ],
+   "geometry": [
+    {
+     "lat": 49.2365498,
+     "lon": 6.9926077
+    },
+    {
+     "lat": 49.2366152,
+     "lon": 6.992761
+    },
+    {
+     "lat": 49.236581,
+     "lon": 6.9927953
+    },
+    {
+     "lat": 49.2365936,
+     "lon": 6.9928245
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "designated",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "smoothness": "excellent",
+    "surface": "paving_stones",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1495318714,
+   "bounds": {
+    "minlat": 49.2368902,
+    "minlon": 6.9922378,
+    "maxlat": 49.2369019,
+    "maxlon": 6.9922668
+   },
+   "nodes": [
+    13700120123,
+    1270066074
+   ],
+   "geometry": [
+    {
+     "lat": 49.2368902,
+     "lon": 6.9922378
+    },
+    {
+     "lat": 49.2369019,
+     "lon": 6.9922668
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "designated",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "smoothness": "excellent",
+    "surface": "concrete",
+    "wikidata": "Q801724"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1531071191,
+   "bounds": {
+    "minlat": 49.2340602,
+    "minlon": 6.994991,
+    "maxlat": 49.2340737,
+    "maxlon": 6.9950307
+   },
+   "nodes": [
+    13954346689,
+    1653457500
+   ],
+   "geometry": [
+    {
+     "lat": 49.2340737,
+     "lon": 6.9950307
+    },
+    {
+     "lat": 49.2340602,
+     "lon": 6.994991
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724",
+    "wikimedia_commons": "Category:Bahnhofstraße (Saarbrücken)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1571145055,
+   "bounds": {
+    "minlat": 49.2343453,
+    "minlon": 6.9944659,
+    "maxlat": 49.2347456,
+    "maxlon": 6.9948694
+   },
+   "nodes": [
+    8680170150,
+    7869325450,
+    5500006349,
+    9254403933,
+    9213029216,
+    9213029206,
+    9213029214,
+    9231413329,
+    9254403936,
+    8345663864,
+    8345663858
+   ],
+   "geometry": [
+    {
+     "lat": 49.2343453,
+     "lon": 6.9948694
+    },
+    {
+     "lat": 49.2343498,
+     "lon": 6.9948649
+    },
+    {
+     "lat": 49.2343524,
+     "lon": 6.9948623
+    },
+    {
+     "lat": 49.2343549,
+     "lon": 6.9948598
+    },
+    {
+     "lat": 49.2343635,
+     "lon": 6.994851
+    },
+    {
+     "lat": 49.2343749,
+     "lon": 6.9948396
+    },
+    {
+     "lat": 49.2347239,
+     "lon": 6.9944877
+    },
+    {
+     "lat": 49.2347362,
+     "lon": 6.9944754
+    },
+    {
+     "lat": 49.2347369,
+     "lon": 6.9944746
+    },
+    {
+     "lat": 49.2347377,
+     "lon": 6.9944739
+    },
+    {
+     "lat": 49.2347456,
+     "lon": 6.9944659
+    }
+   ],
+   "tags": {
+    "bicycle": "yes",
+    "foot": "yes",
+    "highway": "pedestrian",
+    "level": "0",
+    "lit": "yes",
+    "maxlength": "12",
+    "maxweight": "7.5",
+    "motor_vehicle:conditional": "delivery @ (Mo-Sa 06:00-11:00); no @ (weight>7.5); no @ (length>12)",
+    "name": "Bahnhofstraße",
+    "name:fr": "Rue de la Gare",
+    "surface": "paving_stones",
+    "wikidata": "Q801724",
+    "wikimedia_commons": "Category:Bahnhofstraße (Saarbrücken)"
+   }
+  }
+ ]
+}

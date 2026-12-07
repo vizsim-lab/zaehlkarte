@@ -1,0 +1,70 @@
+== Abruf
+Gemeinden: vg250_01-01.utm32s.shape.ebenen.zip geholt (67 MB)
+saarbruecken_fuss: Datei geholt (21 kB, Stand 2026-06-23T10:45:04.893973, Lizenz laut Portal „datenliz-de“)
+Fehler: []
+Dauer: 54 s
+Rohdaten: 2 Dateien, 0.0 MB
+{
+ "abgerufen": "2026-12-07T19:43:33Z",
+ "datensatz": "passantenfrequenz-bahnhofstraße-2019-2026",
+ "titel": "Passantenfrequenz Bahnhofstraße 2019 - 2026",
+ "lizenz": "datenliz-de",
+ "metadaten_geaendert": "2026-06-23T10:45:04.900226",
+ "ressource": {
+  "id": "78ba612e-8b17-458d-98f4-2487a1006b70",
+  "name": "Passantenfrequenz Bahnhofstraße 2019 - 2026",
+  "created": "2026-06-23T10:38:16.727703",
+  "last_modified": "2026-06-23T10:45:04.893973",
+  "size": 20807
+ },
+ "url": "https://opendata.saarbruecken.de/dataset/6f65e931-1826-49cc-8762-da06a9b11fc5/resource/78ba612e-8b17-458d-98f4-2487a1006b70/download/passantenfrequenz_bahnhofstrasse_2019_2026.csv",
+ "bytes": 20807,
+ "sha256": "aa89ef1bf551ec7b1f423acca239a936614d30a68d1ac353a64779c2553f8ce9"
+}
+
+Kopf passantenfrequenz.csv: Datum;KW;Montag;Dienstag;Mittwoch;Donnerstag;Freitag;Samstag;Sonntag;Summe;Veränderung Datum zu Bezugswert | 06.04. bis 12.04.;KW 15 (2026);15976;57275;55042;49444;42972;65775;11255;297739;1 | 30.03. bis 05.04.;KW 14 (2026);33146;39068;42736;50030;15773;78200;14806;273759;0,921474728 | 23.03. bis 29.03.;KW 13 (2026);35706;35039;24310;30877;41380;52036;32914;252262;1,021986492 | 16.03. bis 22.03.;KW 12 (2026) ;29707;33751;36667;38469;54680;73144;13360;279778;0,867690195 | 09.03. bis 15.03.;KW 11 (2026);38846;33385;25958;34025;34500;58625;12199;237538;1,004909428
+== Lesen
+224 Wochen gelesen, 1554 Tageswerte in der Karte (widersprüchlich: 0, unlesbare Werte: 0, ab dem Stand der Datei: 0, davon 0: 0); jüngster Tag 2026-04-12
+Wochen je Jahr: 2019 1, 2022 52, 2023 52, 2024 52, 2025 50, 2026 15
+nicht übernommen, gleiche Werte wie eine andere Woche: KW 35 (2025), KW 37 (2025)
+übernommen, Tippfehler im Datum: KW 35 (2025) [25.08. bis 31.09.], KW 5 (2025) [27.01. bis 02.03.]
+Reihe 2019-04-08 – 2026-04-12, 1 Stellen
+=== Gruppe fuss
+== Je Zählstelle: Kennung | Name | Abschnitt | erster/letzter Tag mit Wert | vollständige Tage | jüngster vollständiger Tag | Median der vollen Tage
+bahnhofstrasse | Bahnhofstraße | Fußgängerzone | None – None | 1554 | 2026-04-12 | 34782
+== Jahresgrenzen: Stellen mit vollständigem 31.12. bzw. 1.1. (von Stellen mit Werten)
+2019: 2019-12-31: 0/0
+2020: 2020-01-01: 0/0, 2020-12-31: 0/0
+2021: 2021-01-01: 0/0, 2021-12-31: 0/0
+2022: 2022-01-01: 0/0, 2022-12-31: 1/0
+2023: 2023-01-01: 1/0, 2023-12-31: 1/0
+2024: 2024-01-01: 1/0, 2024-12-31: 1/0
+2025: 2025-01-01: 1/0, 2025-12-31: 1/0
+2026: 2026-01-01: 1/0
+== Zeitumstellung: Stellen vollständig am Tag der Sommerzeit (23 h) / der Rückstellung
+2019: 2019-10-27: voll 0/0, gezählte Stunden []
+2020: 2020-03-29: voll 0/0, gezählte Stunden []; 2020-10-25: voll 0/0, gezählte Stunden []
+2021: 2021-03-28: voll 0/0, gezählte Stunden []; 2021-10-31: voll 0/0, gezählte Stunden []
+2022: 2022-03-27: voll 1/0, gezählte Stunden []; 2022-10-30: voll 1/0, gezählte Stunden []
+2023: 2023-03-26: voll 1/0, gezählte Stunden []; 2023-10-29: voll 1/0, gezählte Stunden []
+2024: 2024-03-31: voll 1/0, gezählte Stunden []; 2024-10-27: voll 1/0, gezählte Stunden []
+2025: 2025-03-30: voll 1/0, gezählte Stunden []; 2025-10-26: voll 1/0, gezählte Stunden []
+2026: 2026-03-29: voll 1/0, gezählte Stunden []
+== Vollständige Tage je Jahr (alle Stellen)
+2019: 7 von 0 Tagen mit Werten
+2020: 0 von 0 Tagen mit Werten
+2021: 0 von 0 Tagen mit Werten
+2022: 363 von 0 Tagen mit Werten
+2023: 365 von 0 Tagen mit Werten
+2024: 366 von 0 Tagen mit Werten
+2025: 351 von 0 Tagen mit Werten
+2026: 102 von 0 Tagen mit Werten
+== Kartendaten (nur saarbruecken_fuss)
+saarbruecken_fuss: 1 Stellen mit vollständigen Tagen, 0 ohne
+Gemeinden: keine Grenzen – ags leer (zaehlkarte dauer fetch holt sie)
+10 Dateien, 0.0 MB, 1 Detail-Dateien
+saarbruecken_fuss: vollständige Tage je Jahr (Stellen × Tage) – 2019: 7, 2020: 0, 2021: 0, 2022: 363, 2023: 365, 2024: 366, 2025: 351, 2026: 102
+saarbruecken_fuss: davon Tageswerte der Quelle (fuss): 1554
+saarbruecken_fuss: fuss-Tagessummen, Quintilgrenzen [24900, 32120, 38460, 46470], Median 34782, Maximum 135037
+index.json quellen: [{"code": "saarbruecken_fuss", "name": "Saarbrücken (Passanten Bahnhofstraße)", "land": "SL", "traeger": "Landeshauptstadt Saarbrücken (Amt für Wirtschaftsförderung & Arbeitsmarkt)", "art": "Passantenzählung in der Fußgängerzone Bahnhofstraße: Personen je Tag, keine Stunden, Januar 2022 bis April 2026 und eine Woche im April 2019", "weg": "offen als CSV im Open-Data-Portal der Stadt (eine Datei, jährlich ergänzt)", "portal": "https://opendata.saarbruecken.de/dataset/passantenfrequenz-bahnhofstra%C3%9Fe-2019-2026", "archiv": null, "quellenvermerk": "Landeshauptstadt Saarbrücken", "lizenzen": [{"code": "saarbruecken_fuss", "titel": "Landeshauptstadt Saarbrücken: Passantenfrequenz Bahnhofstraße (verändert: Tageswerte aus den Wochenzeilen übernommen, ohne Wochen mit doppelten Werten)", "herausgeber": "Landeshauptstadt Saarbrücken", "lizenz": "dl-de/by-2-0", "lizenz_url": "https://www.govdata.de/dl-de/by-2-0", "herkunft_url": "https://opendata.saarbruecken.de/dataset/passantenfrequenz-bahnhofstra%C3%9Fe-2019-2026"}], "hinweise": ["Lizenz: Das Portal nennt nur „datenliz-de“, die Datenlizenz Deutschland ohne Variante. Die Zählkarte nennt die strengere der beiden, Namensnennung 2.0.", "Die Quelle liefert nur Tageswerte (je Kalenderwoche eine Zeile mit den sieben Tagen), keine Stunden: Ob an einem Tag jede Stunde gezählt ist, lässt sich nicht prüfen. Die Karte zeigt den Tageswert, wie die Quelle ihn liefert; ein leerer Wert gilt als nicht gezählt.", "Wochen, deren sieben Werte in der 
+index.json lizenzen: null
