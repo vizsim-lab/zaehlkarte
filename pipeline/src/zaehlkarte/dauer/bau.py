@@ -12,6 +12,7 @@ from zaehlkarte.dauer import (
     aachen_rad,
     augsburg_fuss,
     augsburg_rad,
+    bast_stunden,
     baysis_dauz,
     berlin_rad,
     berlin_viz,
@@ -48,7 +49,8 @@ ADAPTER = {"berlin_viz": berlin_viz, "hamburg_sta": hamburg_sta,
            "vmz_rad": vmz_rad, "dresden_rad": dresden_rad, "augsburg_fuss": augsburg_fuss,
            "ods_stunden": ods_stunden, "augsburg_rad": augsburg_rad, "bw_land": bw_land,
            "planegg_rad": planegg_rad, "moers_fuss": moers_fuss,
-           "baysis_dauz": baysis_dauz, "saarbruecken_fuss": saarbruecken_fuss}
+           "baysis_dauz": baysis_dauz, "saarbruecken_fuss": saarbruecken_fuss,
+           "bast_stunden": bast_stunden}
 
 
 def mit_gedaechtnis(pfade: Pfade | None = None) -> list[str]:
@@ -87,14 +89,23 @@ def hole(pfade: Pfade | None = None, nur: list[str] | None = None) -> tuple[list
 
 def baue(pfade: Pfade | None = None, nur: list[str] | None = None
          ) -> tuple[list[tuple[dict, Messreihe]], dict[str, list[str]]]:
+    """Jede Quelle lesen. `ohne_doppelte` in einer Quelldatei nennt Quellen, die dieselben
+    Zählstellen schon in die Karte bringen (BASt: die Landes-Dauerzählstellen Baden-Württembergs):
+    Deren Kennungen bekommt der Adapter als `ohne_kennungen` – darum vorher gelesen (nach `nr`)."""
     pfade = pfade or Pfade()
     gelesen, berichte = [], {}
+    kennungen: dict[str, set[str]] = {}
     for code, q in dauerquellen(pfade).items():
         if nur and code not in nur:
             continue
         modul = ADAPTER[q["adapter"]]
         bericht = modul.Bericht()
-        gelesen.append((q, modul.lese(q, pfade, bericht)))
+        q_lese = q
+        if (andere := q.get("ohne_doppelte")) and all(c in kennungen for c in andere):
+            q_lese = {**q, "ohne_kennungen": set().union(*(kennungen[c] for c in andere))}
+        reihe = modul.lese(q_lese, pfade, bericht)
+        kennungen[code] = {s.kennung for s in reihe.stellen}
+        gelesen.append((q, reihe))
         berichte[code] = bericht.zeilen()
     return gelesen, berichte
 

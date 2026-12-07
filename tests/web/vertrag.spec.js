@@ -129,7 +129,11 @@ test("dauer/index.json, Jahres- und Detaildateien haben die erwarteten Felder", 
   test.skip(vorMerge && d.version < DAUER_VERSION,
     `Release-Asset mit Vertrag ${d.version}, dieser Stand erwartet ${DAUER_VERSION} – nach dem Merge baut „Dauerzählstellen bauen“ es neu`);
   expect(d.version, "Vertrag des Release-Assets (neu bauen: Workflow „Dauerzählstellen bauen“)").toBe(DAUER_VERSION);
-  expect(d.stellen.felder).toEqual(["id", "quelle", "name", "abschnitt", "richtung", "lon", "lat", "von", "bis", "g", "ags", "chunk"]);
+  expect(d.stellen.felder).toEqual(["id", "quelle", "name", "abschnitt", "richtung", "lon", "lat", "von", "bis", "g", "land", "ags", "chunk"]);
+  // Land je Stelle (Vertrag 6): für jede Stelle ein Kalender; Quellen des Bundes ohne eigenes Land
+  const iLand = d.stellen.felder.indexOf("land");
+  const tageGesamt = Math.round((Date.parse(d.bis) - Date.parse(d.von)) / 86_400_000) + 1;
+  expect(d.stellen.werte.every((w) => d.kalender[w[iLand]]?.length === tageGesamt)).toBe(true);
   // Gemeinde je Stelle (Vertrag 5): Gemeindeschlüssel aus VG250 oder null; die Grenzen als Quelle
   const iAgs = d.stellen.felder.indexOf("ags");
   expect(d.stellen.werte.every((w) => w[iAgs] === null || /^\d{8}$/.test(w[iAgs]))).toBe(true);
@@ -146,7 +150,7 @@ test("dauer/index.json, Jahres- und Detaildateien haben die erwarteten Felder", 
   for (const q of d.quellen) {
     expect(q.lizenzen.length).toBeGreaterThan(0);
     for (const l of q.lizenzen) lizenzOderOhne(l);
-    expect(d.kalender[q.land].length).toBe(Math.round((Date.parse(d.bis) - Date.parse(d.von)) / 86_400_000) + 1);
+    if (q.land !== null) expect(d.kalender[q.land].length).toBe(tageGesamt);
     expect(q.gruppen.length).toBeGreaterThan(0);
     expect(q.gruppen.every((g) => d.gruppen.includes(g))).toBe(true);
     expect(q.standardtag >= q.von && q.standardtag <= q.bis).toBe(true);

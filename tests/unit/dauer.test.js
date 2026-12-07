@@ -5,7 +5,8 @@ import {
   DAUER_STUFEN, DAUER_THEMEN, amSelbenPunkt, ansichtDauer, ansichtJuengster, ausTageswert, csvDauer, csvDauerJuengster,
   entpackeDauer, featuresDauer, gruppeFuer, gruppenName, hatGruppe, hatThema, imJuengsten, kennzahlTextDauer,
   klassenDerQuellen, orteMitTageswerten, plusTage, quellenOhneTag, stundenAm, stundenDesTags, tagAusDetail, tagDerStelle,
-  tagImZeitraum, tageJeQuelle, tageZwischen, tagtyp, tagtypen, themaFuerKommune, themaIn, themaVon, wertAm, zaehleDauer,
+  tagImZeitraum, tageJeQuelle, tageZwischen, tagtyp, tagtypen, tagtypenGruppiert, themaFuerKommune, themaIn, themaVon, wertAm,
+  zaehleDauer,
 } from "../../js/data/dauer.js";
 import { standardZustand } from "../../js/data/modell.js";
 
@@ -202,6 +203,42 @@ test("Gruppen aus den Daten: Bits je Stelle, Thema, Quellen ohne Werte am Tag, T
   const csv = csvDauer(e, { werte: { kfz: [null, null, null], sv: [null, null, null], rad: [null, null, null] } },
     "2025-01-03", () => "dl-de/by-2-0");
   assert.match(csv.split("\n")[0], /;tagtyp;kfz_tagessumme;kfz_tageswert_quelle;sv_tagessumme;sv_tageswert_quelle;rad_tagessumme;rad_tageswert_quelle;lizenz$/);
+});
+
+test("Quelle des Bundes: Land je Stelle (Vertrag 6) – Tagtyp, Länder der Quelle, CSV", () => {
+  const felder = ["id", "quelle", "name", "abschnitt", "richtung", "lon", "lat", "von", "bis", "g", "land", "ags", "chunk"];
+  const index = {
+    ...INDEX,
+    version: 6,
+    gruppen: ["kfz", "sv"],
+    bis: "2025-01-10",
+    kalender: { BE: "sshfffwwssss", BW: "sshfffwwffss", BY: "sshfffwwffss" },
+    quellen: [
+      { code: "berlin_viz", name: "Berlin", land: "BE", gruppen: ["kfz"], von: "2024-12-30", bis: "2025-01-10", standardtag: "2025-01-02" },
+      { code: "bast_kfz", name: "Bund", land: null, gruppen: ["kfz", "sv"], von: "2024-12-30", bis: "2025-01-10", standardtag: "2025-01-09" },
+    ],
+    stellen: {
+      felder,
+      werte: [
+        ["berlin_viz:TE001", "berlin_viz", "Clayallee", null, null, 13.26, 52.43, "2024-12-30", "2025-01-10", 1, "BE", "11000000", 0],
+        ["bast_kfz:8035-1", "bast_kfz", "A 5 Achern", null, "Fahrtrichtung 1", 8.07, 48.63, "2024-12-30", "2025-01-10", 3, "BW", "08317001", 0],
+        ["bast_kfz:9001-1", "bast_kfz", "A 9 Test", null, "Fahrtrichtung 1", 11.6, 48.2, "2024-12-30", "2025-01-10", 3, "BY", "09162000", 0],
+      ],
+    },
+  };
+  const e = entpackeDauer(index);
+  assert.deepEqual(e.stellen.map((s) => s.land), ["BE", "BW", "BY"]);
+  assert.deepEqual(e.quellenMeta.map((q) => q.laender), [["BE"], ["BW", "BY"]]);
+  // 7.1.: in Berlin Schultag, in BW und BY Ferien – je Land, und gruppiert je Typ
+  assert.deepEqual(tagtypen(e, "2025-01-07"), [{ land: "BE", typ: "s" }, { land: "BW", typ: "f" }, { land: "BY", typ: "f" }]);
+  assert.deepEqual(tagtypenGruppiert(tagtypen(e, "2025-01-07")), [{ typ: "s", laender: ["BE"] }, { typ: "f", laender: ["BW", "BY"] }]);
+  assert.deepEqual(tagtypen(e, "2025-01-01"), [{ land: null, typ: "h" }]);
+  // CSV: der Tagtyp im Land der Stelle
+  const csv = csvDauer(e, { werte: { kfz: [null, null, null], sv: [null, null, null] } }, "2025-01-07", () => "CC BY 4.0").split("\n");
+  assert.match(csv[1], /;Schultag;/);
+  assert.match(csv[2], /;Ferien;/);
+  // ältere Indizes ohne `land`: das Land der Quelle
+  assert.equal(d.stellen[0].land, "BE");
 });
 
 test("Zeitraum: über Jahre als Jahre, sonst als Tage", async () => {

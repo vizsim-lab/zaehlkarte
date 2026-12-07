@@ -204,9 +204,9 @@ def test_site_schreibt_ags_und_quelle(tmp_path, grenzen):
     pfade = Pfade(pipeline=tmp_path, repo=tmp_path)
     site.schreibe([_reihe()], pfade, date(2026, 11, 12), gemeinden=grenzen)
     index = json.loads((pfade.karte / "dauer" / "index.json").read_text())
-    assert index["version"] == 5
+    assert index["version"] == site.VERSION >= 5
     felder = index["stellen"]["felder"]
-    assert felder[-2:] == ["ags", "chunk"]
+    assert felder[-3:] == ["land", "ags", "chunk"]
     stellen = {w[0]: dict(zip(felder, w, strict=True)) for w in index["stellen"]["werte"]}
     assert {k: s["ags"] for k, s in stellen.items()} == {
         "test_rad:a": "09162000", "test_rad:b": "09184118", "test_rad:c": None}

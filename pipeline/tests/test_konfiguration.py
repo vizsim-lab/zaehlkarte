@@ -157,8 +157,11 @@ def test_land_jeder_quelle(quelle):
     """Das Land wählt Rechtslage, Ferien (config/kalender/ferien/<LAND>.csv) und Feiertage – ein
     eigenes `ferien:` an der Quelle gibt es nicht mehr."""
     _, code, q = quelle
-    assert q["land"] in LAENDER, f"{code}: Land {q['land']!r}"
     assert "ferien" not in q, f"{code}: `ferien:` entfällt, das Land wählt den Kalender"
+    if q.get("ebene") == "bund":  # Stellen in allen Ländern: das Land kommt je Stelle aus den Daten
+        assert "land" not in q, f"{code}: eine Quelle des Bundes hat kein Land"
+        return
+    assert q["land"] in LAENDER, f"{code}: Land {q['land']!r}"
 
 
 @pytest.mark.parametrize("land", LAENDER)

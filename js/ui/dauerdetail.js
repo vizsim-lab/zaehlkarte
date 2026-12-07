@@ -114,7 +114,7 @@ export function erstelleDauerDetail({ gibDauer, gibZustand, gibTag, kommuneVon, 
     const letzter = Math.max(erster, alle.findLastIndex((v) => v != null));
     const werte = alle.slice(erster, letzter + 1);
     const reiheVon = plusTage(detail.von, erster);
-    const kal = d.kalender?.[q?.land] ?? "";
+    const kal = d.kalender?.[stelle.land ?? q?.land] ?? "";
     const ab = tageZwischen(d.von, reiheVon);
     const typen = kal.slice(ab, ab + werte.length);
     const gewaehlt = tageZwischen(reiheVon, tag);
@@ -136,7 +136,7 @@ export function erstelleDauerDetail({ gibDauer, gibZustand, gibTag, kommuneVon, 
       ${twHinweis ? `<div class="pop-meta dd-tw">${esc(twHinweis)}</div>` : ""}` : "";
 
     // der gewählte Tag
-    const typ = tagtyp(d, q?.land, tag);
+    const typ = tagtyp(d, stelle.land ?? q?.land, tag);
     let tagTeil;
     let stunden = null; // { reihen, tg }, wenn es Stundenwerte des Tags gibt
     if (tag < stelle.von || tag > stelle.bis) {
@@ -304,7 +304,7 @@ export function erstelleDauerDetail({ gibDauer, gibZustand, gibTag, kommuneVon, 
     const n = detail.tage[gruppen[0]]?.length ?? 0;
     for (let i = 0; i < n; i += 1) {
       const iso = plusTage(detail.von, i);
-      zeilen.push([iso, t(`tag.${tagtyp(d, q?.land, iso)}`, {}, "de"),
+      zeilen.push([iso, t(`tag.${tagtyp(d, stelle.land ?? q?.land, iso)}`, {}, "de"),
         ...gruppen.flatMap((x) => {
           const { wert, stunden, tw } = tagAusDetail(detail, x, iso);
           return tw ? ["", stunden, wert] : [wert ?? "", stunden, ""];

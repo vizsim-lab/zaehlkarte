@@ -14,8 +14,9 @@
 import { datum, sprache, t } from "../sprache/texte.js";
 import { STUFENFARBEN, stufe } from "./modell.js";
 
-/** Vertrag mit dauer/index.json (`version`, VERSION in pipeline/src/zaehlkarte/dauer/site.py). */
-export const DAUER_VERSION = 5;
+/** Vertrag mit dauer/index.json (`version`, VERSION in pipeline/src/zaehlkarte/dauer/site.py).
+ *  6: Land je Stelle (`land`) – eine Quelle des Bundes (BASt) hat Stellen in allen Ländern. */
+export const DAUER_VERSION = 6;
 
 // Gruppen, wie die Quellen sie zählen – in den Daten nie ineinander gemischt: Berlins und
 // Ettlingens „Lkw“ und Hamburgs „Schwerverkehr“ sind je eine Klasse des Detektors, keine der
@@ -75,15 +76,19 @@ const gueltigesDatum = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") && isoAus(
 export function entpackeDauer(index) {
   const f = index.stellen.felder;
   const gruppen = index.gruppen ?? ["kfz"];
+  const landDerQuelle = new Map(index.quellen.map((q) => [q.code, q.land]));
   const stellen = index.stellen.werte.map((r, i) => {
     const s = Object.fromEntries(f.map((k, j) => [k, r[j]]));
-    return { ...s, index: i, gruppen: gruppen.filter((_, b) => (s.g & (1 << b)) !== 0) };
+    return { ...s, land: s.land ?? landDerQuelle.get(s.quelle) ?? null, index: i, gruppen: gruppen.filter((_, b) => (s.g & (1 << b)) !== 0) };
   });
+  // Länder je Quelle: ihr eigenes, bei einer Quelle des Bundes die Länder ihrer Stellen
+  const laender = new Map(index.quellen.map((q) => [q.code, new Set(q.land ? [q.land] : [])]));
+  for (const s of stellen) if (s.land) laender.get(s.quelle)?.add(s.land);
   return {
     ...index,
     stellen,
     quellen: index.quellen.map((q) => q.code),
-    quellenMeta: index.quellen,
+    quellenMeta: index.quellen.map((q) => ({ ...q, laender: [...(laender.get(q.code) ?? [])].sort() })),
     // Zeitraum je Quelle und Gruppe: Hamburg zählt Schwerverkehr länger als Kfz (Stunden der
     // Quelle verfallen nach zwei Monaten) – außerhalb fehlt die Gruppe, statt „nicht vollständig“
     zeitraeume: new Map(index.quellen.map((q) => [q.code, q.zeitraeume ?? {}])),
@@ -168,11 +173,23 @@ export function quellenOhneTag(d, thema, iso) {
   return out;
 }
 
-/** Tagtyp je Land der Quellen, die den Tag abdecken: [{ land, typ }] (gleiche Typen zusammen). */
+/** Tagtyp je Land der Quellen, die den Tag abdecken: [{ land, typ }] (gleiche Typen zusammen);
+ *  eine Quelle des Bundes bringt die Länder ihrer Stellen mit. */
 export function tagtypen(d, iso) {
-  const laender = [...new Set(d.quellenMeta.filter((q) => q.von <= iso && iso <= q.bis).map((q) => q.land))];
+  const aktiv = d.quellenMeta.filter((q) => q.von <= iso && iso <= q.bis);
+  const laender = [...new Set(aktiv.flatMap((q) => q.laender ?? (q.land ? [q.land] : [])))].sort();
   const liste = (laender.length ? laender : [d.quellenMeta[0]?.land]).map((land) => ({ land, typ: tagtyp(d, land, iso) }));
   return new Set(liste.map((x) => x.typ)).size === 1 ? [{ land: null, typ: liste[0].typ }] : liste;
+}
+
+/** Tagtypen zusammengefasst: je Typ die Länder ([{ typ, laender }], in der Folge der Typen). */
+export function tagtypenGruppiert(typen) {
+  const je = new Map();
+  for (const x of typen) {
+    if (!je.has(x.typ)) je.set(x.typ, []);
+    if (x.land) je.get(x.typ).push(x.land);
+  }
+  return [...je].map(([typ, laender]) => ({ typ, laender }));
 }
 
 /**
@@ -347,7 +364,7 @@ export function csvDauer(d, jahr, iso, lizenzVon) {
     const q = d.quellenMeta.find((x) => x.code === s.quelle);
     zeilen.push([
       s.quelle, s.id, s.name, s.abschnitt, s.richtung, s.lon, s.lat, iso,
-      t(`tag.${tagtyp(d, q?.land, iso)}`, {}, "de"),
+      t(`tag.${tagtyp(d, s.land ?? q?.land, iso)}`, {}, "de"),
       ...d.gruppen.flatMap((g) => zweiSpalten(d, s, g, iso, hatGruppe(s, g) ? wertAm(jahr, s, g, iso) : null)),
       lizenz,
     ].map(csvFeld).join(";"));

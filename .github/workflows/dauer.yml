@@ -176,6 +176,11 @@ jobs:
             pipeline/data/raw/saarbruecken_fuss
           key: dauer-rueckfall-roh-${{ github.run_id }}
           restore-keys: dauer-rueckfall-roh-
+      - uses: actions/cache@v6  # BASt: Jahresarchive (rund 1,3 GB), je Fassung von `jahre` einmal laden – sie ändern sich nicht
+        with:
+          path: pipeline/data/raw/bast_kfz
+          key: dauer-bast-roh-${{ hashFiles('pipeline/config/quellen/dauer/bast_kfz.yaml') }}
+          restore-keys: dauer-bast-roh-
       - uses: actions/cache@v6  # Gemeindegrenzen (VG250): je Fassung einmal laden
         with:
           path: pipeline/data/raw/vg250

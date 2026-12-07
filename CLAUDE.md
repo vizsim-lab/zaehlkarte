@@ -7,7 +7,9 @@ fest eingebauter Zähler: Detektoren, Kameras, Rad-Zählstellen) – nur Zählwe
 Schwerverkehr laut Detektor, Rad, Fuß). Gesucht sind alle Zählungen mit Werten je Stunde (oder
 feiner) oder je Tag an einer bestimmten Stelle, gleich, wer zählt – Kommune, Kreis, Land, Bund
 (BASt) oder eine gemeinsame Plattform wie die VMZ Niedersachsen (Beschluss der Projektleitung,
-14.11.2026; die frühere Einschränkung auf kommunale Zählstellen gilt nicht mehr). Abgegrenzt wird
+14.11.2026; die frühere Einschränkung auf kommunale Zählstellen gilt nicht mehr) – auch an
+Autobahnen und Bundesstraßen (Beschluss vom 07.12.2026: die BASt, zunächst 2023–2025; dieselbe
+Zählstelle nie doppelt, `ohne_doppelte` in der Quelldatei). Abgegrenzt wird
 nur gegen `vizsim/svz`: Jahresmittel (DTV), Verkehrsmengenkarten und Modellwerte gehören dorthin.
 Stil und
 Aufbau des Frontends wie `vizsim/unfallkarte`,
@@ -80,7 +82,9 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   `js/data/kommune.js`, `js/ui/kommune.js`, `main.js`,
   `tests/web/vertrag.spec.js` und die Fixture `tests/web/fixtures/datenlage.json` (die
   Browser-Tests lesen nur sie). Dauerzählstellen: Felder in
-  `dauer/index.json` (`stellen.felder` samt `ags` = Gemeinde der Stelle, `gruppen` = Bits von
+  `dauer/index.json` (`stellen.felder` samt `land` = Land der Stelle – eine Quelle des Bundes
+  hat Stellen in allen Ländern und selbst kein `land` – und `ags` = Gemeinde der Stelle,
+  `gruppen` = Bits von
   `g`, `dateien`, `kalender`, `standardtag`, `juengster`, `tageswerte_bis`, `gemeinden`,
   `quellen[].gruppen`/`zeitraeume`/`tageswerte`/`standardtag`/`lizenzen`), Aufbau von
   `dauer/tage/JJJJ.json` und `dauer/NN.json` (Kopf von `pipeline/src/zaehlkarte/dauer/site.py`)

@@ -13,6 +13,10 @@ beide im selben Schritt mit:
   `juengster`: je Gruppe und Stelle (Reihenfolge der Stellen) [Datum, Tagessumme] des jüngsten
   vollständig gezählten Schultags im Land der Stelle, sonst null – damit die Karte alle Quellen
   zugleich zeigen kann, auch wenn ihre Zeiträume sich nicht überschneiden.
+- Land je Stelle (Vertrag 6): `land` in `stellen.felder` – das Land, dessen Kalender (Schultag,
+  Ferien, Feiertag) für die Stelle gilt. Eine Quelle des Bundes (`ebene: bund`, BASt) hat Stellen
+  in allen Ländern und selbst kein `land` (null in `quellen`); `kalender` enthält jedes Land,
+  das eine Stelle oder eine Quelle nennt.
 - Gemeinde je Stelle (Vertrag 5): `ags` in `stellen.felder` = amtlicher Gemeindeschlüssel der
   Gemeinde, in der die Stelle liegt (VG250 des BKG, `zaehlkarte.gemeinden`), null ohne Gemeinde
   oder ohne Grenzen beim Bau; `gemeinden` = Angaben zu den Grenzen für „Quellen & Lizenzen“ (wie
@@ -50,12 +54,13 @@ from zaehlkarte.gemeinden import Gemeinden
 from zaehlkarte.kalender import ferienkalender, tagtyp
 from zaehlkarte.lizenz import ohne_lizenz
 
-VERSION = 5  # 2: `juengster`; 3: `lizenzen[].ohne_lizenz`; 4: Tageswerte der Quelle;
-# 5: Gemeinde je Stelle (`ags`, `gemeinden`) – alle November 2026
+VERSION = 6  # 2: `juengster`; 3: `lizenzen[].ohne_lizenz`; 4: Tageswerte der Quelle;
+# 5: Gemeinde je Stelle (`ags`, `gemeinden`) – alle November 2026; 6: Land je Stelle (`land`,
+# Quellen des Bundes ohne eigenes Land), Dezember 2026
 CHUNK_BYTES = 900_000
 STUNDEN_TAGE = 365  # Stundenwerte: die jüngsten 12 Monate je Quelle
 STELLEN_FELDER = ["id", "quelle", "name", "abschnitt", "richtung", "lon", "lat", "von", "bis", "g",
-                  "ags", "chunk"]
+                  "land", "ags", "chunk"]
 GRUPPEN_NAMEN = {"kfz": "Kfz", "lkw": "Lkw (Detektor)", "sv": "Schwerverkehr (Detektor)",
                  "rad": "Rad", "fuss": "Fuß"}
 TAG = {"schule": "s", "ferien": "f", "feiertag": "h", "wochenende": "w"}
@@ -103,16 +108,21 @@ def schreibe(gelesen: list[tuple[dict, Messreihe]], pfade: Pfade | None = None,
     tageswerte_bis: dict[str, list] = {g: [] for g in gruppen}
     jahreswerte: dict[int, dict[str, list]] = {
         j: {g: [] for g in gruppen} for j in range(von.year, bis.year + 1)}
+    laender = sorted({st.land for _, r in gelesen for st in r.stellen}
+                     | {q["land"] for q, _ in gelesen if q.get("land")})
+    kal = {land: kalender(land, pfade.config, von, tage_gesamt) for land in laender}
     for q, r in gelesen:
         tagesweise = {g: tagessummen(r, g) for g in gruppen if g in r.werte}
         summen = {g: s for g, (s, _) in tagesweise.items()}
         aus_tw = {g: aus_tageswerten(r, g) for g in r.tageswerte}
         stunden_ab = max(0, r.tage - STUNDEN_TAGE)
-        land_kal = kalender(q["land"], pfade.config, von, tage_gesamt)
         ab = (r.von - von).days
-        schultag = np.array([c == "s" for c in land_kal[ab:ab + r.tage]], dtype=bool)
+        # Schultage im Land jeder Stelle (eine Quelle des Bundes hat Stellen in allen Ländern)
+        schultage = {land: np.array([c == "s" for c in kal[land][ab:ab + r.tage]], dtype=bool)
+                     for land in {st.land for st in r.stellen}}
         anzahl, ohne = 0, 0
         for i, st in enumerate(r.stellen):
+            schultag = schultage[st.land]
             voll = np.zeros(r.tage, dtype=bool)
             for s in summen.values():
                 voll |= s[i] >= 0
@@ -123,7 +133,8 @@ def schreibe(gelesen: list[tuple[dict, Messreihe]], pfade: Pfade | None = None,
             maske = sum(1 << k for k, g in enumerate(gruppen)
                         if g in summen and (summen[g][i] >= 0).any())
             stellen_werte.append([st.id, q["code"], st.name, st.abschnitt, st.richtung, st.lon,
-                                  st.lat, r.tag(a).isoformat(), r.tag(b).isoformat(), maske])
+                                  st.lat, r.tag(a).isoformat(), r.tag(b).isoformat(), maske,
+                                  st.land])
             for g in gruppen:  # jüngster vollständig gezählter Schultag je Gruppe
                 tage_s = (np.flatnonzero((summen[g][i] >= 0) & schultag) if g in summen
                           else np.array([], dtype=int))
@@ -177,7 +188,8 @@ def schreibe(gelesen: list[tuple[dict, Messreihe]], pfade: Pfade | None = None,
                 tageswerte[g] = [r.tag(int(tage_mit[0])).isoformat(),
                                  r.tag(int(tage_mit[-1])).isoformat()]
         quellen_meta.append({
-            "code": q["code"], "name": q["name"], "land": q["land"], "traeger": q.get("traeger"),
+            "code": q["code"], "name": q["name"], "land": q.get("land"),
+            "traeger": q.get("traeger"),
             "art": q.get("art"), "weg": q.get("weg"), "portal": q.get("portal"),
             "archiv": q.get("archiv_seite") or q.get("archiv"),
             "quellenvermerk": q.get("quellenvermerk"), "lizenzen": _lizenzen(q),
@@ -186,7 +198,7 @@ def schreibe(gelesen: list[tuple[dict, Messreihe]], pfade: Pfade | None = None,
             "gruppen": [g for g in gruppen if g in r.werte],
             "zeitraeume": zeitraeume,
             "tageswerte": tageswerte,
-            "standardtag": standardtag([(q, r)], {q["land"]: land_kal}, von).isoformat(),
+            "standardtag": standardtag([(q, r)], kal, von).isoformat(),
             "stunden_von": r.tag(stunden_ab).isoformat(),
             "verfahren": [{"von": a.isoformat(), "bis": b.isoformat(), "text": t}
                           for a, b, t in r.verfahren],
@@ -207,8 +219,6 @@ def schreibe(gelesen: list[tuple[dict, Messreihe]], pfade: Pfade | None = None,
         groesse += n
         zeile.append(len(chunks) - 1)
 
-    laender = sorted({q["land"] for q, _ in gelesen})
-    kal = {land: kalender(land, pfade.config, von, tage_gesamt) for land in laender}
     index = {
         "version": VERSION,
         "erzeugt": (erzeugt or date.today()).isoformat(),
@@ -281,12 +291,16 @@ def standardtag(gelesen: list[tuple[dict, Messreihe]], kal: dict[str, str], von:
     mindestens `anteil` so viele Stellen vollständig gezählt sind wie am besten Schultag dort
     (vollständig in mindestens einer Gruppe; mit einer Quelle: ihr eigener Standardtag)."""
     je_tag: dict[date, int] = {}
-    for q, r in gelesen:
-        voll = vollstaendig(r).sum(axis=0)
-        for t in range(r.tage):
-            tag = r.tag(t)
-            if kal.get(q["land"], "")[(tag - von).days: (tag - von).days + 1] == "s":
-                je_tag[tag] = je_tag.get(tag, 0) + int(voll[t])
+    for _, r in gelesen:
+        voll = vollstaendig(r)
+        laender = np.array([st.land for st in r.stellen])
+        for land in np.unique(laender):  # Schultag im Land der Stelle
+            n = voll[laender == land].sum(axis=0)
+            k = kal.get(str(land), "")
+            for t in np.flatnonzero(n):
+                tag = r.tag(int(t))
+                if k[(tag - von).days: (tag - von).days + 1] == "s":
+                    je_tag[tag] = je_tag.get(tag, 0) + int(n[t])
     if not je_tag:
         return max(r.tag(r.tage - 1) for _, r in gelesen)
     letzter = max(je_tag)

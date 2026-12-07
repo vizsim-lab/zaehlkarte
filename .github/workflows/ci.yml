@@ -77,16 +77,15 @@ jobs:
         with:
           path: dist/
 
-  # Vorübergehend (Branch `bast-dauer`, Entwurf): die Jahresarchive der BASt-Stundenwerte über
-  # `abruf` holen und im Lauf auswerten – Pushes aus den Sitzungen starten keine Läufe, Artefakte
-  # sind aus der Sandbox nicht lesbar. Vor dem Merge entfernen.
+  # Vorübergehend (Branch `bast-dauer`, Entwurf): den Adapter der BASt-Stundenwerte mit den echten
+  # Jahresarchiven (aus dem Cache der Probe) laufen lassen und die Größe der Kartendaten messen –
+  # Pushes aus den Sitzungen starten keine Läufe, Artefakte sind aus der Sandbox nicht lesbar.
+  # Vor dem Merge entfernen.
   bast_probe:
-    name: Probe BASt-Jahresarchive (Branch-Entwurf)
+    name: Probe BASt-Adapter (Branch-Entwurf)
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bast-dauer' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
-    permissions:
-      contents: write
     defaults:
       run:
         working-directory: pipeline
@@ -98,124 +97,56 @@ jobs:
         with:
           path: ${{ runner.temp }}/bast
           key: bast-probe-2023-2025-v1
-      - name: Über abruf holen (robots.txt, Crawl-delay; aus dem Cache, wenn schon da)
-        run: |
-          mkdir -p "$RUNNER_TEMP/bast"
-          uv run python - "$RUNNER_TEMP/bast" <<'PY'
-          import sys
-          from pathlib import Path
-          from zaehlkarte import abruf
-          ziel = Path(sys.argv[1])
-          basis = "https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/"
-          urls = {f"{j}_{a}_S.zip": f"https://www.bast.de/videos/{j}_{a}_S.zip" for j in (2023, 2024, 2025) for a in "AB"}
-          urls |= {f"jawe{j}_karte.html": basis + f"Daten/{j}_1/Jawe{j}.html?map=1" for j in (2023, 2024, 2025)}
-          urls["beschreibung.pdf"] = basis + "pdf-dateien/datensatzbeschreibung-Stundendaten.pdf?__blob=publicationFile&v=1"
-          for name, url in urls.items():
-              if (ziel / name).exists():
-                  print("schon da:", name); continue
-              try:
-                  p = abruf.lade(url, ziel / name)
-                  print(name, p.stat().st_size)
-              except Exception as e:
-                  print(name, "FEHLER", repr(e))
-          PY
-      - name: Beschreibung als Bilder, Stellenliste – in den Werkzeug-Branch
+      - name: Rohdaten an ihren Platz, Kennungen der Länder aus dem Release-Asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get -qq install -y poppler-utils > /dev/null
-          mkdir -p "$RUNNER_TEMP/aus"
-          pdftoppm -r 110 -png "$RUNNER_TEMP/bast/beschreibung.pdf" "$RUNNER_TEMP/aus/beschreibung" || true
-          ls "$RUNNER_TEMP/aus"
-      - name: Jahresarchive auswerten
+          mkdir -p data/raw/bast_kfz
+          for j in 2023 2024 2025; do
+            for a in A B; do ln -sf "$RUNNER_TEMP/bast/${j}_${a}_S.zip" "data/raw/bast_kfz/${j}_${a}_S.zip"; done
+            cp "$RUNNER_TEMP/bast/jawe${j}_karte.html" "data/raw/bast_kfz/karte_${j}.html"
+          done
+          ls -la data/raw/bast_kfz
+          gh release download dauerzaehlstellen --repo "${{ github.repository }}" --pattern dauer.tar.gz --dir "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/asset" && tar -xzf "$RUNNER_TEMP/dauer.tar.gz" -C "$RUNNER_TEMP/asset"
+          du -sh "$RUNNER_TEMP/asset/dauer"
+      - name: Adapter und Kartendaten nur der BASt
         run: |
-          uv run python - "$RUNNER_TEMP/bast" "$RUNNER_TEMP/aus" <<'PY'
-          import csv, html, io, json, re, sys, zipfile
-          from collections import Counter, defaultdict
+          /usr/bin/time -v uv run python - "$RUNNER_TEMP/asset/dauer/index.json" "$RUNNER_TEMP/aus" 2> "$RUNNER_TEMP/zeit.txt" <<'PY'
+          import json, sys, time
           from pathlib import Path
-          d, aus = Path(sys.argv[1]), Path(sys.argv[2])
-          # Marker der Karten: x, y, Farbe, "Straße: Name (Nummer)", HTML
-          lage = {}
-          for j in (2023, 2024, 2025):
-              k = (d / f"jawe{j}_karte.html").read_text("utf-8", "replace")
-              for m in re.finditer(r'addBKGPoempel\(results, "([0-9.]+),([0-9.]+),(\w+),([^,]*?): (.*?) \((\d+)\),', k):
-                  x, y, farbe, strasse, name, nr = m.groups()
-                  lage.setdefault(nr, {})[j] = (float(x), float(y), strasse, html.unescape(name))
-          print("LAGE Nummern:", len(lage), "je Jahr:", {j: sum(j in v for v in lage.values()) for j in (2023, 2024, 2025)})
-          bewegt = [nr for nr, v in lage.items() if len({(round(a[0]), round(a[1])) for a in v.values()}) > 1]
-          print("LAGE mit verschiedener Lage je Jahr:", len(bewegt), bewegt[:10])
-          GUT = {"-"}
-          stellen = {}
-          dst = {"230326", "231029", "240331", "241027", "250330", "251026"}
-          for z in sorted(d.glob("20*_S.zip")):
-              jahr = z.name[:4]
-              kenn = Counter(); stunden_dst = defaultdict(Counter); zeilen = 0; jestelle = Counter()
-              lkw_vergleich = Counter(); zweiklassen = set(); land = Counter(); klassen = Counter()
-              stunde_werte = Counter()
-              with zipfile.ZipFile(z) as zf, zf.open(zf.infolist()[0]) as f:
-                  r = csv.reader(io.TextIOWrapper(f, "latin-1"), delimiter=";")
-                  kopf = [k.strip() for k in next(r)]
-                  ix = {k: n for n, k in enumerate(kopf)}
-                  for zeile in r:
-                      zeilen += 1
-                      zst = zeile[ix["Zst"]].strip()
-                      jestelle[zst] += 1
-                      if zst not in stellen or jahr >= stellen[zst]["jahr"]:
-                          stellen[zst] = {"jahr": jahr, "land": zeile[ix["Land"]].strip(), "klasse": zeile[ix["Strklas"]].strip(),
-                                          "nummer": zeile[ix["Strnum"]].strip(), "tknr": zeile[ix["TKNR"]].strip(),
-                                          "jahre": stellen.get(zst, {}).get("jahre", []) + ([jahr] if jahr not in stellen.get(zst, {}).get("jahre", []) else [])}
-                      datum = zeile[ix["Datum"]].strip()
-                      stunde = zeile[ix["Stunde"]].strip()
-                      stunde_werte[stunde] += 1
-                      if datum in dst:
-                          stunden_dst[datum][(stunde, zeile[ix["K_KFZ_R1"]].strip())] += 1
-                      for k in ("K_KFZ_R1", "K_Lkw_R1"):
-                          kenn[(k, zeile[ix[k]].strip())] += 1
-                      if zeilen % 50 == 0:
-                          land[zeile[ix["Land"]].strip()] += 1
-                          klassen[zeile[ix["Strklas"]].strip()] += 1
-                          w = [zeile[ix[c]].strip() for c in ("Lkw_R1", "Bus_R1", "LoA_R1", "Lzg_R1", "Sat_R1", "Son_R1", "KFZ_R1", "PLZ_R1")]
-                          if w[1] == "-1":
-                              zweiklassen.add(zst)
-                          elif all(x.lstrip("-").isdigit() for x in w):
-                              lkw, bus, loa, lzg, sat, son, kfz, plz = map(int, w)
-                              lkw_vergleich["Lkw = Bus+LoA+Lzg+Sat"] += lkw == bus + loa + lzg + sat
-                              lkw_vergleich["Lkw = LoA+Lzg+Sat"] += lkw == loa + lzg + sat
-                              lkw_vergleich["Lkw = Bus+LoA+Lzg+Sat+Son"] += lkw == bus + loa + lzg + sat + son
-                              lkw_vergleich["KFZ = PLZ+Lkw"] += kfz == plz + lkw
-                              lkw_vergleich["n"] += 1
-              print(f"== {z.name}: {zeilen} Zeilen, {len(jestelle)} Stellen, Stunden je Stelle (Median) {sorted(jestelle.values())[len(jestelle)//2]}")
-              print("   Stundenwerte:", sorted(stunde_werte.items())[:3], "...", sorted(stunde_werte.items())[-3:])
-              print("   Land (Stichprobe):", land.most_common(), "Klasse:", klassen.most_common())
-              print("   Kennzeichen:", sorted(kenn.items(), key=lambda kv: -kv[1])[:14])
-              print("   Lkw-Vergleich (Stichprobe, 8+1):", dict(lkw_vergleich), "Stellen mit zwei Klassen (Stichprobe):", len(zweiklassen))
-              for datum, c in sorted(stunden_dst.items()):
-                  print("   TAG", datum, sorted(c.items())[:12])
-          ohne = sorted(nr for nr in stellen if nr not in lage)
-          print("STELLEN gesamt:", len(stellen), "ohne Lage:", len(ohne), ohne[:20])
-          print("STELLEN Land:", Counter(v["land"] for v in stellen.values()).most_common())
-          print("STELLEN Klassen:", Counter(v["klasse"] for v in stellen.values()).most_common())
-          print("STELLEN Jahre:", Counter(",".join(v["jahre"]) for v in stellen.values()).most_common())
-          with (aus / "stellen.csv").open("w", encoding="utf-8", newline="") as f:
-              w = csv.writer(f, delimiter=";")
-              w.writerow(["zst", "land", "klasse", "nummer", "tknr", "jahre", "x", "y", "strasse_karte", "name_karte", "lage_jahr"])
-              for nr, v in sorted(stellen.items()):
-                  l = lage.get(nr, {})
-                  j = max(l) if l else None
-                  x, y, st, na = l[j] if l else (None, None, None, None)
-                  w.writerow([nr, v["land"], v["klasse"], v["nummer"], v["tknr"], ",".join(v["jahre"]), x, y, st, na, j])
+          from zaehlkarte.config import Pfade, dauerquellen
+          from zaehlkarte.dauer import bast_stunden, site
+          alt = json.load(open(sys.argv[1]))
+          ix = {k: n for n, k in enumerate(alt["stellen"]["felder"])}
+          ohne = {z[ix["id"]].split(":", 1)[1] for z in alt["stellen"]["werte"]
+                  if z[ix["quelle"]] in ("bw_land_kfz", "bayern_dauz")}
+          q = dauerquellen()["bast_kfz"]
+          pfade = Pfade()
+          t = time.time()
+          print("\n".join(bast_stunden.hole(q, pfade)), f"({time.time() - t:.0f} s)")
+          t = time.time()
+          b = bast_stunden.Bericht()
+          r = bast_stunden.lese({**q, "ohne_kennungen": ohne}, pfade, b)
+          print("BERICHT", *b.zeilen(), sep="\n  ")
+          print(f"LESEN {time.time() - t:.0f} s, Reihe {r.von} … {r.tag(r.tage - 1)}, {len(r.stellen)} Stellen, "
+                f"Felder {sum(w.nbytes for w in r.werte.values()) / 1e9:.2f} GB")
+          aus = Path(sys.argv[2])
+          p2 = Pfade(pipeline=pfade.pipeline, repo=aus)  # Kartendaten nach aus/public/data
+          t = time.time()
+          dateien, bericht = site.schreibe([(q, r)], p2)
+          print(f"SCHREIBEN {time.time() - t:.0f} s")
+          print("SITE", *bericht, sep="\n  ")
+          for p in sorted(dateien):
+              if p.parent.name == "tage" or p.name == "index.json":
+                  print(f"DATEI {p.relative_to(p2.karte)} {p.stat().st_size / 1e6:.2f} MB")
+          gross = sum(p.stat().st_size for p in dateien if p.parent.name == "dauer" and p.name[0].isdigit())
+          print(f"DETAILS {sum(1 for p in dateien if p.name[0].isdigit())} Dateien, {gross / 1e6:.1f} MB")
+          print(f"STATISTIK", *site.statistik([(q, r)]), sep="\n  ")
           PY
-      - name: Ergebnisse in den Werkzeug-Branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd "$RUNNER_TEMP/aus"
-          git init -q -b werkzeug/bast-dauer
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Probe BASt-Stundenwerte: Beschreibung als Bilder, Stellenliste (Lauf ${{ github.run_id }})"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" werkzeug/bast-dauer
+          grep -E "Maximum resident|Elapsed" "$RUNNER_TEMP/zeit.txt"
+          du -sh "$RUNNER_TEMP/aus/public/data/dauer"
+          tar -czf "$RUNNER_TEMP/bast.tar.gz" -C "$RUNNER_TEMP/aus/public/data" dauer && ls -la "$RUNNER_TEMP/bast.tar.gz"
 
   deploy:
     name: Deploy (GitHub Pages)

@@ -1280,9 +1280,26 @@ robots.txt für alle Robots sperrt. Seitdem:
   Württembergs Landes-Dauerzählstellen sind seit November 2026 in der Karte (oben). An
   Autobahnen und Bundesstraßen sind es vermutlich dieselben Stellen wie bei der BASt (nicht
   geprüft) – vor einer BASt-Quelle abgleichen, sonst stehen sie doppelt in der Karte.
-  - **BASt:** Stundenwerte 2003–2024 je Jahr und Straßenart, Rohdaten je Monat
-    (`DZ_JJJJ_MM_Rohdaten.zip`, rund 80 MB) – ohne formale Lizenz, nur die Bitte um
-    Quellenangabe.
+  - **BASt – seit Dezember 2026 in der Karte** (`bast_kfz`, Adapter `bast_stunden`; Beschluss
+    der Projektleitung vom 07.12.2026: Autobahnen und Bundesstraßen gehören dazu, zunächst
+    2023–2025, keine Zählstelle doppelt): Stundenwerte 2003–2025 je Jahr und Straßenart
+    (`bast.de/videos/JJJJ_A_S.zip`, `…_B_S.zip`, 150–270 MB, je eine Textdatei mit 5,6–8,3 Mio.
+    Zeilen), dieselben je Zählstelle und Jahr (`bast.de/videos/JJJJ/zstNNNN.zip` – bei 30 s
+    Crawl-delay rund 7.000 Abrufe, zweieinhalb Tage: darum die Jahresarchive), Rohdaten je Monat
+    (`DZ_JJJJ_MM_Rohdaten.zip`). **Lizenz CC BY 4.0** („Nutzungsbedingungen für bereitgestellte
+    Daten“ der automatischen Zählung, geprüft 07.12.2026; die Seite der Stundendaten bittet um die
+    Quellenangabe „Bundesanstalt für Straßen- und Verkehrswesen“) – die frühere Notiz „ohne formale
+    Lizenz“ stimmte nicht mehr. Datensatzbeschreibung (PDF ohne Textebene, 29.01.2015, im CI als
+    Bild gelesen): Stunde 01 = 0–1 Uhr, Prüfkennzeichen wie bei den Ländern (`bw_land`), „z“ an
+    beiden Tagen der Zeitumstellung um 2–3 Uhr; die Spalte „Lkw“ hängt von der Einstellung des
+    Zählgeräts ab (Schwerverkehr oder Lkw-ähnliche) und ist laut BASt nicht vergleichbar – der
+    Schwerverkehr ergibt sich einheitlich aus LoA + Lzg (Lkw mit Anhänger und Sattelzüge) + Bus.
+    Lage: die Kartenseite der Jahresauswertung (`Daten/JJJJ_1/JaweJJJJ.html?map=1`, je Zählstelle
+    ein Marker mit UTM-32-Koordinaten). 1.939 Zählstellen 2023–2025, alle mit Lage; 119 sind die
+    Landes-Dauerzählstellen Baden-Württembergs (gleiche Nummer), eine die bayerische in Ergoldsbach
+    (9300: 2023 als B 15, seit der Abstufung St 2615) – sie stehen nur über die Quelle des Landes in
+    der Karte (`ohne_doppelte`). Prüfung im CI des Branches `bast-dauer` (Werkzeug-Branch
+    `werkzeug/bast-dauer`: Stellenliste, Datensatzbeschreibung als Bild).
   - **Länder** (geprüft 15.11.2026 auf Wunsch des Nutzers: Landes-, Staats- und Kreisstraßen,
     keine Autobahnen und Bundesstraßen; `werkzeug/bw`, `tools/bw_fl1.py`, `bw_fl2.py`,
     `bw_fl4.py`, Ergebnisse `ergebnis/bw/fl1/`, `fl2/`, `fl4/`). Außer Baden-Württemberg
