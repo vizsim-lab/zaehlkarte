@@ -2,6 +2,8 @@
 // beim Klick auf eine Stelle (je Stelle eine Datei, siehe pipeline/src/zaehlkarte/site.py).
 // Dauerzählstellen (pipeline/src/zaehlkarte/dauer/site.py): dauer/index.json erst beim
 // Umschalten, dauer/tage/JJJJ.json je Jahr des gewählten Tags, dauer/NN.json beim Klick.
+// Verkehrsmengen (pipeline/src/zaehlkarte/mengen/site.py): mengen/index.json beim Umschalten, die
+// Kacheln mengen/mengen.pmtiles liest MapLibre selbst (Protokoll pmtiles://, js/map/ebenen.js).
 
 const BASIS = "./data/";
 const cache = new Map();
@@ -55,3 +57,27 @@ export function ladeDauer(pfad = "dauer/index.json") {
   }
   return cache.get(schluessel);
 }
+
+/** Gibt es Verkehrsmengen? Nur ein HEAD auf mengen/index.json – geladen wird beim Umschalten. */
+export async function gibtMengen() {
+  try {
+    return (await fetch(`${BASIS}mengen/index.json`, { method: "HEAD" })).ok;
+  } catch {
+    return false;
+  }
+}
+
+/** mengen/index.json (zwischengespeichert). */
+export function ladeMengen() {
+  const schluessel = "mengen:index";
+  if (!cache.has(schluessel)) {
+    cache.set(schluessel, json("mengen/index.json").catch((e) => {
+      cache.delete(schluessel);
+      throw e;
+    }));
+  }
+  return cache.get(schluessel);
+}
+
+/** Absolute URL einer Datei der Verkehrsmengen (für das Protokoll pmtiles://). */
+export const mengenUrl = (datei) => new URL(`${BASIS}mengen/${datei}`, location.href).href;

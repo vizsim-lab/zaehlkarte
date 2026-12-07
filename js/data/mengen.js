@@ -1,0 +1,134 @@
+// mengen.js — Familie Verkehrsmengen: der Kennwert der Quelle je Abschnitt oder Zählstelle –
+// DTV (Mittel aller Tage), DTVw (Mittel der Werktage) oder das Mittel einzelner 24-Stunden-Zählungen,
+// meist aus wenigen gezählten Tagen hochgerechnet. Daten: mengen/index.json (Quellen, Lizenzen)
+// und die Vektorkacheln mengen/mengen.pmtiles (pipeline/src/zaehlkarte/mengen/site.py).
+//
+// REIN halten (kein DOM, kein window): tests/unit/mengen.test.js prüft es browserlos. Der Stil
+// der Ebenen (Farbe, Breite, Reihenfolge) entsteht hier als MapLibre-Ausdruck und wird in
+// js/map/ebenen.js nur eingesetzt.
+//
+// Regeln (docs/KARTE.md, „Verkehrsmengen“): Die Zählkarte rechnet nichts davon selbst; die
+// Kennzahl und das Jahr stehen bei jedem Wert; eine eigene Farbskala (Orange statt des Blaus der
+// Zählungen), damit kein Kennwert neben einer gezählten Tagessumme auf derselben Skala steht.
+// Fehlt ein Wert, steht „keine Angabe“ (grau) – nie 0.
+import { t, zahl } from "../sprache/texte.js";
+import { formatiere, stufenText } from "./modell.js";
+
+/** Vertrag mit mengen/index.json (`version`, VERSION in pipeline/src/zaehlkarte/mengen/site.py). */
+export const MENGEN_VERSION = 1;
+
+// Farbstufen: eine Farbe (Orange) von hell nach dunkel, als geordnete Rampe geprüft (Skill
+// „dataviz“, validate_palette.js --ordinal gegen den Hintergrund rgb(242,243,240): Helligkeit
+// monoton, sichtbare Abstände, die hellste Stufe mit 2,24:1 noch vom Hintergrund abgesetzt).
+export const MENGEN_FARBEN = ["#ec8d38", "#df6815", "#c64a0d", "#a7320c", "#822516"];
+export const MENGEN_GRAU = "#9ca3af";
+
+// Klassengrenzen (4 Grenzen -> 5 Stufen) an den Quintilen ausgerichtet: Kfz der Abschnitte aller
+// Quellen 2.000 / 4.300 / 7.600 / 13.300 (Bau vom 07.12.2026, 47.658 Abschnitte) – gerundet.
+// Die Breite der Linie wächst zusätzlich mit dem Wert, damit sich die Autobahnen (bis über 150.000)
+// in der obersten Stufe noch abheben.
+export const MENGEN_STUFEN = {
+  kfz: [2000, 4000, 8000, 15000],
+  sv: [150, 400, 1000, 3000],
+};
+
+// Themen der Karte (Chips): Kfz und Schwerverkehr – beim Schwerverkehr nennt jede Quelle, was sie
+// zählt (`sv_name`, etwa „Lkw“); zusammengezählt oder umgerechnet wird nichts.
+export const MENGEN_THEMEN = {
+  kfz: { feld: "kfz", get name() { return t("gruppe.kfz"); } },
+  sv: { feld: "sv", get name() { return t("gruppe.sv"); } },
+};
+export const KENNZAHLEN = ["DTV", "DTVw", "24h"];
+
+/** mengen/index.json -> Quellen mit ihrer Stelle in den Kacheln (`q`), Code -> Quelle. */
+export function entpackeMengen(index) {
+  if (index.version !== MENGEN_VERSION) {
+    throw new Error(`mengen/index.json: Version ${index.version}, erwartet ${MENGEN_VERSION}`);
+  }
+  const quellen = index.quellen.map((q, i) => ({ ...q, index: i }));
+  return {
+    erzeugt: index.erzeugt,
+    datei: index.datei,
+    minzoom: index.minzoom,
+    maxzoom: index.maxzoom,
+    hinweise: index.hinweise ?? {},
+    anzahl: index.anzahl,
+    bbox: index.bbox,
+    quellen,
+    jeCode: new Map(quellen.map((q) => [q.code, q])),
+  };
+}
+
+/** Thema im Stand der Karte (unbekannt: Kfz). */
+export const themaIn = (thema) => (thema in MENGEN_THEMEN ? thema : "kfz");
+
+/** Farbe je Objekt: Stufe des Werts, ohne Wert grau. */
+export function farbe(thema) {
+  const feld = MENGEN_THEMEN[themaIn(thema)].feld;
+  const grenzen = MENGEN_STUFEN[themaIn(thema)];
+  const stufen = ["step", ["get", feld], MENGEN_FARBEN[0]];
+  grenzen.forEach((g, i) => stufen.push(g, MENGEN_FARBEN[i + 1]));
+  return ["case", ["has", feld], stufen, MENGEN_GRAU];
+}
+
+/** Linienbreite: wächst mit dem Zoom und mit dem Wert (Kfz bis 100.000, Schwerverkehr bis
+ *  15.000); ohne Wert dünn. */
+export function breite(thema) {
+  const feld = MENGEN_THEMEN[themaIn(thema)].feld;
+  const oben = themaIn(thema) === "sv" ? 15000 : 100000;
+  const faktor = ["case", ["has", feld],
+    ["interpolate", ["linear"], ["get", feld], 0, 0.8, oben / 5, 1.5, oben, 2.6], 0.6];
+  return ["interpolate", ["linear"], ["zoom"],
+    5, ["*", 0.5, faktor], 9, ["*", 1.1, faktor], 13, ["*", 2.2, faktor], 16, ["*", 3.6, faktor]];
+}
+
+/** Zeichenreihenfolge: hohe Werte oben, ohne Wert ganz unten. */
+export const reihenfolge = (thema) => ["coalesce", ["get", MENGEN_THEMEN[themaIn(thema)].feld], -1];
+
+/** Legende: je Stufe Farbe und Text (hohe Werte oben), dazu „keine Angabe“. */
+export function legendenZeilen(thema) {
+  const zeilen = stufenText(MENGEN_STUFEN[themaIn(thema)], "menge")
+    .map((name, i) => ({ farbe: MENGEN_FARBEN[i], name, stufe: i }))
+    .reverse();
+  zeilen.push({ farbe: MENGEN_GRAU, name: t("mengen.ohne_wert"), ohne: true });
+  return zeilen;
+}
+
+/** Name der Kennzahl („DTV“), ausführlich („Mittel aller Tage eines Jahres …“). */
+export const kennzahlName = (k) => t(`mengen.kennzahl.${k}`);
+export const kennzahlErklaerung = (k) => t(`mengen.kennzahl.${k}_tip`);
+
+/** Was die Quelle als Schwerverkehr zählt („Lkw“), sonst „Schwerverkehr“. */
+export const svName = (q) => q?.sv_name ?? t("gruppe.sv");
+
+/** Jahr eines Werts: der Zeitraum eines Mittels über mehrere Jahre, sonst das Jahr. */
+export const jahrText = (p) => p.zr ?? (p.j != null ? String(p.j) : "");
+
+/** Kennzahl und Jahr, etwa „DTV 2021“ oder „24-h-Mittel 2019–2023“. */
+export const kennzahlMitJahr = (p) => [kennzahlName(p.k), jahrText(p)].filter(Boolean).join(" ");
+
+/** Die Werte eines Objekts für Kärtchen und Seitenleiste: [Bezeichnung, Wert]. */
+export function werteZeilen(p, q) {
+  const z = [[t("gruppe.kfz"), p.kfz != null ? `${formatiere(p.kfz, "menge")} ${t("mengen.je_tag")}` : t("mengen.ohne_wert")]];
+  if (p.sv != null) z.push([svName(q), `${formatiere(p.sv, "menge")} ${t("mengen.je_tag")}`]);
+  else if (p.svp != null) z.push([t("anteil.sv"), `${zahl(p.svp)} %`]);
+  return z;
+}
+
+/** Name eines Objekts: Name laut Quelle, sonst Straßennummer, sonst die Klasse. */
+export function titel(p) {
+  if (p.n && p.s && !p.n.includes(p.s)) return `${p.n} (${p.s})`;
+  return p.n ?? p.s ?? t(`mengen.klasse.${p.kl ?? "G"}`);
+}
+
+/** Quellen, deren Kennzahl nicht der DTV aller Tage ist – für den Hinweis in der Legende. */
+export function abweichendeKennzahlen(m) {
+  const je = {};
+  for (const q of m.quellen) {
+    if (q.kennzahl !== "DTV") (je[q.kennzahl] ??= []).push(q.name);
+  }
+  return KENNZAHLEN.filter((k) => je[k]).map((k) => ({ kennzahl: k, quellen: je[k] }));
+}
+
+/** Zahl der Objekte in den Kacheln (Abschnitte und Zählstellen). */
+export const anzahlObjekte = (m) => (m?.anzahl ? m.anzahl.linien + m.anzahl.punkte : 0);

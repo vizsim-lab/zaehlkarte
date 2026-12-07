@@ -13,14 +13,18 @@
 //   m  Kartenausschnitt zoom/lat/lon
 //   s  gewählte Stelle (id aus index.json bzw. dauer/index.json)
 //   k  Steckbrief einer Kommune: ihr Gemeinde- bzw. Kreisschlüssel (ags aus datenlage.json)
-//   f  Familie         k Kurzzeitzählungen (Standard) | d Dauerzählstellen
+//   f  Familie         k Kurzzeitzählungen (Standard) | d Dauerzählstellen | v Verkehrsmengen
+//                      (seit Dezember 2026)
 //   z  gewählter Tag   JJJJ-MM-TT (Dauerzählstellen; fehlt = je Stelle ihr jüngster vollständig
 //                      gezählter Schultag – bis November 2026: der Standardtag der Daten, der
 //                      sich mit jedem Bau verschob)
 // Bei f=d steht in t die Verkehrsart der Dauerzählstellen (kfz.menge | sv.menge = Lkw/Schwerverkehr
 // | rad.menge | fuss.menge); lkw.menge (bis November 2026 ein eigener Chip) gilt als sv.menge. Die
-// übrigen Kürzel behalten ihre Bedeutung für die Kurzzeitzählungen.
+// übrigen Kürzel behalten ihre Bedeutung für die Kurzzeitzählungen. Bei f=v steht in t die
+// Verkehrsart der Verkehrsmengen (kfz.menge | sv.menge); eine gewählte Stelle (s) gibt es dort
+// nicht – die Abschnitte stehen nur in den Kacheln.
 import { DAUER_THEMEN, themaVon } from "../data/dauer.js";
+import { MENGEN_THEMEN } from "../data/mengen.js";
 import { TAGE, THEMEN } from "../data/modell.js";
 
 const ARTEN = ["w", "w24", "sp", "w16"];
@@ -31,6 +35,9 @@ export function kodiere(zustand, standard, karte, stelle, kommune = null) {
     p.set("f", "d");
     if (zustand.dthema !== standard.dthema) p.set("t", `${zustand.dthema}.menge`);
     if (zustand.tag) p.set("z", zustand.tag);
+  } else if (zustand.familie === "v") {
+    p.set("f", "v");
+    if (zustand.vthema !== standard.vthema) p.set("t", `${zustand.vthema}.menge`);
   } else {
     const tm = `${zustand.thema}.${zustand.modus[zustand.thema]}`;
     if (tm !== `${standard.thema}.${standard.modus[standard.thema]}`) p.set("t", tm);
@@ -44,7 +51,7 @@ export function kodiere(zustand, standard, karte, stelle, kommune = null) {
   if (zustand.uebertragen !== standard.uebertragen) p.set("u", zustand.uebertragen ? "1" : "0");
   if (zustand.datenlage !== standard.datenlage) p.set("dl", zustand.datenlage ? "1" : "0");
   if (karte) p.set("m", `${karte.zoom.toFixed(2)}/${karte.lat.toFixed(5)}/${karte.lon.toFixed(5)}`);
-  if (stelle) p.set("s", stelle);
+  if (stelle && zustand.familie !== "v") p.set("s", stelle);
   else if (kommune) p.set("k", kommune);
   return p.toString().replaceAll("%2C", ",").replaceAll("%2F", "/").replaceAll("%3A", ":");
 }
@@ -60,8 +67,11 @@ export function dekodiere(hash, standard) {
     quellen: new Set(standard.quellen),
   };
   if (p.get("f") === "d") z.familie = "d";
+  if (p.get("f") === "v") z.familie = "v";
   const [thema, modus] = (p.get("t") ?? "").split(".");
-  if (z.familie === "d") {
+  if (z.familie === "v") {
+    if (MENGEN_THEMEN[thema] && modus === "menge") z.vthema = thema;
+  } else if (z.familie === "d") {
     const dthema = themaVon(thema); // lkw -> sv
     if (DAUER_THEMEN[dthema] && modus === "menge") z.dthema = dthema;
     if (/^\d{4}-\d{2}-\d{2}$/.test(p.get("z") ?? "")) z.tag = p.get("z");
@@ -86,5 +96,5 @@ export function dekodiere(hash, standard) {
     if (zoom >= 0 && zoom <= 22 && Math.abs(lat) <= 85 && Math.abs(lon) <= 180) karte = { zoom, lat, lon };
   }
   const kommune = /^(\d{5}|\d{8})$/.test(p.get("k") ?? "") ? p.get("k") : null;
-  return { zustand: z, karte, stelle: p.get("s") || null, kommune };
+  return { zustand: z, karte, stelle: z.familie === "v" ? null : p.get("s") || null, kommune };
 }

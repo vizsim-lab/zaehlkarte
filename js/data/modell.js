@@ -66,8 +66,9 @@ export function standardZustand(jahre, quellen) {
     quellen: new Set(quellen),
     uebertragen: true,
     datenlage: true,
-    familie: "k", // k Kurzzeitzählungen | d Dauerzählstellen (js/data/dauer.js)
+    familie: "k", // k Kurzzeitzählungen | d Dauerzählstellen (js/data/dauer.js) | v Verkehrsmengen (js/data/mengen.js)
     dthema: "kfz", // Verkehrsart der Dauerzählstellen
+    vthema: "kfz", // Verkehrsart der Verkehrsmengen (kfz | sv)
     tag: null, // gewählter Tag der Dauerzählstellen (null = je Stelle ihr jüngster Schultag)
   };
 }
