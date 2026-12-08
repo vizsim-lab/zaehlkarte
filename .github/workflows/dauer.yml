@@ -17,16 +17,17 @@
 # - Berlin: Rohdaten zwischen den Läufen im Actions-Cache; geladen wird nur, was sich laut
 #   Prüfsumme (Content-MD5 des Archivs) geändert hat. Ebenso im Cache: die Monatsdateien von
 #   MobiData BW (neu geholt werden fehlende und die jüngsten zwei) und die Dateien Münchens (neu
-#   nur bei geänderter URL); Münster, Aachen und Berlin (Rad) holt jeder Lauf ganz neu – der Cache
-#   hält den letzten Stand, falls ein Portal einmal nicht antwortet (sonst fiele der Bau aus).
+#   nur bei geänderter URL); Münster und Aachen holt jeder Lauf ganz neu, Berlin (Rad) einmal im
+#   Monat – der Cache hält den letzten Stand, falls ein Portal einmal nicht antwortet (sonst fiele
+#   der Bau aus).
 #   Ebenso Hamburgs Stammdaten (`stellen.json`; die Werte liegen im Gedächtnis), Ettlingens
 #   Datastore, Planeggs Jahresdateien und Saarbrückens Passanten-CSV – ohne Cache brach
 #   `dauer site` ab, sobald eine dieser Quellen nicht antwortete (Hamburg, 07.12.2026); jetzt
 #   kostet eine Störung nur ihre neuen Werte.
 #   Die Opendatasoft-Exporte (Würzburg: Rad und Passanten; Rhein-Kreis Neuss; Neuss: RS5;
 #   Dortmund), Essens Quartale und Düsseldorfs Jahresdateien nur bei Änderung; Bonns
-#   Jahresdateien holt jeder Lauf neu. VMZ Niedersachsen und Dresden: Jahresdateien im Cache, neu
-#   nur das laufende Jahr und das Vorjahr.
+#   Jahresdateien einmal im Monat ganz neu. VMZ Niedersachsen und Dresden: Jahresdateien im Cache,
+#   neu nur das laufende Jahr und das Vorjahr.
 #   Landes-Dauerzählstellen BW: Monats-ZIPs und Jahresarchive 2016–2024 (rund 550 MB) im Cache,
 #   neu nur, was laut DCAT-Dokument ein neues Datum hat (das Land ersetzt ältere Monate).
 #   Moers (Fuß): die Monatsdateien im Cache, neu nur neue oder geänderte (laut DCAT-Dokument;
@@ -34,6 +35,14 @@
 #   Gemeindegrenzen (VG250 des BKG, für `ags` je Stelle; pipeline/config/gemeinden.yaml): einmal
 #   je Fassung geladen (Schlüssel aus der Prüfsumme in gemeinden.yaml). Fehlen sie, baut der Lauf
 #   trotzdem – nur ohne Gemeinde je Stelle (Warnung „FEHLER gemeinden“).
+# - Abruftakt (pipeline/src/zaehlkarte/dauer/takt.py, Beschluss der Projektleitung vom 08.12.2026):
+#   Quellen, die bei jedem Abruf alles neu liefern (Rostock rund 200 MB, Ettlingen, Berlin Rad,
+#   Bonn) oder die nur dank einer Ausnahme von robots.txt gehen (Würzburg, Rhein-Kreis Neuss,
+#   Neuss, Dortmund, Rostock, Bochum), holt der Wochenlauf nur einmal im Monat
+#   (`abruftakt: monatlich` in der Quelldatei): fällig 25 Tage nach dem letzten gelungenen Abruf,
+#   sofort nach einer Änderung der Quelldatei, nach einem gescheiterten Abruf beim nächsten Lauf.
+#   Dazwischen baut der Lauf mit ihrem Stand aus dem Cache, darum liegt ihr ganzer Ordner dort.
+#   Quellen mit Gedächtnis (Hamburg, Leipzig) holt jeder Lauf.
 # - Jeder Abruf nur, wenn robots.txt ihn erlaubt, mit dem verlangten Abstand (pipeline/src/
 #   zaehlkarte/abruf.py; Aachen und München: 10 Sekunden). Ausnahmen nur aus
 #   pipeline/config/robots.yaml – der Bericht nennt jeden Abruf, der nur dank einer Ausnahme ging.

@@ -62,6 +62,19 @@ Gedächtnis, siehe unten). Hamburgs und Leipzigs Stammdaten liegen zusätzlich i
 fehlt der Rückfall im Cache, baut der Lauf mit ihnen. Die CI holt das Asset vor dem Build;
 fehlt es auf einem Branch, zeigt die Karte nur die Kurzzeitzählungen.
 
+Manche Quellen holt der Wochenlauf nur einmal im Monat (`abruftakt: monatlich` in der Quelldatei,
+`pipeline/src/zaehlkarte/dauer/takt.py`; Beschluss der Projektleitung vom 08.12.2026: so wenig
+Last bei den Quellen wie möglich):
+
+- solche, die bei jedem Abruf alles neu liefern: Rostock (rund 200 MB), Ettlingen, Berlin Rad,
+  Bonn;
+- solche, die nur dank einer Ausnahme von robots.txt gehen: Würzburg, Rhein-Kreis Neuss, Neuss,
+  Dortmund, Rostock, Bochum.
+
+Zwischen zwei Abrufen baut der Lauf mit ihrem Stand aus dem Actions-Cache. Scheitert ein Abruf,
+versucht es schon der nächste Wochenlauf wieder. Hamburg und Leipzig holt jeder Lauf: Sie halten
+ihre Stunden nur kurz vor.
+
 Nichts Altes geht verloren, bevor das Neue da ist (`pipeline/src/zaehlkarte/dauer/letzter_stand.py`):
 
 - **Erst laden, dann ersetzen:** Vor dem Abruf einer Quelle sichert der Lauf ihren Ordner

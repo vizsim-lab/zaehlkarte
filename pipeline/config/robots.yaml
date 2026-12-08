@@ -36,7 +36,9 @@
 
 # Die übrigen: robots.txt (Prüfung 14.11.2026) sperrt diese Abrufe für alle Robots, einen erlaubten
 # Weg zu den Daten gibt es nicht. Bis der Betreiber antwortet, holt die Pipeline nur diese URLs
-# weiter (wöchentlich bzw. monatlich) – die Projektleitung will die Quellen nicht verlieren.
+# weiter, und nur einmal im Monat (Kurzzeitzählungen: „Kartendaten neu bauen“; Dauerzählstellen:
+# `abruftakt: monatlich`, Beschluss vom 08.12.2026) – die Projektleitung will die Quellen nicht
+# verlieren.
 - urls:
     - https://opendata.potsdam.de/api/explore/
     - https://de.ftp.opendatasoft.com/potsdam/

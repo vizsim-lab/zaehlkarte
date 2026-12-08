@@ -3,6 +3,7 @@
 nr: 8
 status: live
 adapter: berlin_rad
+abruftakt: monatlich  # nur einmal im Monat (dauer/takt.py): ganze Gesamtdatei (rund 18 MB) bei jedem Abruf
 name: Berlin (Rad-Zählstellen)
 land: BE
 traeger: Senatsverwaltung für Mobilität, Verkehr, Klimaschutz und Umwelt, Abt. VI – Verkehrsmanagement

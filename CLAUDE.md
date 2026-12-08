@@ -135,7 +135,8 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   ihre API über `zaehlkarte.ckan`. Was robots.txt sperrt, holt die Pipeline nur mit einer
   Ausnahme in `pipeline/config/robots.yaml` (URL-Anfänge, Quellen, Grund, seit, Anfrage beim
   Betreiber) – eine neue Ausnahme beschließt die Projektleitung (AGENTS.md, „robots.txt und die
-  Pipeline“).
+  Pipeline“). Dauer-Quellen mit Ausnahme holt der Wochenlauf nur einmal im Monat
+  (`abruftakt: monatlich`, `dauer/takt.py`).
 - **Keyless:** Hintergrund OpenFreeMap (Positron, lokale `public/style.json` ohne Sprite),
   Relief Mapterhorn, Suche Photon. Keine API-Keys, keine Secrets im Repo.
 - **MapLibre (ESM, v6):** nur über `js/lib/maplibre.js` importieren; wird NICHT gebündelt
@@ -205,7 +206,9 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   lokal `fetch` + `site`. Das Ergebnis kommt als PR. MobiData BW, nuernberg.de und die Portale
   von Münster, Konstanz, Potsdam und Olpe sind aus manchen Entwicklungsumgebungen nicht
   erreichbar – dann den Workflow nutzen. Dauerzählstellen: Workflow „Dauerzählstellen bauen“
-  (`.github/workflows/dauer.yml`, wöchentlich) – Ergebnis als Release-Asset, kein PR; danach
+  (`.github/workflows/dauer.yml`, wöchentlich; Quellen, die bei jedem Abruf alles neu liefern
+  oder nur dank robots-Ausnahme gehen, nur monatlich – `abruftakt: monatlich`, nie bei Quellen mit
+  Gedächtnis) – Ergebnis als Release-Asset, kein PR; danach
   startet er die CI auf `main` neu. Das Berliner Archiv, `iot.hamburg.de`,
   `opendata.readi.de` (Ettlingen) und die Rad-Quellen (MobiData BW, berlin.de, Open.NRW, die
   Portale von Münster, Aachen, München, Würzburg, Neuss, Dortmund, Leipzig, Rostock, Bonn und

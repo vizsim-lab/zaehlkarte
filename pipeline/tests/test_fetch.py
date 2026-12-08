@@ -56,10 +56,12 @@ def test_cli_fetch_exit_code(monkeypatch, fehler, code):
     assert ("Abruf gescheitert: b" in r.output) == bool(fehler)
 
 
-@pytest.mark.parametrize(("fehler", "code"), [([], 0), (["a"], 0), (["a", "b"], 1)])
-def test_cli_dauer_fetch_scheitert_nur_wenn_alle_scheitern(monkeypatch, fehler, code):
-    monkeypatch.setattr(bau, "hole", lambda nur=None: (["geholt"], fehler))
-    monkeypatch.setattr("zaehlkarte.config.dauerquellen", lambda pfade=None: {"a": {}, "b": {}})
+@pytest.mark.parametrize(("fehler", "versucht", "code"), [
+    ([], ["a", "b"], 0), (["a"], ["a", "b"], 0), (["a", "b"], ["a", "b"], 1),
+    (["a"], ["a"], 1),  # b war nicht fällig (abruftakt: monatlich): alle versuchten gescheitert
+])
+def test_cli_dauer_fetch_scheitert_nur_wenn_alle_scheitern(monkeypatch, fehler, versucht, code):
+    monkeypatch.setattr(bau, "hole", lambda nur=None: (["geholt"], fehler, versucht))
     r = CliRunner().invoke(cli.app, ["dauer", "fetch"])
     assert r.exit_code == code
     assert ("Abruf gescheitert" in r.output) == bool(fehler)

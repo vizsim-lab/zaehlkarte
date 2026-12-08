@@ -4,6 +4,7 @@
 nr: 15
 status: live
 adapter: rostock_rad
+abruftakt: monatlich  # nur einmal im Monat (dauer/takt.py): ganze Datei (rund 200 MB) bei jedem Abruf, robots-Ausnahme
 name: Rostock (Radmonitore)
 land: MV
 traeger: Hanse- und Universitätsstadt Rostock
