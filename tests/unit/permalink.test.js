@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { standardZustand } from "../../js/data/modell.js";
-import { dekodiere, kodiere } from "../../js/utils/permalinkFormat.js";
+import { dekodiere, kodiere, ohneLink } from "../../js/utils/permalinkFormat.js";
 
 const QUELLEN = ["berlin", "ravensburg"];
 const std = () => standardZustand([1983, 2026], QUELLEN);
@@ -137,4 +137,12 @@ test("Kennzahl 6–22 Uhr (a=w16) hin und zurück", () => {
   const hash = kodiere(z, std(), null, null);
   assert.equal(hash, "a=w16");
   assert.equal(dekodiere(`#${hash}`, std(), QUELLEN).zustand.art, "w16");
+});
+
+test("Startseite ganz ohne #-Teil (Start mit den Dauerzählstellen) – jeder Link bleibt, wie er war", () => {
+  assert.equal(ohneLink(""), true);
+  assert.equal(ohneLink("#"), true);
+  assert.equal(ohneLink("#m=10.00/52.50000/13.40000"), false); // alter Link ohne f=: Kurzzeitzählungen
+  assert.equal(ohneLink("#f=k"), false);
+  assert.equal(dekodiere("#m=10.00/52.50000/13.40000", std()).zustand.familie, "k");
 });

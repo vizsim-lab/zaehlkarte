@@ -42,7 +42,7 @@ import { erstelleQuellen } from "./js/ui/quellen.js";
 import { addNavigationControl, beschrifteSteuerung, setupMapPanel } from "./js/ui/setupMapPanel.js";
 import { setupTooltips } from "./js/ui/tooltip.js";
 import { setupPhotonGeocoder } from "./js/utils/geocoder.js";
-import { dekodiere, kodiere } from "./js/utils/permalinkFormat.js";
+import { dekodiere, kodiere, ohneLink } from "./js/utils/permalinkFormat.js";
 
 const START = { center: [10.45, 51.16], zoom: 5.3 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -77,6 +77,7 @@ async function start() {
   const standard = standardZustand(daten.jahre, daten.quellen);
   const aufruf = dekodiere(location.hash, standard);
   const zustand = aufruf.zustand;
+  const startseite = ohneLink(location.hash); // vor dem ersten merkeLink, der den #-Teil schreibt
   if (aufruf.karte) karte.jumpTo({ center: [aufruf.karte.lon, aufruf.karte.lat], zoom: aufruf.karte.zoom });
 
   addBasemapTerrain(karte);
@@ -544,11 +545,17 @@ async function start() {
   }, 1500);
   // Ausschnitt geändert, Kacheln geladen: neu nachsehen, was es dort gibt
   karte.on("idle", () => vorhandenNeu());
+  // Ohne Link beginnt die Karte mit den Dauerzählstellen: Sie decken ganz Deutschland ab, die
+  // Kurzzeitzählungen nur einzelne Städte. Links ohne f= zeigen weiter die Kurzzeitzählungen
+  // (Permalink-Vertrag). Gibt es keine Dauerzählstellen, bleibt es still bei den Kurzzeitzählungen.
+  const startMitDauer = startseite && (await dauerDa); // gibtDauer: false, nie ein Fehler
+  if (startMitDauer) zustand.familie = "d";
   if (zustand.familie === "d" || zustand.familie === "v") {
     try {
       await (zustand.familie === "d" ? holeDauer() : holeMengen());
     } catch (err) {
-      legende.hinweis(t(zustand.familie === "d" ? "familie.d_fehlt" : "familie.v_fehlt", { fehler: err.message }));
+      // verlangt (f=d, f=v): melden; nur von der Startseite aus gewählt: still zurück
+      if (!startMitDauer) legende.hinweis(t(zustand.familie === "d" ? "familie.d_fehlt" : "familie.v_fehlt", { fehler: err.message }));
       zustand.familie = "k";
     }
   }

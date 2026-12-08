@@ -72,8 +72,10 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   (ein Klick stellt um) und, ist nichts im Ausschnitt, die nächste Stelle mit Entfernung. Aus der
   Seitenleiste einer Stelle („Quelle …: Zeitraum und Stellen“) und aus dem Steckbrief (Namen der
   Quellen) führt ein Link zur Quelle im Panel. Gerechnet wird in `js/data/quellen.js` (rein).
-- **Dauerzählstellen** (Umschalter „Kurzzeitzählungen | Dauerzählstellen“ oben in der
-  Legende): fest eingebaute Zähler in Berlin, Hamburg und Ettlingen, die Dauerzählstellen des
+- **Dauerzählstellen** (Umschalter oben in der Legende; ohne Link beginnt die Karte seit
+  Dezember 2026 mit ihnen, weil sie ganz Deutschland abdecken – Links ohne `f=` zeigen weiter die
+  Kurzzeitzählungen, und gibt es keine Dauerzählstellen, beginnt sie still mit den
+  Kurzzeitzählungen): fest eingebaute Zähler in Berlin, Hamburg und Ettlingen, die Dauerzählstellen des
   Landes Baden-Württemberg an Autobahnen, Bundes- und Landesstraßen, die des Freistaats Bayern an
   Staats- und Kreisstraßen, die automatischen Dauerzählstellen an Autobahnen und Bundesstraßen
   in ganz Deutschland, wie die BASt sie veröffentlicht (2023–2025), und die Rad-Zählstellen von

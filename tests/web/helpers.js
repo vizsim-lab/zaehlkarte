@@ -8,15 +8,18 @@ import { expect } from "@playwright/test";
 const DATENLAGE = readFileSync(new URL("./fixtures/datenlage.json", import.meta.url));
 
 /** Seite öffnen, Netz außer dem Testserver sperren, warten bis die Karte bereit ist.
- *  `datenlage`: Funktion, die die Fixture vor dem Laden ändert (bekommt das geparste JSON). */
-export async function oeffne(page, hash = "", { datenlage = null } = {}) {
+ *  `hash`: #-Teil, auch mit ?lang= davor. `datenlage`: Funktion, die die Fixture vor dem Laden
+ *  ändert (bekommt das geparste JSON). Ganz ohne #-Teil beginnt die Karte mit den
+ *  Dauerzählstellen (main.js) – die Tests öffnen darum ohne #-Teil die Kurzzeitzählungen (#f=k),
+ *  außer sie prüfen genau diesen Start (`ohneLink`). */
+export async function oeffne(page, hash = "", { datenlage = null, ohneLink = false } = {}) {
   const fehler = [];
   page.on("pageerror", (e) => fehler.push(e.message));
   await page.route(/^https?:\/\/(?!127\.0\.0\.1[:/])/, (route) => route.abort());
   const body = datenlage ? JSON.stringify(datenlage(JSON.parse(DATENLAGE))) : DATENLAGE;
   await page.route(/\/data\/datenlage\.json$/, (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body }));
-  await page.goto(`/index.html${hash}`);
+  await page.goto(`/index.html${ohneLink || hash.includes("#") ? hash : `${hash}#f=k`}`);
   await page.waitForFunction(() => document.documentElement.dataset.bereit === "1");
   return fehler;
 }
