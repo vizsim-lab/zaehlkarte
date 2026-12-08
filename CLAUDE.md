@@ -209,4 +209,7 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   offenesdatenportal.de für Moers) sind aus der Sandbox ebenfalls nicht erreichbar
   (Werkzeug-Branch `werkzeug/dauer`, `tools/lauf.sh`); GitHub geht (Münsters Repository).
 - Push auf `main` = Produktiv-Deploy nach GitHub Pages (nach grünen Frontend-Tests). Größere
-  Umbauten auf einem Branch mit PR.
+  Umbauten auf einem Branch mit PR. Ansehen lässt sich ein Branch in der Vorschau
+  (`vizsim-lab/zaehlkarte-preview`, docs/ENTWICKLUNG.md, „Vorschau“); eigene Dauerzählstellen
+  dafür baut „Dauerzählstellen bauen“ von Hand auf dem Branch – nie in das Release
+  `dauerzaehlstellen`, nie ins Gedächtnis.

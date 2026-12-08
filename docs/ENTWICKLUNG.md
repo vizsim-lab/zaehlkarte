@@ -88,3 +88,25 @@ und Feiertage gibt es für alle 16 Länder, aus den KMK-Ferienkalendern bis 2027
 ## Auslieferung
 
 Jeder Push auf `main` wird nach grünen Tests nach GitHub Pages ausgeliefert.
+
+## Vorschau
+
+Einen Branch ansehen, ohne die Produktivseite anzufassen: Das Repo
+[vizsim-lab/zaehlkarte-preview](https://github.com/vizsim-lab/zaehlkarte-preview) liefert die Branches
+aus seiner `zweige.txt` unter `vizsim-lab.github.io/zaehlkarte-preview/<branch>/` aus, mit
+`noindex`, einem Band „Vorschau · <branch>“ und einer Übersicht. Es baut keine Daten und schreibt
+nichts in dieses Repo. Gebaut wird dort nur das Frontend des Branches; die Kurzzeitzählungen bringt
+er im Git mit, Dauerzählstellen und Verkehrsmengen kommen als Release-Assets von hier – zuerst aus
+dem Vorab-Release `vorschau-<branch>`, sonst aus dem Release der Produktivseite. Passt ein Asset
+nicht zum Vertrag des Branches (`DAUER_VERSION`, `MENGEN_VERSION`), fehlt die Familie in seiner
+Vorschau. Die Vorschau prüft stündlich und liefert nur neu aus, wenn sich ein Branch oder seine
+Daten geändert haben.
+
+Eigene Dauerzählstellen für einen Branch: „Dauerzählstellen bauen“ von Hand auf dem Branch
+starten. Auf einem anderen Branch als `main` liest der Lauf das Gedächtnis nur, legt das Asset
+ins Vorab-Release `vorschau-<branch>` statt ins Release `dauerzaehlstellen`, liefert die Seite
+nicht neu aus und prüft weder Frische noch Kalender; er hat eine eigene Concurrency-Gruppe. Die
+Eingabe `ohne` (Codes, durch Komma getrennt; nur auf Branches) lässt Quellen weg, etwa eine, die
+gerade nicht antwortet – der Bericht im Release (`bericht.txt`, „WEGGELASSEN“) nennt sie. Die CI
+eines Branches testet gegen seine Vorschau, wenn es sie gibt. Ist der Branch gemergt oder
+verworfen, das Vorab-Release löschen (es ist nur eine Kopie; das Gedächtnis liegt nie darin).
