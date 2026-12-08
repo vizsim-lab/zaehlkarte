@@ -1,5 +1,6 @@
 """Fixture der Verkehrsmengen für die Browser-Tests (tests/web/fixtures/mengen/): index.json (mit
-der Zählstelle) und mengen.pmtiles (Abschnitte) aus drei erfundenen Quellen in Berlin-Mitte –
+der Zählstelle) und mengen.pmtiles (Abschnitte) aus vier erfundenen Quellen in Berlin-Mitte – eine
+davon mit Modellwerten (`modell`, Anteil des Schwerverkehrs an Werktagen) –
 gebaut wie die echten Kartendaten (zaehlkarte.mengen.site, Kacheln mit manby). Neu erzeugen, wenn
 sich der Vertrag ändert:
 
@@ -35,6 +36,11 @@ def quellen() -> list[tuple[dict, list[Abschnitt]]]:
     stadt = {"code": "vm_test_stadt", "name": "Teststadt (24-h-Mittel)", "ebene": "kommune",
              "land": "BE", "ags": "11000000", "kennzahl": "24h", "sv_name": "Lkw",
              "portal": "https://example.org/stadt", "art": "Abschnitte (Linien)", **CC}
+    modell = {"code": "vm_test_modell", "name": "Modellstadt (Verkehrsmengen 2019)",
+              "ebene": "land", "land": "BE", "kennzahl": "DTV", "svp_kennzahl": "DTVw",
+              "modell": "Modellwerte aus dem Verkehrsmodell der Modellstadt, dem unter anderem "
+                        "Zählungen bis 2019 zugrunde liegen – keine gezählten Werte je Abschnitt.",
+              "portal": "https://example.org/modell", "art": "Hauptverkehrsstraßen (Linien)", **CC}
     linie = lambda x0, y0, x1, y1: [np.array([[x0, y0], [x1, y1]])]  # noqa: E731
     return [
         (land, [Abschnitt(linie(13.395, 52.520, 13.415, 52.520), False, 25000, sv=2000,
@@ -46,6 +52,8 @@ def quellen() -> list[tuple[dict, list[Abschnitt]]]:
         (stadt, [Abschnitt(linie(13.395, 52.508, 13.415, 52.508), False, 12000, sv=300,
                            jahr=2022, klasse="G", name="Teststraße", zeitraum="2019–2023",
                            hinweis="eine_richtung")]),
+        (modell, [Abschnitt(linie(13.395, 52.502, 13.415, 52.502), False, 30000, svp=7.5,
+                            jahr=2019, klasse="G", name="Modellallee")]),
     ]
 
 

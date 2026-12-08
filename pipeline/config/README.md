@@ -71,13 +71,16 @@ CLAUDE.md, auch dass keine Datei am falschen Ort liegt.
   DTV. Eine Tagessumme nur aus allen Stunden des Tages. Bau `zaehlkarte dauer`, Kartendaten unter
   `public/data/dauer/` – nicht im Git, Workflow „Dauerzählstellen bauen“.
 - **Verkehrsmengen** (`quellen/mengen/`): Kennwerte je Straßenabschnitt oder Zählstelle, wie die
-  Quelle sie veröffentlicht – nie selbst gerechnet, nie Modellwerte. Pflicht: `ebene` (`bund`,
+  Quelle sie veröffentlicht – nie selbst gerechnet; Modellwerte nur auf Beschluss der
+  Projektleitung und mit `modell` (woraus das Modell schöpft, mit dem Wort „Modell“; die Karte
+  zeigt den Text an der Quelle und „Modellwert“ an jedem Wert – bisher nur Hamburg). Pflicht: `ebene` (`bund`,
   `land` oder `kommune`; eine Quelle des Bundes ohne `land`, eine Kommune mit ihrem 8-stelligen
   `ags`, der zum Land passt), `kennzahl` (`DTV` = Mittel aller Tage eines Jahres, `DTVw` = der
   Werktage, `24h` = Mittel einzelner 24-Stunden-Zählungen ohne Hochrechnung), `jahr` (oder je
   Wert aus den Daten, Köln, Düsseldorf), `name`, `traeger`, `art`, `weg`, `portal`,
   `quellenvermerk`, Lizenz oder `ohne_lizenz`; `sv_name`, wo die Quelle den Schwerverkehr anders
-  nennt („Lkw“). Was ein Adapter liest, steht in seinem Kopf (`wfs`: `dienst`, `version`,
+  nennt („Lkw“); `svp_kennzahl`, wo sich der Anteil des Schwerverkehrs auf eine andere Kennzahl
+  bezieht als die Kfz (Hamburg: `DTVw`). Was ein Adapter liest, steht in seinem Kopf (`wfs`: `dienst`, `version`,
   `format`, `srs`, `ebenen`, `felder`, `werte`; `shape`: `url`, `shapefile`; `tabelle`: `urls`
   oder `ckan`, `blatt`, `x`, `y`, `epsg`; `kommunal_wfs`: `kfz_ebene`, `sv_ebenen`, `verbinde`,
   `wert`). `felder` ordnet die Spalten der Quelle zu (`kfz`, `sv`, `svp`, `jahr`, `klasse`,

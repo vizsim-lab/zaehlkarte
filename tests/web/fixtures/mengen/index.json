@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "erzeugt": "2026-12-07",
  "datei": "mengen.pmtiles",
  "ebenen": [
@@ -29,13 +29,13 @@
   "eine_richtung": "Wert nur einer Fahrtrichtung (die Quelle nennt für die andere keinen)"
  },
  "anzahl": {
-  "linien": 3,
+  "linien": 4,
   "punkte": 1,
   "ohne_wert": 1
  },
  "bbox": [
   13.388,
-  52.508,
+  52.502,
   13.415,
   52.52
  ],
@@ -48,6 +48,8 @@
    "ags": null,
    "kennzahl": "DTV",
    "sv_name": null,
+   "svp_kennzahl": null,
+   "modell": null,
    "jahre": [
     2021,
     2021
@@ -88,6 +90,8 @@
    "ags": null,
    "kennzahl": "DTV",
    "sv_name": null,
+   "svp_kennzahl": null,
+   "modell": null,
    "jahre": [
     2021,
     2021
@@ -130,6 +134,8 @@
    "ags": "11000000",
    "kennzahl": "24h",
    "sv_name": "Lkw",
+   "svp_kennzahl": null,
+   "modell": null,
    "jahre": [
     2022,
     2022
@@ -156,6 +162,46 @@
      "lizenz": "CC BY 4.0",
      "lizenz_url": "https://creativecommons.org/licenses/by/4.0/",
      "herkunft_url": "https://example.org/stadt"
+    }
+   ],
+   "hinweise": []
+  },
+  {
+   "code": "vm_test_modell",
+   "name": "Modellstadt (Verkehrsmengen 2019)",
+   "ebene": "land",
+   "land": "BE",
+   "ags": null,
+   "kennzahl": "DTV",
+   "sv_name": null,
+   "svp_kennzahl": "DTVw",
+   "modell": "Modellwerte aus dem Verkehrsmodell der Modellstadt, dem unter anderem Zählungen bis 2019 zugrunde liegen – keine gezählten Werte je Abschnitt.",
+   "jahre": [
+    2019,
+    2019
+   ],
+   "linien": 1,
+   "punkte": 0,
+   "ohne_wert": 0,
+   "bbox": [
+    13.395,
+    52.502,
+    13.415,
+    52.502
+   ],
+   "traeger": null,
+   "art": "Hauptverkehrsstraßen (Linien)",
+   "weg": null,
+   "portal": "https://example.org/modell",
+   "quellenvermerk": null,
+   "lizenzen": [
+    {
+     "code": "vm_test_modell",
+     "titel": "Modellstadt (Verkehrsmengen 2019)",
+     "herausgeber": null,
+     "lizenz": "CC BY 4.0",
+     "lizenz_url": "https://creativecommons.org/licenses/by/4.0/",
+     "herkunft_url": "https://example.org/modell"
     }
    ],
    "hinweise": []

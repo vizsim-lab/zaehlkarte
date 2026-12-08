@@ -13,7 +13,8 @@ Zählstelle nie doppelt, `ohne_doppelte` in der Quelldatei). Dazu, getrennt davo
 **Verkehrsmengen**: die Kennwerte der Quelle (DTV, DTVw, 24-h-Mittel) je Straßenabschnitt oder
 Zählstelle aus den Verkehrsmengenkarten der Länder, der Straßenverkehrszählung der BASt und großer
 Städte – übernommen aus `vizsim/svz` (Entwurf auf dem Branch `verkehrsmengen`, Dezember 2026).
-Modellwerte gehören in keine Familie.
+Modellwerte gehören in keine Familie – einzige Ausnahme, deutlich als Modellwerte gekennzeichnet:
+Hamburgs Verkehrsmengen 2019 (Beschluss der Projektleitung, 08.12.2026; unten, „Verkehrsmengen“).
 Stil und
 Aufbau des Frontends wie `vizsim/unfallkarte`,
 ZDA-Leser aus `vizsim/berlin-traffic-counts_schulwege`, Quellenverwaltung wie `vizsim/svz`.
@@ -106,7 +107,7 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   `dauer/site.py` = `DAUER_VERSION` in `js/data/dauer.js`): Bis „Dauerzählstellen bauen“ nach dem
   Merge neu gebaut hat, überspringt der Vertragstest das alte Asset im PR; auf `main` hält er die
   Auslieferung so lange an. Verkehrsmengen: `mengen/index.json` (samt der Zählstellen als
-  Tabelle `punkte`) und die Eigenschaften der Abschnitte in den Kacheln (`q`, `k`, `kfz`, `sv`,
+  Tabelle `punkte` und je Quelle `modell` und `svp_kennzahl`) und die Eigenschaften der Abschnitte in den Kacheln (`q`, `k`, `kfz`, `sv`,
   `svp`, `j`, `zr`, `kl`, `s`, `n`, `id`, `h`; Ebene `linien`; Kopf von
   `pipeline/src/zaehlkarte/mengen/site.py`) – mitziehen: `js/data/mengen.js`,
   `js/map/ebenen.js`, `js/ui/mengendetail.js`, `tests/web/vertrag.spec.js` und die Fixture
@@ -136,7 +137,13 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   `24h`) und Jahr bzw. Zeitraum bei jedem Wert, in eigener Farbskala (Violett, nie die Blautöne der
   Zählwerte). Nie umrechnen (kein DTVw zu DTV, kein DTV aus Stunden der Dauerzählstellen, kein
   Mittel über Quellen oder Jahre), keine Modellwerte (Umlegungen eines Verkehrsmodells; im
-  Zweifel `status: research`). Eine 0 der Quelle bei Kfz heißt „keine Angabe“ (grau), nie 0.
+  Zweifel `status: research`) – außer auf Beschluss der Projektleitung, und dann deutlich
+  gekennzeichnet: `modell` in der Quelldatei (woraus das Modell schöpft), in der Karte
+  „Modellwert“ an jedem Wert (Kärtchen, Seitenleiste mit dem Text der Quelle), die Marke
+  „Modellwerte“ an der Quelle und eine Zeile in der Legende (bisher nur Hamburg 2019, Beschluss
+  vom 08.12.2026). Bezieht sich ein Wert auf eine andere Kennzahl als die Kfz (Hamburgs Anteil des
+  Schwerverkehrs: DTVw), steht sie dabei (`svp_kennzahl`). Eine 0 der Quelle bei Kfz heißt „keine
+  Angabe“ (grau), nie 0.
   Mehrere Quellen am selben Ort stehen nebeneinander, keine ersetzt die andere. Kein CSV-Export.
 - **Wording:** Quellkategorien Jugend, Kinder, Schüler heißen „Kinder/Jugendliche“.
   `-1`/fehlend heißt „nicht gezählt“, nie 0. Werte aus verschiedenen Zählfenstern nie

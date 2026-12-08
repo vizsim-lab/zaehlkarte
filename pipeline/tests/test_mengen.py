@@ -512,3 +512,27 @@ def test_bau_hole_gilt_alter_stand(monkeypatch, tmp_path):
     log, fehler = bau.hole(pfade)
     assert fehler == ["vm_by"] and "es gilt der Stand vor dem Abruf" in log[0]
     assert (ordner / "daten.zip").read_bytes() == b"alt"
+
+
+def test_site_modellwerte_und_bezug_des_anteils(tmp_path):
+    """Modellwerte (Hamburg 2019, Beschluss vom 08.12.2026) tragen den Text `modell` in den Index;
+    die Karte kennzeichnet damit jeden Wert der Quelle. `svp_kennzahl`: worauf sich der Anteil des
+    Schwerverkehrs bezieht (Hamburg: Werktage)."""
+    from datetime import date
+
+    q = {"code": "vm_hh", "name": "Hamburg (Verkehrsmengen 2019)", "ebene": "land", "land": "HH",
+         "kennzahl": "DTV", "svp_kennzahl": "DTVw", "lizenz": "dl-de/by-2-0",
+         "lizenz_url": "https://www.govdata.de/dl-de/by-2-0",
+         "modell": "Modellwerte aus dem Verkehrsmodell der Stadt,\n  dem Zählungen zugrunde "
+                   "liegen."}
+    a = modell.Abschnitt([np.array([[10.0, 53.55], [10.01, 53.55]])], False, 30000, svp=7.5,
+                         jahr=2019, klasse="G")
+    pfade = _pfade(tmp_path)
+    site.schreibe([(q, [a]), *_gelesen()], pfade, date(2026, 12, 8), kacheln=False)
+    index = json.loads((pfade.karte / "mengen" / "index.json").read_text("utf-8"))
+    assert index["version"] == site.VERSION == 2
+    hh, by, bund = index["quellen"]
+    assert hh["modell"] == ("Modellwerte aus dem Verkehrsmodell der Stadt, dem Zählungen "
+                            "zugrunde liegen.")
+    assert hh["svp_kennzahl"] == "DTVw"
+    assert by["modell"] is None and by["svp_kennzahl"] is None and bund["modell"] is None

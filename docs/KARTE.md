@@ -6,7 +6,8 @@ Werte je Stunde oder je Tag an einer bestimmten Stelle. Die dritte, die **Verkeh
 die Kennwerte, die Länder, die BASt und große Städte je Straßenabschnitt oder Zählstelle
 veröffentlichen (DTV, DTVw, 24-h-Mittel; übernommen aus [vizsim/svz](https://github.com/vizsim/svz)),
 wie geliefert und in eigener Farbskala (unten, [Verkehrsmengen](#verkehrsmengen)). Nicht gemeint
-sind Modellwerte. Liefert eine Quelle beides, steht jedes in seiner Familie: Berlins
+sind Modellwerte – mit einer Ausnahme, deutlich gekennzeichnet: Hamburgs Verkehrsmengen 2019
+(unten). Liefert eine Quelle beides, steht jedes in seiner Familie: Berlins
 Detektor-Stunden bei den Dauerzählstellen, die Verkehrsmengenkarte DTVw 2023 bei den
 Verkehrsmengen.
 Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen stehen in
@@ -293,9 +294,16 @@ Straßenabschnitt als Linie oder je Zählstelle als Punkt. Übernommen aus
   Werktagen ohne Hochrechnung aufs Jahr. Kennzahl und Jahr (oder Zeitraum) stehen bei jedem Wert –
   im Kärtchen, in der Seitenleiste und in der Legende, die die Quellen mit anderer Kennzahl als
   dem DTV nennt. Umgerechnet wird nichts: kein DTVw zum DTV, kein DTV aus den Stunden der
-  Dauerzählstellen, kein Mittel über Quellen. Modellwerte (Umlegungen eines Verkehrsmodells)
-  kommen nicht in die Karte (Hamburgs Verkehrsmengen 2019 deshalb noch nicht, siehe
-  [QUELLEN.md](QUELLEN.md#verkehrsmengen)).
+  Dauerzählstellen, kein Mittel über Quellen.
+- **Modellwerte nur deutlich gekennzeichnet:** Umlegungen eines Verkehrsmodells gehören nicht in
+  die Karte – mit einer Ausnahme auf Beschluss der Projektleitung (08.12.2026): Hamburgs
+  Verkehrsmengen 2019 stammen aus dem Verkehrsmodell der Stadt, dem unter anderem Zählungen bis
+  2019 zugrunde liegen ([QUELLEN.md](QUELLEN.md#verkehrsmengen)). Die Karte sagt das überall, wo
+  ein solcher Wert steht: „Modellwert“ neben Kennzahl und Jahr im Kärtchen und in der
+  Seitenleiste, dort dazu ein Kasten mit der Erklärung der Quelle; die Marke „Modellwerte“ samt
+  Erklärung an der Quelle unter „Quellen & Lizenzen“; eine Zeile in der Legende, die die Quellen
+  mit Modellwerten nennt. Der Anteil des Schwerverkehrs nennt, worauf er sich bezieht, wenn das
+  nicht die Kennzahl der Kfz ist (Hamburg: „Schwerverkehrsanteil (DTVw)“, die Werktage).
 - **Eigene Farbskala:** Violett, hell für wenig, dunkel für viel – anders als die Blautöne der
   gezählten Werte, damit niemand einen Kennwert für einen gezählten Tag hält, und weit genug vom
   Orange der Datenlage. Stufen (an den Quintilen der Abschnitte ausgerichtet) für Kfz: unter

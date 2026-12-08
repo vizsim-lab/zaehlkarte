@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   MENGEN_FARBEN, MENGEN_GRAU, MENGEN_STUFEN, MENGEN_VERSION, abweichendeKennzahlen, anzahlObjekte, breite, entpackeMengen,
-  farbe, jahrText, kennzahlMitJahr, legendenZeilen, punkteAlsGeojson, reihenfolge, svName, themaIn, titel, werteZeilen,
-  zoomAlle,
+  farbe, istModell, jahrText, kennzahlMitJahr, kennzahlZeile, legendenZeilen, modellQuellen, punkteAlsGeojson, reihenfolge,
+  svName, themaIn, titel, werteZeilen, zoomAlle,
 } from "../../js/data/mengen.js";
 import { setzeSprache } from "../../js/sprache/texte.js";
 
@@ -109,4 +109,23 @@ test("Zählstellen: Tabelle -> GeoJSON, Kennzahl aus der Quelle, fehlende Werte 
 test("Zoom, ab dem alles zu sehen ist: oberste Stufe der Leiter", () => {
   assert.equal(zoomAlle(entpackeMengen(INDEX)), 8);
   assert.equal(zoomAlle(null), 0);
+});
+
+test("Modellwerte: an jedem Wert „Modellwert“, die Legende nennt die Quellen; Anteil mit Bezug", () => {
+  setzeSprache("de");
+  const modell = { name: "Hamburg (Verkehrsmengen 2019)", kennzahl: "DTV", svp_kennzahl: "DTVw",
+    modell: "Modellwerte aus dem Verkehrsmodell der Stadt Hamburg …" };
+  const gezaehlt = { name: "Bayern (SVZ 2021)", kennzahl: "DTV", modell: null, svp_kennzahl: null };
+  assert.equal(istModell(modell), true);
+  assert.equal(istModell(gezaehlt), false);
+  assert.equal(istModell(undefined), false);
+  assert.equal(kennzahlZeile({ k: "DTV", j: 2019 }, modell), "DTV 2019 · Modellwert");
+  assert.equal(kennzahlZeile({ k: "DTV", j: 2021 }, gezaehlt), "DTV 2021");
+  assert.deepEqual(modellQuellen({ quellen: [gezaehlt, modell] }), ["Hamburg (Verkehrsmengen 2019)"]);
+  assert.deepEqual(modellQuellen(null), []);
+  assert.deepEqual(werteZeilen({ kfz: 30000, svp: 7.5 }, modell)[1], ["Schwerverkehrsanteil (DTVw)", "7,5 %"]);
+  assert.deepEqual(werteZeilen({ kfz: 30000, svp: 7.5 }, gezaehlt)[1], ["Schwerverkehrsanteil", "7,5 %"]);
+  setzeSprache("en");
+  assert.equal(kennzahlZeile({ k: "DTV", j: 2019 }, modell), "AADT 2019 · model value");
+  setzeSprache("de");
 });

@@ -18,7 +18,9 @@ import {
   klassenDerQuellen, orteMitTageswerten, plusTage, quellenOhneTag, tageZwischen, tagtypen, tagtypenGruppiert,
   zeitraumText,
 } from "../data/dauer.js";
-import { MENGEN_THEMEN, abweichendeKennzahlen, anzahlObjekte, kennzahlName, legendenZeilen, zoomAlle } from "../data/mengen.js";
+import {
+  MENGEN_THEMEN, abweichendeKennzahlen, anzahlObjekte, istModell, kennzahlName, legendenZeilen, modellQuellen, zoomAlle,
+} from "../data/mengen.js";
 import { DATENLAGE_KLASSEN } from "../map/ebenen.js";
 import { anzahl, datum, t, wochentag, zahl } from "../sprache/texte.js";
 import { lizenzHtml, ohneLizenzHtml } from "./lizenz.js";
@@ -382,9 +384,11 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
     const thema = zustand.vthema in MENGEN_THEMEN ? zustand.vthema : "kfz";
     const andere = abweichendeKennzahlen(mengen)
       .map((x) => `${kennzahlName(x.kennzahl)}: ${x.quellen.join(", ")}`).join(" · ");
+    const modell = modellQuellen(mengen).join(", ");
     $("klassen-legende").innerHTML = `<div class="legend-hint legend-hint--titel">${esc(t("mengen.titel", { thema: MENGEN_THEMEN[thema].name }))}</div>`
       + `<div class="legend-hint mengen-hinweis">${esc(t("mengen.hinweis"))} <span class="info-icon" data-tip="${esc(t("mengen.hinweis_tip"))}">i</span></div>`
       + (andere ? `<div class="legend-hint mengen-andere" lang="de">${esc(t("mengen.abweichend", { liste: andere }))}</div>` : "")
+      + (modell ? `<div class="legend-hint mengen-modell" lang="de">${esc(t("mengen.modell_legende", { liste: modell }))} <span class="info-icon" data-tip="${esc(t("mengen.modell_tip"))}">i</span></div>` : "")
       + legendenZeilen(thema).map((z) => `
       <div class="legend-item"><span class="label-wrapper">
         <span class="linie${z.ohne ? " linie--ohne" : ""}" style="background:${z.farbe};${z.stufe != null ? `--g:${z.stufe}` : ""}"></span>
@@ -415,7 +419,8 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
       + (mengen.erzeugt ? `<div class="pop-meta">${esc(t("quellen.mengen_stand", { datum: datum(mengen.erzeugt) }))}</div>` : "")
       + mengen.quellen.map((q) => `
       <div class="quelle-eintrag">
-        <div class="quelle-name">${esc(q.name)} <span class="pop-meta">${esc(t("quellen.mengen_umfang", { anzahl: umfang(q), kennzahl: kennzahlName(q.kennzahl), jahre: jahre(q) }))}</span></div>
+        <div class="quelle-name">${esc(q.name)}${istModell(q) ? ` <span class="modell-marke">${esc(t("mengen.modell_marke"))}</span>` : ""} <span class="pop-meta">${esc(t("quellen.mengen_umfang", { anzahl: umfang(q), kennzahl: kennzahlName(q.kennzahl), jahre: jahre(q) }))}</span></div>
+        ${istModell(q) ? `<div class="pop-meta mengen-modell" lang="de">${esc(q.modell)}</div>` : ""}
         <div class="pop-meta" lang="de">${esc(q.art ?? "")}${q.weg ? ` · ${esc(q.weg)}` : ""}</div>
         <ul lang="de">${q.lizenzen.map(lizenzEintrag).join("")}</ul>
       </div>`).join("");

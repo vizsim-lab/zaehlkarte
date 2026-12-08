@@ -11,12 +11,14 @@
 // Regeln (docs/KARTE.md, „Verkehrsmengen“): Die Zählkarte rechnet nichts davon selbst; die
 // Kennzahl und das Jahr stehen bei jedem Wert; eine eigene Farbskala (Violett statt des Blaus der
 // Zählungen), damit kein Kennwert neben einer gezählten Tagessumme auf derselben Skala steht.
-// Fehlt ein Wert, steht „keine Angabe“ (grau) – nie 0.
+// Fehlt ein Wert, steht „keine Angabe“ (grau) – nie 0. Modellwerte (Umlegungen eines
+// Verkehrsmodells, `modell` an der Quelle; Hamburg 2019, Beschluss vom 08.12.2026) nur deutlich
+// gekennzeichnet: in der Legende, an der Quelle, im Kärtchen und in der Seitenleiste jedes Werts.
 import { t, zahl } from "../sprache/texte.js";
 import { formatiere, stufenText } from "./modell.js";
 
 /** Vertrag mit mengen/index.json (`version`, VERSION in pipeline/src/zaehlkarte/mengen/site.py). */
-export const MENGEN_VERSION = 1;
+export const MENGEN_VERSION = 2;
 
 // Farbstufen: eine Farbe (Violett, OKLCH-Farbton 310) von hell nach dunkel, als geordnete Rampe
 // geprüft (Skill „dataviz“, validate_palette.js --ordinal gegen den Hintergrund rgb(242,243,240):
@@ -132,11 +134,22 @@ export const jahrText = (p) => p.zr ?? (p.j != null ? String(p.j) : "");
 /** Kennzahl und Jahr, etwa „DTV 2021“ oder „24-h-Mittel 2019–2023“. */
 export const kennzahlMitJahr = (p) => [kennzahlName(p.k), jahrText(p)].filter(Boolean).join(" ");
 
+/** Liefert die Quelle Modellwerte (`modell`: was modelliert ist und worauf es beruht)? */
+export const istModell = (q) => Boolean(q?.modell);
+
+/** Kennzahl und Jahr eines Werts, bei Modellwerten mit „Modellwert“, etwa „DTV 2019 · Modellwert“. */
+export const kennzahlZeile = (p, q) => [kennzahlMitJahr(p), istModell(q) ? t("mengen.modellwert") : ""]
+  .filter(Boolean).join(" · ");
+
+/** Namen der Quellen mit Modellwerten – für den Hinweis in der Legende. */
+export const modellQuellen = (m) => (m?.quellen ?? []).filter(istModell).map((q) => q.name);
+
 /** Die Werte eines Objekts für Kärtchen und Seitenleiste: [Bezeichnung, Wert]. */
 export function werteZeilen(p, q) {
   const z = [[t("gruppe.kfz"), p.kfz != null ? `${formatiere(p.kfz, "menge")} ${t("mengen.je_tag")}` : t("mengen.ohne_wert")]];
   if (p.sv != null) z.push([svName(q), `${formatiere(p.sv, "menge")} ${t("mengen.je_tag")}`]);
-  else if (p.svp != null) z.push([t("anteil.sv"), `${zahl(p.svp)} %`]);
+  // ein Anteil, der sich auf eine andere Kennzahl bezieht (Hamburg: Werktage), nennt sie
+  else if (p.svp != null) z.push([q?.svp_kennzahl ? `${t("anteil.sv")} (${kennzahlName(q.svp_kennzahl)})` : t("anteil.sv"), `${zahl(p.svp)} %`]);
   return z;
 }
 

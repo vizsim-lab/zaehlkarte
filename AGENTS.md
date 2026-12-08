@@ -22,7 +22,9 @@ herausgegeben hat (CLAUDE.md, „Quellen ohne Lizenz“).
 
 Jahresmittel (DTV/DTVw) und Verkehrsmengenkarten: seit Dezember 2026 (Entwurf, Branch
 `verkehrsmengen`) die dritte Familie **Verkehrsmengen** – die Kennwerte der Quelle, übernommen
-aus `vizsim/svz` (unten, „Verkehrsmengen“). Nie gemeint: Modellwerte. Prüffrage: Werte je
+aus `vizsim/svz` (unten, „Verkehrsmengen“). Nie gemeint: Modellwerte (einzige Ausnahme,
+deutlich gekennzeichnet: Hamburgs Verkehrsmengen 2019, Beschluss vom 08.12.2026; jede weitere nur
+auf Beschluss der Projektleitung). Prüffrage: Werte je
 Intervall oder Tag → Kurzzeitzählungen bzw. Dauerzählstellen; ein Kennwert je Abschnitt und Jahr
 → Verkehrsmengen; beides → jedes in seiner Familie (Berlin: Detektor-Stunden bei den
 Dauerzählstellen, Verkehrsmengenkarte DTVw 2023 bei den Verkehrsmengen).
@@ -1386,8 +1388,13 @@ Entwurf auf dem Branch `verkehrsmengen`: die dritte Familie mit den Kennwerten d
   Nordrhein-Westfalen, Saarland, Sachsen, Thüringen, Köln, Düsseldorf, Frankfurt am Main. Die
   Zahlen stimmen mit svz überein (BASt 11.950 Zählstellen, NRW 13.858 Abschnitte mit 1.228 ohne
   Wert …); Köln 2.512 statt 2.551, weil svz Kanten mit dem Wert 0 behielt.
-- **Offen (`status: research`):** Hamburg (WFS „HH_WFS_Verkehrsmengen“, DTV 2019, in svz live) –
-  zu prüfen, ob die Werte gezählt oder aus dem Verkehrsmodell sind; Sachsen-Anhalt (Netz im WFS
+- **Hamburg (WFS „HH_WFS_Verkehrsmengen“, DTV 2019): Modellwerte**, laut der Beschreibung des
+  Datensatzes ([api.hamburg.de](https://api.hamburg.de/datasets/v1/verkehrsmengen), geprüft
+  08.12.2026) aus dem Verkehrsmodell der Stadt, dem unter anderem Zählungen bis 2019 zugrunde
+  liegen; der DTV von der Stadt mit pauschalen Faktoren aus dem DTVw umgerechnet und geglättet,
+  der Anteil des Schwerverkehrs für die Werktage. In der Karte auf Beschluss der Projektleitung
+  (08.12.2026), deutlich gekennzeichnet (`modell`, `svp_kennzahl: DTVw`).
+- **Offen (`status: research`):** Sachsen-Anhalt (Netz im WFS
   des Geodatenportals, Werte als Excel der LSBB, verbunden über die Netzknoten) – svz nennt
   dl-de/by-2-0, ein Beleg fehlt noch.
 - **Sackgassen (laut svz):** Bremen und Mecklenburg-Vorpommern nur PDF; Hessen nur Viewer und

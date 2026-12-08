@@ -390,6 +390,24 @@ def test_mengen_kennzahl_und_jahr(quelle):
     assert q.get("kennzahl") in KENNZAHLEN, f"{code}: kennzahl {q.get('kennzahl')!r}"
     if q["ebene"] != "kommune":
         assert isinstance(q.get("jahr"), int), f"{code}: jahr"
+    if "svp_kennzahl" in q:  # worauf sich der Anteil des Schwerverkehrs bezieht
+        assert q["svp_kennzahl"] in KENNZAHLEN and q["svp_kennzahl"] != q["kennzahl"], code
+        assert "svp" in q.get("felder", {}), f"{code}: svp_kennzahl ohne Anteil (felder.svp)"
+
+
+def test_modellwerte_nur_gekennzeichnet():
+    """Modellwerte (Umlegungen eines Verkehrsmodells) nur auf Beschluss der Projektleitung und dann
+    deutlich gekennzeichnet (Hamburg 2019, Beschluss vom 08.12.2026): `modell` ist ein Text, was
+    modelliert ist und worauf es beruht – nur bei den Verkehrsmengen; die Karte nennt jeden Wert
+    der Quelle „Modellwert“."""
+    for familie, code, q in QUELLEN:
+        if "modell" not in q:
+            continue
+        assert familie == "mengen", f"{code}: Modellwerte nur bei den Verkehrsmengen"
+        text = q["modell"]
+        assert isinstance(text, str) and "Modell" in text and len(text.split()) >= 8, \
+            f"{code}: `modell` braucht einen Text (was modelliert ist, worauf es beruht)"
+    assert MENGEN["vm_hh"].get("modell"), "Hamburg 2019: Modellwerte, gekennzeichnet"
 
 
 def _links_ok(links) -> bool:

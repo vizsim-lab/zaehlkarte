@@ -15,10 +15,14 @@ beide im selben Schritt mit und erhöht VERSION (= MENGEN_VERSION in js/data/men
   `leiter`, `hinweise` (Kürzel -> Text), `anzahl` (linien, punkte, ohne_wert), `bbox`, `quellen`
   – je Quelle (in der Reihenfolge von `nr`) Code, Name, Ebene (bund, land, kommune), Land,
   Gemeindeschlüssel (Kommunen), Kennzahl, `sv_name` (wie die Quelle ihren Schwerverkehr nennt,
-  etwa „Lkw“; fehlt: Schwerverkehr), Jahre, Anzahl Linien und Punkte, Umriss, Art, Weg, Portal,
-  Hinweise und Lizenzen (wie in dauer/index.json; ohne Lizenz mit `ohne_lizenz`) – und `punkte`:
-  die Zählstellen (rund 18.000) als Tabelle (`felder`, `werte` je Zeile; Felder wie in den
-  Kacheln ohne `k`, dazu `lon`, `lat` und `z`, der Zoom, ab dem der Punkt erscheint). Punkte
+  etwa „Lkw“; fehlt: Schwerverkehr), `svp_kennzahl` (worauf sich ein Anteil des Schwerverkehrs
+  bezieht, wenn nicht auf die Kennzahl der Quelle; sonst null), `modell` (Text, nur bei
+  Modellwerten: was modelliert ist und worauf es beruht – die Karte kennzeichnet jeden Wert der
+  Quelle als Modellwert; sonst null; beide seit Version 2), Jahre, Anzahl Linien und Punkte,
+  Umriss, Art, Weg, Portal, Hinweise und Lizenzen (wie in dauer/index.json; ohne Lizenz mit
+  `ohne_lizenz`) – und `punkte`: die Zählstellen (rund 18.000) als Tabelle (`felder`, `werte`
+  je Zeile; Felder wie in den Kacheln ohne `k`, dazu `lon`, `lat` und `z`, der Zoom, ab dem der
+  Punkt erscheint). Punkte
   brauchen keine Kacheln: als Tabelle sind sie rund 1,5 MB groß (gzip etwa 0,4 MB), so viel wie
   die Stellen der anderen Familien.
 
@@ -39,7 +43,7 @@ from zaehlkarte.config import Pfade
 from zaehlkarte.lizenz import ohne_lizenz
 from zaehlkarte.mengen.modell import HINWEISE, LEITER, ZOOM_SONST, Abschnitt, minzoom
 
-VERSION = 1
+VERSION = 2  # 2: `modell` und `svp_kennzahl` je Quelle (Hamburg, Modellwerte)
 MINZOOM, MAXZOOM = 5, 14
 DATEI = "mengen.pmtiles"
 FELDER_PUNKTE = ["q", "lon", "lat", "z", "kfz", "sv", "svp", "j", "zr", "kl", "s", "n", "id", "h"]
@@ -129,6 +133,8 @@ def schreibe(gelesen: list[tuple[dict, list[Abschnitt]]], pfade: Pfade | None = 
             quellen_meta.append({
                 "code": q["code"], "name": q["name"], "ebene": q["ebene"], "land": q.get("land"),
                 "ags": q.get("ags"), "kennzahl": q["kennzahl"], "sv_name": q.get("sv_name"),
+                "svp_kennzahl": q.get("svp_kennzahl"),
+                "modell": " ".join(q["modell"].split()) if q.get("modell") else None,
                 "jahre": [min(jahre), max(jahre)] if jahre else None,
                 "linien": n["linien"], "punkte": n["punkte"], "ohne_wert": n["ohne_wert"],
                 "bbox": _box(boxen), "traeger": q.get("traeger"), "art": q.get("art"),

@@ -71,6 +71,7 @@ Kennwerte je Straßenabschnitt oder Zählstelle, wie die Quelle sie veröffentli
 | Baden-Württemberg (Verkehrsministerium) | rund 5.600 Zählstellen an Autobahnen, Bundes-, Landes- und Kreisstraßen (Punkte), Kfz und Schwerverkehr | DTV 2024 | offen auf [MobiData BW](https://mobidata-bw.de/dataset/karte_strassenverkehrszaehlung) (CSV) | dl-de/by-2-0 |
 | Bayern (Staatsbauverwaltung, BAYSIS) | rund 9.400 Zählstellenbereiche an Autobahnen, Bundes-, Staats- und Kreisstraßen (Linien) | DTV 2021 | offen im WFS „BAYSIS_Verkehrsdaten“ ([BAYSIS](https://www.baysis.bayern.de)) | CC BY 4.0 |
 | Berlin (SenMVKU) | Verkehrsmengenkarte: rund 8.300 Abschnitte des Hauptstraßennetzes (Linien), Kfz und Lkw | DTVw 2023 | offen im WFS „verkehrsmengen_2023“ des [Geoportals](https://www.berlin.de/sen/uvk/verkehr/verkehrsmanagement/verkehrserhebungen/) | dl-de/zero-2-0 |
+| Hamburg (Behörde für Verkehr und Mobilitätswende) | Hauptverkehrsstraßen und Autobahnen (Linien), Kfz und Anteil des Schwerverkehrs – **Modellwerte** aus dem Verkehrsmodell der Stadt, dem unter anderem Zählungen bis 2019 zugrunde liegen (siehe unten) | DTV 2019 (von der Stadt aus dem DTVw des Modells umgerechnet); der Anteil des Schwerverkehrs gilt für die Werktage (DTVw) | offen im WFS „HH_WFS_Verkehrsmengen“ ([Beschreibung](https://api.hamburg.de/datasets/v1/verkehrsmengen), GeoJSON) | dl-de/by-2-0 |
 | Brandenburg (Landesbetrieb Straßenwesen) | rund 2.300 Zählstellenbereiche an Bundes-, Landes- und Kreisstraßen (Linien) | DTV 2021 | offen im WFS „zaehlstellen_wfs“ (GML) | dl-de/by-2-0 |
 | Niedersachsen (NLStBV) | rund 2.800 Zählstellenbereiche an Autobahnen, Bundes- und Landesstraßen (Linien) | DTV 2021 | offen im [Downloaddienst](https://map.strassenbau.niedersachsen.de) (Shapefile) | CC BY 4.0 |
 | Nordrhein-Westfalen (Straßen.NRW) | rund 13.900 Abschnitte der Bundes-, Landes- und Kreisstraßen (Linien), 1.228 ohne Wert; keine Autobahnen | DTV 2019 (SVZ 2015 und Messungen bis 2019, hochgerechnet bzw. fortgeschrieben) | offen bei [opengeodata.nrw.de](https://www.opengeodata.nrw.de/produkte/transport_verkehr/strassennetz/) (Shapefile) | dl-de/by-2-0 |
@@ -81,9 +82,15 @@ Kennwerte je Straßenabschnitt oder Zählstelle, wie die Quelle sie veröffentli
 | Düsseldorf (Amt für Verkehrsmanagement) | rund 2.100 Straßenabschnitte (Linien), Kfz und Schwerverkehr (Lkw und Busse) | DTV, Mittel der Zählungen 2020–2024 (sonst 2015–2024) | offen bei [Open Data Düsseldorf](https://opendata.duesseldorf.de/dataset/verkehrsz%C3%A4hldaten-d%C3%BCsseldorf-2024) (WFS) | dl-de/zero-2-0 |
 | Frankfurt am Main (Straßenverkehrsamt) | rund 530 Straßenabschnitte (Linien), Kfz und Lkw | 24-h-Mittel der Zählungen 2019–2023 an Werktagen, ohne Hochrechnung | offen im [WFS „Verkehrsmengen“](https://opendata.hessen.de/dataset/wfs-verkehrsmengen-frankfurt-am-main) | dl-de/by-2-0 |
 
-Noch nicht in der Karte (`status: research`): **Hamburg** (Verkehrsmengen 2019, WFS
-„HH_WFS_Verkehrsmengen“) – zu prüfen, ob die Werte gezählt oder aus dem Verkehrsmodell sind;
-**Sachsen-Anhalt** (SVZ 2021: Netz im WFS des Geodatenportals, Werte als Excel der
+**Hamburg: Modellwerte.** Laut der Beschreibung des Datensatzes stammen Hamburgs Verkehrsmengen
+aus dem Verkehrsmodell der Stadt, dem unter anderem Verkehrszählungen bis 2019 zugrunde liegen; die
+Stadt hat die Werktagswerte des Modells mit pauschalen Faktoren auf den DTV umgerechnet, danach von
+Hand abgeglichen und wo nötig geglättet, den Anteil des Schwerverkehrs (Werktage) nicht. Gezählte
+Werte je Abschnitt sind es also nicht. Sie stehen trotzdem in der Karte (Beschluss der
+Projektleitung, 08.12.2026), deutlich gekennzeichnet: [Was die Karte zeigt, „Modellwerte nur
+deutlich gekennzeichnet“](KARTE.md#verkehrsmengen); `modell` in der Quelldatei.
+
+Noch nicht in der Karte (`status: research`): **Sachsen-Anhalt** (SVZ 2021: Netz im WFS des Geodatenportals, Werte als Excel der
 Landesstraßenbaubehörde) – Lizenz nicht geprüft. Keine maschinenlesbaren Werte (wie in svz):
 Bremen, Hessen, Mecklenburg-Vorpommern (nur PDF oder Viewer), Schleswig-Holstein (WFS nur mit dem
 Netz), Rheinland-Pfalz (Schnittstelle meldet Datenbankfehler). Nicht übernommen: die

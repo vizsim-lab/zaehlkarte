@@ -1059,6 +1059,17 @@ body {
 }
 .linie--ohne { height: 2px; }
 .mengen-andere { font-style: italic; }
+/* Modellwerte (Verkehrsmengen, Beschluss vom 08.12.2026): an jedem Wert deutlich gekennzeichnet */
+.mengen-modell { font-weight: 600; color: var(--ui-text); }
+.modell-marke {
+  display: inline-block; padding: 0 6px; margin-left: 2px; border: 1px solid var(--ui-text-muted);
+  border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 16px; color: var(--ui-text-strong);
+  vertical-align: 1px;
+}
+.mengen-modell-hinweis {
+  margin: 6px 0 8px; padding: 6px 8px; border-left: 3px solid var(--ui-text-muted); border-radius: 4px;
+  background: var(--ui-hover); font-size: 12.5px; line-height: 1.4; color: var(--ui-text);
+}
 /* Seitenleiste der Verkehrsmengen */
 .mengen-hero { margin: 8px 0 2px; }
 .mengen-wert-hinweis { margin: 2px 0 6px; }

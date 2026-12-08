@@ -1,6 +1,7 @@
 // Familie Verkehrsmengen im Browser – mit einer kleinen Fixture (tests/web/fixtures/mengen/, erzeugt
-// von pipeline/werkzeuge/mengen_fixture.py): drei erfundene Quellen in Berlin-Mitte, eine Linie mit
-// Wert, eine ohne, eine Zählstelle (Bund, ohne Lizenz) und ein Abschnitt einer Stadt (24-h-Mittel).
+// von pipeline/werkzeuge/mengen_fixture.py): vier erfundene Quellen in Berlin-Mitte, eine Linie mit
+// Wert, eine ohne, eine Zählstelle (Bund, ohne Lizenz), ein Abschnitt einer Stadt (24-h-Mittel) und
+// einer mit Modellwerten (Anteil des Schwerverkehrs an Werktagen).
 // Die Kacheln liest MapLibre über pmtiles:// mit Range-Anfragen – die Route antwortet mit 206.
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
@@ -57,7 +58,7 @@ test("Verkehrsmengen: umschalten, Legende, Klick auf einen Abschnitt, Permalink"
   await expect(legende.locator(".linie")).toHaveCount(6);
   await expect(page.locator("#export-csv")).toBeHidden();
   await expect(page.locator("#fc-zaehlungen-stat")).toBeHidden();
-  expect(await zahl(page.locator("#fc-stellen"))).toBe(4);
+  expect(await zahl(page.locator("#fc-stellen"))).toBe(5);
   await expect(page.locator("#quellen-mengen")).toContainText("Bundesfernstraßen (SVZ 2021, Test)");
   await expect(page.locator("#quellen-mengen")).toContainText("ohne Lizenz");
   // die Zählkarte zeigt jetzt nur die Ebenen der Verkehrsmengen
@@ -164,5 +165,43 @@ test("Verkehrsmengen: kein Panel „Quellen im Ausschnitt“ – die Legende nen
   // zurück zu den Kurzzeitzählungen: der Einstieg ist wieder da
   await page.locator('#familie-chips [data-familie="k"]').click();
   await expect(page.locator("#quellen-einstieg")).toBeVisible();
+  expect(fehler).toEqual([]);
+});
+
+test("Verkehrsmengen: Modellwerte deutlich gekennzeichnet – Legende, Quelle, Kärtchen, Seitenleiste", async ({ page }) => {
+  await mitMengen(page);
+  const fehler = await oeffne(page, "#f=v");
+  await page.waitForFunction(() => window.__app.zustand.familie === "v" && window.__app.mengen());
+  // Legende: welche Quellen Modellwerte liefern, mit Erklärung
+  const legende = page.locator("#klassen-legende");
+  await expect(legende.locator(".mengen-modell")).toHaveText(
+    "Modellwerte, keine gezählten Werte je Abschnitt: Modellstadt (Verkehrsmengen 2019) i");
+  await expect(legende.locator(".mengen-modell .info-icon")).toHaveAttribute("data-tip", /Verkehrsmodell/);
+  // Quellen & Lizenzen: Marke und Text an der Quelle, die anderen ohne
+  const quellen = page.locator("#quellen-mengen");
+  await expect(quellen.locator(".modell-marke")).toHaveCount(1);
+  await expect(quellen.locator(".quelle-eintrag", { hasText: "Modellstadt" }).locator(".modell-marke")).toHaveText("Modellwerte");
+  await expect(quellen).toContainText("Modellwerte aus dem Verkehrsmodell der Modellstadt");
+
+  // Kärtchen beim Überfahren und Seitenleiste beim Klick: „Modellwert“ an jedem Wert
+  const p = await punktBei(page, 13.405, 52.502);
+  await page.mouse.move(p.x, p.y);
+  await expect(page.locator(".maplibregl-popup")).toContainText("DTV 2019 · Modellwert");
+  await page.mouse.click(p.x, p.y);
+  const detail = page.locator("#mengen-detail");
+  await expect(detail.locator(".detail-titel")).toHaveText("Modellallee");
+  await expect(detail.locator(".pop-hero")).toHaveText("30.000 je Tag");
+  await expect(detail.locator(".mengen-hero")).toContainText("DTV 2019 · Modellwert");
+  await expect(detail.locator(".mengen-modell-hinweis")).toContainText("Modellwert, kein gezählter Wert");
+  await expect(detail.locator(".mengen-modell-hinweis")).toContainText("Zählungen bis 2019");
+  // der Anteil des Schwerverkehrs nennt, worauf er sich bezieht
+  await expect(detail).toContainText("Schwerverkehrsanteil (DTVw)");
+  await expect(detail).toContainText("7,5 %");
+  // ein gezählter Wert trägt keine solche Kennzeichnung
+  const g = await punktBei(page, 13.405, 52.52);
+  await page.mouse.click(g.x, g.y);
+  await expect(detail.locator(".detail-titel")).toHaveText("B 2");
+  await expect(detail.locator(".mengen-modell-hinweis")).toHaveCount(0);
+  await expect(detail).not.toContainText("Modellwert");
   expect(fehler).toEqual([]);
 });

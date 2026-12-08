@@ -36,7 +36,8 @@ Verkehrsart auf einer Karte.
 Kurzzeitzählungen und Dauerzählstellen zeigen nur gezählte Werte je Stunde oder je Tag an einer
 bestimmten Stelle, gleich, wer zählt. Jahresmittel (DTV) und Verkehrsmengenkarten stehen getrennt
 davon in der Familie Verkehrsmengen; die Zählkarte rechnet keines davon selbst. Modellwerte
-gehören nicht in die Karte.
+gehören nicht in die Karte – einzige Ausnahme, deutlich gekennzeichnet, sind Hamburgs
+Verkehrsmengen 2019.
 
 ## Mehr dazu
 

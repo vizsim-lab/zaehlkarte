@@ -1,9 +1,10 @@
-# Verkehrsmengen: Hamburg, DTV 2019 auf Hauptverkehrsstraßen und Autobahnen. Noch nicht in der
-# Karte: Laut der Beschreibung des Datensatzes (gespiegelt bei GovData) stammen die Werte aus dem
-# Verkehrsmodell der Stadt, das auf Zählungen bis 2019 beruht – Modellwerte gehören nicht in die
-# Zählkarte. Erst nach Prüfung der Beschreibung im Transparenzportal entscheiden.
+# Verkehrsmengen: Hamburg, DTV 2019 auf Hauptverkehrsstraßen und Autobahnen – Modellwerte: Laut der
+# Beschreibung des Datensatzes (api.hamburg.de/datasets/v1/verkehrsmengen, geprüft 08.12.2026)
+# stammen die Werte aus dem Verkehrsmodell der Stadt, dem unter anderem Zählungen bis 2019
+# zugrunde liegen. In der Karte auf Beschluss der Projektleitung vom 08.12.2026, deutlich
+# gekennzeichnet (`modell`: Legende, Quelle, Kärtchen und Seitenleiste jedes Abschnitts).
 nr: 6
-status: research
+status: live
 adapter: wfs
 ebene: land
 land: HH
@@ -20,5 +21,16 @@ srs: EPSG:4326
 ebenen: [de.hh.up:verkehrsmengen_dtv_hvs_2019, de.hh.up:verkehrsmengen_dtv_bab_2019]
 felder: {kfz: dtv, svp: sv, kennung: id, klasse: strassenklasse}
 klassen: {BAB: A, HVS: G}
+svp_kennzahl: DTVw  # der Anteil des Schwerverkehrs gilt laut Quelle für die Werktage
+modell: >-
+  Modellwerte aus dem Verkehrsmodell der Stadt Hamburg, dem unter anderem Verkehrszählungen bis
+  2019 zugrunde liegen – keine gezählten Werte je Abschnitt.
+hinweise:
+  - >-
+    Die Stadt hat die Werktagswerte (DTVw) des Modells mit pauschalen Faktoren auf den DTV
+    umgerechnet, danach von Hand abgeglichen und wo nötig geglättet.
+  - >-
+    Der Anteil des Schwerverkehrs bezieht sich laut Quelle auf die Werktage (DTVw, Montag bis
+    Freitag); die Stadt hat ihn nicht auf den DTV umgerechnet.
 lizenz: dl-de/by-2-0
 lizenz_url: https://www.govdata.de/dl-de/by-2-0

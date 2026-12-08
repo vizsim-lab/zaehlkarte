@@ -9,7 +9,7 @@ import { Protocol } from "pmtiles";
 import { Popup, addProtocol } from "../lib/maplibre.js";
 import { TAGE, formatiere, kennzahlText } from "../data/modell.js";
 import { gruppenName, kennzahlTextDauer, tagtyp } from "../data/dauer.js";
-import { breite, farbe, kennzahlMitJahr, reihenfolge, titel, werteZeilen } from "../data/mengen.js";
+import { breite, farbe, kennzahlZeile, reihenfolge, titel, werteZeilen } from "../data/mengen.js";
 import { KOMMUNE_KLASSEN, klasseVon } from "../data/kommune.js";
 import { datum, lokal, t, wochentag, zahl } from "../sprache/texte.js";
 
@@ -240,7 +240,7 @@ function mengenHtml(p, m) {
   return `<div class="pop-eyebrow">${esc(t("hover.mengen", { quelle: q?.name ?? "" }))}</div>
     <div class="pop-title" lang="de">${esc(titel(p))}</div>
     <div class="pop-hero">${esc(kfz[1])}</div>
-    <div class="pop-meta">${esc(kennzahlMitJahr(p))}</div>
+    <div class="pop-meta">${esc(kennzahlZeile(p, q))}</div>
     ${weitere.map(([k, v]) => `<div class="pop-meta">${esc(k)}: ${esc(v)}</div>`).join("")}
     ${p.h ? `<div class="pop-meta">${esc(t(`mengen.h.${p.h}`))}</div>` : ""}
     <div class="pop-pinhint">${esc(t("hover.mengen_details"))}</div>`;

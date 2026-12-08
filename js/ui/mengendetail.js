@@ -5,7 +5,7 @@
 // Die Werte stehen nur in den Kacheln: Die Seitenleiste bekommt die Eigenschaften des
 // angeklickten Objekts (js/map/ebenen.js); was sie bedeuten, steht in pipeline/src/zaehlkarte/
 // mengen/site.py. Texte aus den Daten (Namen, Hinweise) sind fremd: über esc() ins HTML, lang="de".
-import { kennzahlErklaerung, kennzahlMitJahr, titel, werteZeilen } from "../data/mengen.js";
+import { istModell, kennzahlErklaerung, kennzahlZeile, titel, werteZeilen } from "../data/mengen.js";
 import { t } from "../sprache/texte.js";
 import { lizenzHtml, ohneLizenzHtml } from "./lizenz.js";
 
@@ -39,7 +39,7 @@ export function erstelleMengenDetail({ gibMengen, beiSchliessen }) {
     const [kfz, ...weitere] = werteZeilen(p, q);
     const zeilen = [
       ...weitere,
-      [t("mengen.kennzahl"), kennzahlMitJahr(p)],
+      [t("mengen.kennzahl"), kennzahlZeile(p, q)],
       [t("mengen.klasse"), t(`mengen.klasse.${p.kl ?? "G"}`)],
       ...(p.s ? [[t("mengen.strasse"), p.s]] : []),
       ...(p.id ? [[t("mengen.kennung"), p.id]] : []),
@@ -55,8 +55,9 @@ export function erstelleMengenDetail({ gibMengen, beiSchliessen }) {
       </header>
       <div class="mengen-hero">
         <div class="pop-hero">${esc(kfz[1])}</div>
-        <div class="pop-meta">${esc(kennzahlMitJahr(p))} <span class="info-icon" data-tip="${esc(kennzahlErklaerung(p.k))}">i</span></div>
+        <div class="pop-meta">${esc(kennzahlZeile(p, q))} <span class="info-icon" data-tip="${esc(kennzahlErklaerung(p.k))}">i</span></div>
       </div>
+      ${istModell(q) ? `<div class="mengen-modell-hinweis"><strong>${esc(t("mengen.modell_wert"))}</strong> – <span lang="de">${esc(q.modell)}</span></div>` : ""}
       ${p.h ? `<div class="pop-meta mengen-wert-hinweis">${esc(t(`mengen.h.${p.h}`))}</div>` : ""}
       <dl class="mengen-tabelle">${zeilen.map(([k, v]) => `<dt>${esc(k)}</dt><dd lang="de">${esc(v)}</dd>`).join("")}</dl>
       <div class="pop-meta mengen-hinweis">${esc(t("mengen.hinweis"))}</div>
