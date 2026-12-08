@@ -14,7 +14,7 @@ weg: offen bei der BASt (je eine Excel-Tabelle für Autobahnen und Bundesstraße
   „Zeilenformat“, mit Koordinaten)
 kennzahl: DTV
 jahr: 2021
-portal: https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/zaehl_node.html
+portal: https://www.bast.de/DE/Publikationen/Statistik/Verkehrsdaten/Manuelle-Zaehlung.html
 urls:
   - https://www.bast.de/DE/Publikationen/Statistik/Verkehrsdaten/2021/Autobahnen-2021.xlsx?__blob=publicationFile&v=1
   - https://www.bast.de/DE/Publikationen/Statistik/Verkehrsdaten/2021/Bundesstrassen-2021.xlsx?__blob=publicationFile&v=1
@@ -27,12 +27,13 @@ klasse_standard: B
 titel: Straßenverkehrszählung 2021 – Ergebnisse Autobahnen und Bundesstraßen
 herausgeber: Bundesanstalt für Straßen- und Verkehrswesen
 quellenvermerk: Bundesanstalt für Straßen- und Verkehrswesen
-ohne_lizenz:
-  herausgegeben: >-
-    als Excel-Tabellen mit den Ergebnissen der SVZ 2021 auf bast.de, ohne Lizenzangabe – für die
-    Daten der automatischen Zählstellen nennt die BASt CC BY 4.0 (Nutzungsbedingungen), für diese
-    Tabellen nicht
-  geprueft: 2026-12-07
+# „Für die hier frei zur Verfügung gestellten Daten gilt die Creative Commons Namensnennung 4.0
+# International“ – die Seite der SVZ (`portal`) verlinkt unter „Hinweise zur Datennutzung“ die
+# „Nutzungsbedingungen Open Data“, dieselben wie bei den automatischen Zählstellen; geprüft am
+# 08.12.2026 (Hinweis der Projektleitung; bis dahin hier `ohne_lizenz`):
+# https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/Nutzungsbedingungen.html
+lizenz: CC BY 4.0
+lizenz_url: https://creativecommons.org/licenses/by/4.0/
 hinweise:
   - >-
     DTV = durchschnittliche tägliche Verkehrsstärke 2021 über alle Tage, an den meisten
@@ -40,3 +41,8 @@ hinweise:
   - >-
     Die Bundesstraßen stehen auch in den Daten der Länder, oft mit denselben Werten der SVZ 2021;
     die Karte zeigt beide.
+  - >-
+    Laut BASt („Hinweis zur Verwendung der SVZ-Ergebnisse“) eine Momentaufnahme des Jahres 2021,
+    geprägt von der Pandemie (Homeoffice, Grenzschließungen) und dem Hochwasser im Juli 2021: auf
+    den Bundesfernstraßen im Mittel rund 8 % weniger Verkehr als bei der SVZ 2015, örtlich auch
+    deutlich andere Werte.

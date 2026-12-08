@@ -1435,9 +1435,12 @@ Entwurf auf dem Branch `verkehrsmengen`: die dritte Familie mit den Kennwerten d
   stehen als Tabelle in `mengen/index.json` (wie die Stellen der anderen Familien), der Zoom je
   Punkt (`z`, dieselbe Leiter) wirkt über den Filter der Ebene (`["zoom"]` in Filtern wertet
   MapLibre bei ganzen Zoomstufen aus).
-- **Lizenzen:** Die Excel-Tabellen der SVZ 2021 der BASt tragen keine Lizenz (svz: „© BASt“) →
-  `ohne_lizenz`; die CC BY 4.0 der BASt gilt laut ihrer Seite für die Daten der automatischen
-  Zählstellen (oben, Dauerzählstellen, „BASt“).
+- **Lizenzen:** Die Excel-Tabellen der SVZ 2021 der BASt stehen unter CC BY 4.0: Ihre Seite
+  („Manuelle/Temporäre Straßenverkehrszählung“) verlinkt unter „Hinweise zur Datennutzung“ die
+  „Nutzungsbedingungen Open Data“ – dieselben wie bei den automatischen Zählstellen (oben,
+  Dauerzählstellen, „BASt“). Geprüft am 08.12.2026 auf Hinweis der Projektleitung; die frühere
+  Einordnung `ohne_lizenz` (svz: „© BASt“) war falsch – die Nutzungsbedingungen hängen nicht an
+  den Dateien, sondern nur an der Seite.
 - **Läufe aus den Claude-Sitzungen:** Ein Push aus der Sitzung startet keinen Workflow; ein
   `workflow_dispatch` über die REST-API schon. Artefakte lassen sich aus der Sandbox nicht laden
   (Blob-Speicher gesperrt) – Ergebnisse ins Log schreiben (Job-Logs über
