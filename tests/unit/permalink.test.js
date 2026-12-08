@@ -6,6 +6,25 @@ import { dekodiere, kodiere } from "../../js/utils/permalinkFormat.js";
 const QUELLEN = ["berlin", "ravensburg"];
 const std = () => standardZustand([1983, 2026], QUELLEN);
 
+test("Quelle im Fokus und Panel „Quellen im Ausschnitt“: qf und qp, nicht das alte q", () => {
+  const z = std();
+  z.fokus = "ravensburg";
+  const hash = kodiere(z, std(), null, null, null, true);
+  assert.match(hash, /qf=ravensburg/);
+  assert.match(hash, /qp=1/);
+  assert.doesNotMatch(hash, /(^|&)q=/);
+  const aus = dekodiere(`#${hash}`, std());
+  assert.equal(aus.zustand.fokus, "ravensburg");
+  assert.equal(aus.quellen, true);
+  // Stelle oder Steckbrief gehen vor: dann kein qp
+  assert.doesNotMatch(kodiere(z, std(), null, "berlin:K1", null, true), /qp=/);
+  assert.doesNotMatch(kodiere(z, std(), null, null, "08111000", true), /qp=/);
+  // Ungültiges bleibt weg; ohne qf alle Quellen
+  assert.equal(dekodiere("#qf=../x", std()).zustand.fokus, null);
+  assert.equal(dekodiere("#q=berlin", std()).zustand.fokus, null);
+  assert.equal(dekodiere("", std()).quellen, false);
+});
+
 test("Standard ergibt einen leeren Link", () => {
   assert.equal(kodiere(std(), std(), null, null), "");
 });

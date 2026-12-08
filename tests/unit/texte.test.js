@@ -24,6 +24,16 @@ test("beide Sprachen haben dieselben Schlüssel und Platzhalter", () => {
   }
 });
 
+test("kein Schlüssel doppelt im Quelltext (im Objekt gälte still der letzte)", () => {
+  const quelltext = readFileSync(new URL("../../js/sprache/texte.js", import.meta.url), "utf8");
+  for (const [von, bis] of [["  de: {", "  en: {"], ["  en: {", "\n};"]]) {
+    const block = quelltext.slice(quelltext.indexOf(von), quelltext.indexOf(bis, quelltext.indexOf(von) + 1));
+    const schluessel = [...block.matchAll(/^\s+"([^"]+)":/gm)].map((m) => m[1]);
+    const doppelt = schluessel.filter((k, i) => schluessel.indexOf(k) !== i);
+    assert.deepEqual(doppelt, [], von.trim());
+  }
+});
+
 test("Deutsch ist Standard; t() ersetzt Platzhalter und fällt auf Deutsch, dann den Schlüssel zurück", () => {
   assert.equal(sprache(), "de");
   assert.equal(t("detail.n", { n: 3 }), "3 Zählungen");

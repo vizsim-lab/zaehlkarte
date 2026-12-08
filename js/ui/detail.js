@@ -18,13 +18,17 @@ const SERIE_2 = "#eb6834";
 export const kommuneLink = (k) => (k
   ? `<button type="button" class="link-knopf kz-link" data-kommune="${esc(k.ags)}">${esc(t("kommune.link", { kommune: k.name }))} ›</button>`
   : "");
+/** Link zur Quelle einer Stelle im Panel „Quellen im Ausschnitt“ (Zeitraum und alle Stellen). */
+export const quelleLink = (code, name) => (code
+  ? `<button type="button" class="link-knopf kz-link" data-quelle-link="${esc(code)}">${esc(t("quellen.link", { quelle: name ?? code }))} ›</button>`
+  : "");
 const ANSICHTEN = {
   kfz: ["kfz", "sv"],
   rad: ["rad"],
   fuss: ["fuss", "kind"],
 };
 
-export function erstelleDetail({ manifest, daten, gibZustand, kommuneVon, beiKommune, beiSchliessen, beiWechsel }) {
+export function erstelleDetail({ manifest, daten, gibZustand, kommuneVon, beiKommune, beiQuelle, beiSchliessen, beiWechsel }) {
   const el = document.getElementById("detail");
   const quellen = Object.fromEntries(manifest.quellen.map((q) => [q.code, q]));
   let stelle = null;
@@ -37,6 +41,8 @@ export function erstelleDetail({ manifest, daten, gibZustand, kommuneVon, beiKom
     if (zu) { schliesse(); return; }
     const kommune = e.target.closest("[data-kommune]");
     if (kommune) { beiKommune?.(kommune.dataset.kommune); return; }
+    const quelle = e.target.closest("[data-quelle-link]");
+    if (quelle) { beiQuelle?.(quelle.dataset.quelleLink); return; }
     const zeile = e.target.closest("[data-zaehlung]");
     if (zeile) { waehle(Number(zeile.dataset.zaehlung)); return; }
     const chip = e.target.closest("[data-ansicht]");
@@ -106,7 +112,7 @@ export function erstelleDetail({ manifest, daten, gibZustand, kommuneVon, beiKom
           <div class="pop-eyebrow">${esc(typ)} · ${esc(q.name)} · ${esc(kennung)}</div>
           <h2 class="detail-titel">${esc(stelle.name)}</h2>
           <div class="pop-meta">${esc(anzahl)} · ${esc(t("detail.lage", { lage: t(`lage.${stelle.lage}`) }))}</div>
-          ${kommuneLink(kommuneVon?.(stelle))}
+          ${kommuneLink(kommuneVon?.(stelle))}${quelleLink(stelle.quelle, quellen[stelle.quelle]?.name)}
         </div>
         <button class="detail-zu" data-schliessen aria-label="${esc(t("schliessen"))}" type="button">×</button>
       </header>

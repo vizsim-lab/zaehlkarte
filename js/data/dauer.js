@@ -129,7 +129,8 @@ export function themaIn(d, thema) {
 }
 
 /** Ortsname einer Quelle: „Hamburg (Kfz, Wärmebildkameras)“ -> „Hamburg“. */
-const ort = (q) => q.name.replace(/\s*\(.*\)\s*$/, "");
+/** Ort einer Quelle: ihr Name ohne den Zusatz in Klammern („Berlin (Rad-Zählstellen)“ -> „Berlin“). */
+export const ort = (q) => q.name.replace(/\s*\(.*\)\s*$/, "");
 
 /**
  * Themen mit mehreren Klassen (Lkw/Schwerverkehr): je Gruppe der Daten die Orte, deren Quellen
@@ -326,6 +327,7 @@ export function featuresDauer(eintraege) {
         geometry: { type: "Point", coordinates: [e.stelle.lon, e.stelle.lat] },
         properties: {
           i: e.stelle.index,
+          q: e.stelle.quelle, // Quelle: hervorheben im Panel „Quellen im Ausschnitt“ (js/map/ebenen.js)
           c: mit ? STUFENFARBEN[e.stufe] : "rgba(255, 255, 255, 0.85)",
           sc: mit ? "rgba(17, 24, 39, 0.55)" : "#8b929c",
           r: mit ? 2.6 + e.stufe * 0.7 : 2.6,

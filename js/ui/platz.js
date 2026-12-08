@@ -108,6 +108,9 @@ export function erstellePlatz(karte) {
   return {
     mobil,
     frei,
+    /** Freier Teil ohne Rücksicht auf Seitenleisten (nur die Legende): „im Ausschnitt“ des Panels
+     *  „Quellen im Ausschnitt“ – so zählen Legende und Panel dasselbe, ob es offen ist oder nicht. */
+    freiOhnePanel: () => freieFlaeche({ ...lage(), panel: null }),
     waehle,
     pruefe,
     /** Versatz der Mitte des freien Teils gegen die Fenstermitte (offset für flyTo/easeTo). */

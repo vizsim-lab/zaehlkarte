@@ -8,15 +8,15 @@
 // Was zu einer Kommune gehört, rechnet js/data/kommune.js. Oberfläche in der gewählten Sprache,
 // die Recherche-Texte deutsch (lang="de"); Texte aus den Daten nur über esc() ins HTML.
 import {
-  anteil, dauerDerKommune, dauerQuellenJeKommune, klasseVon, kurzzeitDerKommune, zeitachse,
+  dauerDerKommune, dauerQuellenJeKommune, klasseVon, kurzzeitDerKommune, zeitachse,
 } from "../data/kommune.js";
 import { DAUER_THEMEN } from "../data/dauer.js";
 import { THEMEN } from "../data/modell.js";
 import { standText } from "../map/ebenen.js";
 import { datum, t, zahl } from "../sprache/texte.js";
+import { achsenText, balken, jahresKaestchen } from "./zeitstrahl.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const BLAU = [42, 120, 214]; // Farbe „in der Karte“ (js/map/ebenen.js)
 
 /** Zeile einer Zählart: Name, Zeitstrahl, Umfang; ein Knopf, der die Ansicht umstellt. */
 function zeile({ familie, thema, name, spur, n, titel, von, bis, umriss }) {
@@ -25,41 +25,7 @@ function zeile({ familie, thema, name, spur, n, titel, von, bis, umriss }) {
     <span class="kz-name">${esc(name)}</span><span class="kz-spur" aria-hidden="true">${spur}</span><span class="kz-n">${esc(n)}</span></button>`;
 }
 
-/** Kurzzeitzählungen: ein Kästchen je Jahr der Achse, je dunkler, desto mehr Zählungen. */
-function jahresKaestchen(x, achse) {
-  const max = Math.max(...Object.values(x.jahre));
-  let html = "";
-  for (let j = achse[0]; j <= achse[1]; j += 1) {
-    const n = x.jahre[j] ?? 0;
-    const a = n ? (0.3 + 0.7 * (n / max)).toFixed(2) : 0;
-    html += `<span class="kz-jahr"${n ? ` style="background:rgba(${BLAU.join(",")},${a})"` : ""}></span>`;
-  }
-  return html;
-}
-
-/** Dauerzählstellen: Balken vom ersten bis zum letzten Tag; hell, solange nur Tageswerte der Quelle. */
-function balken(x, achse) {
-  const links = anteil(x.von, achse);
-  const rechts = anteil(x.bis, achse);
-  const tw = x.twBis && x.twBis >= x.von ? anteil(x.twBis < x.bis ? x.twBis : x.bis, achse) : null;
-  const teil = (a, b, klasse) => `<span class="kz-balken${klasse}" style="left:${(a * 100).toFixed(2)}%;width:${(Math.max(b - a, 0.006) * 100).toFixed(2)}%"></span>`;
-  if (tw == null) return teil(links, rechts, "");
-  return teil(links, tw, " kz-balken--tw") + (rechts > tw ? teil(tw, rechts, "") : "");
-}
-
-/** Beschriftung der Achse: erstes und letztes Jahr, dazwischen volle Jahrzehnte mit Abstand zu den Enden. */
-function achsenText(achse) {
-  const spanne = achse[1] + 1 - achse[0];
-  const marken = [[achse[0], 0]];
-  for (let j = Math.ceil((achse[0] + 1) / 10) * 10; j < achse[1]; j += 10) {
-    const a = (j - achse[0]) / spanne;
-    if (a > 0.18 && a < 0.82) marken.push([j, a]);
-  }
-  marken.push([achse[1], 1]);
-  return marken.map(([j, a]) => `<span style="left:${(a * 100).toFixed(1)}%">${j}</span>`).join("");
-}
-
-export function erstelleKommune({ datenlage, manifest, daten, gibDauer, holeDauer, gibtDauer, gibZustand, beiZeile, beiCsv, beiSchliessen }) {
+export function erstelleKommune({ datenlage, manifest, daten, gibDauer, holeDauer, gibtDauer, gibZustand, beiZeile, beiCsv, beiQuelle, beiSchliessen }) {
   const el = document.getElementById("kommune-detail");
   const anzahl = dauerQuellenJeKommune(datenlage);
   const jeAgs = new Map(datenlage.features.map((f) => [f.properties.ags, f.properties]));
@@ -71,6 +37,9 @@ export function erstelleKommune({ datenlage, manifest, daten, gibDauer, holeDaue
 
   el.addEventListener("click", async (e) => {
     if (e.target.closest("[data-schliessen]")) { schliesse(); return; }
+    // Name einer Quelle: das Panel „Quellen im Ausschnitt“ bei ihr öffnen (ganze Quelle, auch Land/Bund)
+    const quelle = e.target.closest("[data-quelle-link]");
+    if (quelle) { beiQuelle?.(quelle.dataset.quelleLink, quelle.dataset.familie); return; }
     const summary = e.target.closest(".kz-datenlage > summary");
     if (summary) { datenlageOffen = !summary.parentElement.open; return; }
     const z = e.target.closest("[data-zeile]");
@@ -148,7 +117,7 @@ export function erstelleKommune({ datenlage, manifest, daten, gibDauer, holeDaue
       <div class="kz-familie-kopf"><span class="kz-familie-name">${esc(name)}</span>${standChip(block, familie, mitZeilen)}</div>
       ${umfang ? `<div class="kz-umfang">${esc(umfang)}</div>` : ""}
       ${inhalt}
-      ${quellen.length ? `<div class="pop-meta kz-quellen" lang="de">${esc(t(quellen.length > 1 ? "kommune.quellen" : "kommune.quelle", { quellen: quellen.join(", ") }))}</div>` : ""}
+      ${quellen.length ? `<div class="pop-meta kz-quellen">${esc(t(quellen.length > 1 ? "kommune.quellen_label" : "kommune.quelle_label"))} ${quellen.map((q) => `<button type="button" class="link-knopf kz-quelle" data-quelle-link="${esc(q.code)}" data-familie="${familie}" lang="de" title="${esc(t("quellen.link", { quelle: q.name }))}">${esc(q.name)}</button>`).join(", ")}</div>` : ""}
     </section>`;
   }
 
@@ -237,8 +206,8 @@ export function erstelleKommune({ datenlage, manifest, daten, gibDauer, holeDaue
         <button class="detail-zu" type="button" data-schliessen aria-label="${esc(t("schliessen"))}">×</button>
       </header>
       ${achse && imKarte ? `<div class="kz-achse" aria-hidden="true"><span></span><span class="kz-achse-skala">${achsenText(achse)}</span><span></span></div>` : ""}
-      ${familieHtml("k", p.kurzzeit, kInhalt, kUmfang, qk.map((q) => q.name))}
-      ${familieHtml("d", p.dauer, dInhalt, dUmfang, (lang?.quellen ?? []).map((q) => q.name))}
+      ${familieHtml("k", p.kurzzeit, kInhalt, kUmfang, qk)}
+      ${familieHtml("d", p.dauer, dInhalt, dUmfang, lang?.quellen ?? [])}
       ${imKarte ? `<p class="kz-tipp">${esc(t("kommune.tipp"))}</p>` : ""}
       ${csvMoeglich ? `<p class="detail-links"><button type="button" class="link-knopf" data-csv>${esc(t("kommune.csv"))}</button></p>` : ""}
       ${datenlageHtml(datenlageOffen ?? !imKarte)}
