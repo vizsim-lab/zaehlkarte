@@ -7,7 +7,10 @@
 # - Werte: Die Seite der LSBB nennt keine Lizenz. Ihr Impressum erlaubt die Weiterverwendung zu
 #   privaten Zwecken und verlangt für eine „öffentliche bzw. kommerzielle Verwendung des Angebots“
 #   allgemein die vorherige Zustimmung – laut Beschluss der Projektleitung vom 08.12.2026 keine
-#   Bedingung für die Zahlen (CLAUDE.md, „Quellen ohne Lizenz“), darum `ohne_lizenz`.
+#   Bedingung für die Zahlen (CLAUDE.md, „Quellen ohne Lizenz“), darum `ohne_lizenz`. In der
+#   Datei selbst steht kein Vermerk zur Nutzung (Prüfung in der CI, 08.12.2026: Zellen,
+#   Textfelder, Kommentare, Kopf- und Fußzeilen; das Blatt „Begleitschreiben“ ist ein Bild mit dem
+#   Hinweis der BASt zur Verwendung der SVZ-Ergebnisse, unten unter `hinweise`).
 nr: 11
 status: live
 adapter: st
@@ -54,3 +57,7 @@ hinweise:
   - >-
     Autobahnen und Bundesstraßen stehen auch bei der BASt (Zählstellen als Punkte), mit denselben
     Werten der SVZ 2021; die Karte zeigt beide.
+  - >-
+    Laut dem Hinweis der BASt im Excel („Begleitschreiben“) eine Momentaufnahme des Jahres 2021,
+    geprägt von der Pandemie (Homeoffice, Grenzschließungen); örtlich teils deutlich andere Werte
+    als bei früheren Zählungen.

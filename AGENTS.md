@@ -1408,6 +1408,10 @@ Entwurf auf dem Branch `verkehrsmengen`: die dritte Familie mit den Kennwerten d
   keine Lizenz; ihr Impressum erlaubt die private Nutzung und verlangt für eine öffentliche
   „des Angebots“ allgemein die vorherige Zustimmung. Laut Beschluss der Projektleitung vom
   08.12.2026 ist das keine Bedingung im Sinne von „Quellen ohne Lizenz“ (unten, „Rechtliches“).
+  In der Datei selbst steht kein Vermerk zu Lizenz oder Nutzung: geprüft am 08.12.2026 in der CI
+  (Zellen, Textfelder, Kommentare, Kopf- und Fußzeilen, Dokumenteigenschaften); das Blatt
+  „Begleitschreiben“ ist ein Bild mit dem „Hinweis zur Verwendung der SVZ-Ergebnisse“ der BASt
+  (Momentaufnahme 2021, Pandemie, Hochwasser), die Fußzeile nennt das auswertende Büro.
 - **Sackgassen (laut svz):** Bremen und Mecklenburg-Vorpommern nur PDF; Hessen nur Viewer und
   PDF, die Herausgabe maschinenlesbarer Daten wurde verweigert; Schleswig-Holstein: WFS nur mit
   dem Netz, für Landes- und Kreisstraßen keine maschinenlesbaren Werte (LBV.SH auf
