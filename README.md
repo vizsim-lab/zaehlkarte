@@ -25,6 +25,8 @@ Verkehrsart auf einer Karte.
 - **Steckbrief je Kommune** (Klick auf ihren Punkt): was es dort gibt – je Familie und
   Verkehrsart mit Zeitraum und Umfang –, dazu die Datenlage: wo es solche Zählungen offen gibt, wo
   sie auf Anfrage herausgegeben wurden und wo eine Anfrage aussichtsreich ist, mit Belegen.
+- **Quellen im Ausschnitt** (Einstieg in der Legende): welche Quelle wo und für welchen Zeitraum
+  zählt – je Quelle ein Zeitstrahl; ein Klick zeigt nur ihre Stellen.
 - **CSV-Download** (nur Quellen mit Lizenz), Oberfläche auf Deutsch und Englisch.
 
 Nur gezählte Werte je Stunde oder je Tag an einer bestimmten Stelle, gleich, wer zählt.

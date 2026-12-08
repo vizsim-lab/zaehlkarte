@@ -69,6 +69,7 @@ export function standardZustand(jahre, quellen) {
     familie: "k", // k Kurzzeitzählungen | d Dauerzählstellen (js/data/dauer.js)
     dthema: "kfz", // Verkehrsart der Dauerzählstellen
     tag: null, // gewählter Tag der Dauerzählstellen (null = je Stelle ihr jüngster Schultag)
+    fokus: null, // Quelle im Fokus (Code der gewählten Zählart; null = alle Quellen) – Panel „Quellen im Ausschnitt“
   };
 }
 
@@ -202,6 +203,7 @@ export function features(eintraege) {
         geometry: { type: "Point", coordinates: [e.stelle.lon, e.stelle.lat] },
         properties: {
           i: e.stelle.index,
+          q: e.stelle.quelle, // Quelle: hervorheben im Panel „Quellen im Ausschnitt“ (js/map/ebenen.js)
           z: e.z.index,
           c: mit ? STUFENFARBEN[e.stufe] : "rgba(255, 255, 255, 0.85)",
           sc: mit ? "rgba(17, 24, 39, 0.45)" : "#8b929c",

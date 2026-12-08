@@ -141,7 +141,7 @@ Diese Datei = die Regeln, die in jeder Session gelten.
 - **`data-tip` nur an Hinweis-Zeichen (ⓘ), nie an Knöpfen oder Links:** der Tooltip fängt
   Klicks darauf ab (Touch). Bedienelemente bekommen `title`/`aria-label`.
 - **REIN halten** (kein DOM, kein window): `js/data/modell.js`, `js/data/dauer.js`, `js/data/kommune.js`,
-  `js/ui/diagramme.js`, `js/utils/permalinkFormat.js`, `js/utils/platzRechnung.js`,
+  `js/data/quellen.js`, `js/ui/diagramme.js`, `js/utils/permalinkFormat.js`, `js/utils/platzRechnung.js`,
   `js/sprache/texte.js` – browserlos getestet.
   Permalink-Kürzel sind Vertrag mit geteilten Links: nie umdeuten, nur ergänzen (die Sprache
   steht nicht im #-Teil, sondern in `?lang=`).

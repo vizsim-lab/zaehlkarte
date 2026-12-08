@@ -29,6 +29,27 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   Anfragetext, die Kurzzeitzählungen der Kommune als CSV und ein Permalink (`k=`, der
   Gemeinde- oder Kreisschlüssel). Aus der Seitenleiste einer Stelle führt ein Link zum Steckbrief
   ihrer Kommune.
+- **Quellen im Ausschnitt** (Einstieg in der Legende unter dem Umschalter: „Im Ausschnitt:
+  5 Quellen · 2.661 Stellen ›“, Permalink `qp=1`): welche Quelle wo und für welchen Zeitraum
+  zählt, für die gewählte Familie und Verkehrsart. Je Quelle eine Zeile mit Zeitstrahl wie im
+  Steckbrief, auf gemeinsamer Achse und gruppiert nach Bund, Ländern und Plattformen (Quellen des
+  Landes und Bündel mehrerer Kommunen) und Kommunen; rechts die Zahl der Stellen im Ausschnitt.
+  Markiert ist, was die Karte gerade zeigt: bei den Kurzzeitzählungen der gewählte Zeitraum
+  (Jahre außerhalb blass), bei den Dauerzählstellen der gewählte Tag bzw. im Standard je Quelle
+  ihr jüngster gezeigter Tag (Strich). Quellen ohne Zählungen im Zeitraum bzw. ohne Werte an dem
+  Tag sind blass. „Im Ausschnitt“ ist der Teil der Karte, den die Legende nicht verdeckt –
+  Seitenleisten zählen nicht, damit Einstieg und Panel dasselbe zählen. Mit der Maus über einer
+  Zeile leuchten ihre Stellen auf (die übrigen werden blass, die Farbe bleibt der Zählwert); ein
+  Klick zeigt **nur diese Quelle** (Chip „Nur: …“ in der Legende und im Panel, Permalink
+  `qf=<code>`) und zoomt auf ihre Stellen, ein zweiter Klick oder das × zeigt wieder alle; ein
+  Wechsel der Familie hebt den Fokus auf. Liegt die Quelle außerhalb des gewählten Zeitraums bzw.
+  Tags, gilt wieder der ganze Zeitraum bzw. je Stelle ihr jüngster Schultag. Aufgeklappt: was die
+  Quelle zählt, Träger, Zeitraum (mit „nur Tageswerte der Quelle bis …“), Umfang, Lizenzen, Link
+  zur Herkunft und bei den Dauerzählstellen der Sprung zu ihrem Standardtag. Darunter die Quellen
+  außerhalb des Ausschnitts (zugeklappt), die Zahl der Quellen der anderen Familie im Ausschnitt
+  (ein Klick stellt um) und, ist nichts im Ausschnitt, die nächste Stelle mit Entfernung. Aus der
+  Seitenleiste einer Stelle („Quelle …: Zeitraum und Stellen“) und aus dem Steckbrief (Namen der
+  Quellen) führt ein Link zur Quelle im Panel. Gerechnet wird in `js/data/quellen.js` (rein).
 - **Dauerzählstellen** (Umschalter „Kurzzeitzählungen | Dauerzählstellen“ oben in der
   Legende): fest eingebaute Zähler in Berlin, Hamburg und Ettlingen, die Dauerzählstellen des
   Landes Baden-Württemberg an Autobahnen, Bundes- und Landesstraßen, die des Freistaats Bayern an
