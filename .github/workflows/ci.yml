@@ -117,6 +117,8 @@ jobs:
     name: Sachsen-Anhalt – Vermerke im Excel (vorübergehend)
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/verkehrsmengen' }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write  # nur für den Entwurf mit den Bildern (unten), danach gelöscht
     defaults:
       run:
         working-directory: pipeline
@@ -130,12 +132,12 @@ jobs:
       - name: Vermerke im Excel suchen
         run: |
           uv run python - <<'PY'
-          import re, sys, tempfile, zipfile
+          import os, re, sys, zipfile
           from pathlib import Path
           import openpyxl, yaml
           from zaehlkarte import abruf
           q = yaml.safe_load(Path("config/quellen/mengen/vm_st.yaml").read_text("utf-8"))
-          ziel = Path(tempfile.mkdtemp()) / "werte.xlsx"
+          ziel = Path(os.environ["RUNNER_TEMP"]) / "werte.xlsx"
           abruf.lade(q["werte_url"], ziel)
           print(f"{q['werte_url']}: {ziel.stat().st_size} Bytes")
           muster = re.compile(r"lizen|licen|nutzung|nutzen|urheber|copyright|©|\(c\)|genehmig|"
@@ -177,14 +179,32 @@ jobs:
                   for t in texte[:40]:
                       print("   ", t[:200])
                   treffer += [(n, t[:400]) for t in texte if muster.search(t)]
+          medien = Path(os.environ["RUNNER_TEMP"]) / "medien"
+          medien.mkdir()
           for n in namen:
               if n.startswith(("xl/media/", "xl/embeddings/")):
                   print(f"{n}: {z.getinfo(n).file_size} Bytes")
+                  (medien / Path(n).name).write_bytes(z.read(n))
           for wo, t in treffer:
               print(f"TREFFER {wo!r}: {t}")
           print(f"{len(treffer)} Treffer")
           sys.exit(1 if treffer or any(n.startswith(("xl/media/", "xl/embeddings/")) for n in namen) else 0)
           PY
+      # Bilder (etwa ein eingescanntes Begleitschreiben) lassen sich hier nicht lesen: als Anhang
+      # eines Release-Entwurfs ablegen – Entwürfe sind nicht öffentlich –, ansehen, dann löschen.
+      - name: Bilder als Release-Entwurf ablegen (nicht öffentlich)
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          bilder=("$RUNNER_TEMP"/medien/*)
+          if [ ${#bilder[@]} -gt 0 ]; then
+            gh release create pruefung-st-excel --draft --repo "$GITHUB_REPOSITORY" \
+              --title "Prüfung Sachsen-Anhalt-Excel (Entwurf, wird gelöscht)" \
+              --notes "Bilder aus dem Ergebnis-Excel der LSBB, nur zum Ansehen; nicht veröffentlichen." \
+              "${bilder[@]}"
+          fi
 
   # Vorübergehend (Branch `verkehrsmengen`, bis „Verkehrsmengen bauen“ auf main liegt und sich direkt
   # starten lässt): den Bau der Verkehrsmengen für die Vorschau von Hand starten –
