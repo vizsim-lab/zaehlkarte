@@ -3,8 +3,9 @@
 //
 // REIN halten (kein DOM, kein window): tests/unit/dauer.test.js prüft es browserlos.
 // Daten aus public/data/dauer/ (pipeline/src/zaehlkarte/dauer/site.py): index.json beim
-// Umschalten (darin je Stelle der jüngste vollständig gezählte Schultag), tage/JJJJ.json erst,
-// wenn ein Tag gewählt ist, NN.json erst beim Klick.
+// Umschalten (darin je Stelle der jüngste vollständig gezählte Schultag), tage/JJJJ_GRUPPE.json
+// erst, wenn ein Tag gewählt ist – nur die Gruppen des gezeigten Themas (der CSV-Export holt alle),
+// NN.json erst beim Klick.
 //
 // Eine Tagessumme gibt es nur, wenn jede Stunde des Tages gezählt ist – null heißt „nicht
 // vollständig gezählt“, nie 0. Keine Mittelwerte, keine Hochrechnung: gezeigt wird ein Tag.
@@ -14,8 +15,9 @@
 import { datum, sprache, t } from "../sprache/texte.js";
 import { STUFENFARBEN, stufe } from "./modell.js";
 
-/** Vertrag mit dauer/index.json (`version`, VERSION in pipeline/src/zaehlkarte/dauer/site.py). */
-export const DAUER_VERSION = 5;
+/** Vertrag mit dauer/index.json (`version`, VERSION in pipeline/src/zaehlkarte/dauer/site.py).
+ *  6: Land je Stelle (`land`) – eine Quelle des Bundes (BASt) hat Stellen in allen Ländern. */
+export const DAUER_VERSION = 6;
 
 // Gruppen, wie die Quellen sie zählen – in den Daten nie ineinander gemischt: Berlins und
 // Ettlingens „Lkw“ und Hamburgs „Schwerverkehr“ sind je eine Klasse des Detektors, keine der
@@ -75,15 +77,19 @@ const gueltigesDatum = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") && isoAus(
 export function entpackeDauer(index) {
   const f = index.stellen.felder;
   const gruppen = index.gruppen ?? ["kfz"];
+  const landDerQuelle = new Map(index.quellen.map((q) => [q.code, q.land]));
   const stellen = index.stellen.werte.map((r, i) => {
     const s = Object.fromEntries(f.map((k, j) => [k, r[j]]));
-    return { ...s, index: i, gruppen: gruppen.filter((_, b) => (s.g & (1 << b)) !== 0) };
+    return { ...s, land: s.land ?? landDerQuelle.get(s.quelle) ?? null, index: i, gruppen: gruppen.filter((_, b) => (s.g & (1 << b)) !== 0) };
   });
+  // Länder je Quelle: ihr eigenes, bei einer Quelle des Bundes die Länder ihrer Stellen
+  const laender = new Map(index.quellen.map((q) => [q.code, new Set(q.land ? [q.land] : [])]));
+  for (const s of stellen) if (s.land) laender.get(s.quelle)?.add(s.land);
   return {
     ...index,
     stellen,
     quellen: index.quellen.map((q) => q.code),
-    quellenMeta: index.quellen,
+    quellenMeta: index.quellen.map((q) => ({ ...q, laender: [...(laender.get(q.code) ?? [])].sort() })),
     // Zeitraum je Quelle und Gruppe: Hamburg zählt Schwerverkehr länger als Kfz (Stunden der
     // Quelle verfallen nach zwei Monaten) – außerhalb fehlt die Gruppe, statt „nicht vollständig“
     zeitraeume: new Map(index.quellen.map((q) => [q.code, q.zeitraeume ?? {}])),
@@ -123,7 +129,8 @@ export function themaIn(d, thema) {
 }
 
 /** Ortsname einer Quelle: „Hamburg (Kfz, Wärmebildkameras)“ -> „Hamburg“. */
-const ort = (q) => q.name.replace(/\s*\(.*\)\s*$/, "");
+/** Ort einer Quelle: ihr Name ohne den Zusatz in Klammern („Berlin (Rad-Zählstellen)“ -> „Berlin“). */
+export const ort = (q) => q.name.replace(/\s*\(.*\)\s*$/, "");
 
 /**
  * Themen mit mehreren Klassen (Lkw/Schwerverkehr): je Gruppe der Daten die Orte, deren Quellen
@@ -168,11 +175,23 @@ export function quellenOhneTag(d, thema, iso) {
   return out;
 }
 
-/** Tagtyp je Land der Quellen, die den Tag abdecken: [{ land, typ }] (gleiche Typen zusammen). */
+/** Tagtyp je Land der Quellen, die den Tag abdecken: [{ land, typ }] (gleiche Typen zusammen);
+ *  eine Quelle des Bundes bringt die Länder ihrer Stellen mit. */
 export function tagtypen(d, iso) {
-  const laender = [...new Set(d.quellenMeta.filter((q) => q.von <= iso && iso <= q.bis).map((q) => q.land))];
+  const aktiv = d.quellenMeta.filter((q) => q.von <= iso && iso <= q.bis);
+  const laender = [...new Set(aktiv.flatMap((q) => q.laender ?? (q.land ? [q.land] : [])))].sort();
   const liste = (laender.length ? laender : [d.quellenMeta[0]?.land]).map((land) => ({ land, typ: tagtyp(d, land, iso) }));
   return new Set(liste.map((x) => x.typ)).size === 1 ? [{ land: null, typ: liste[0].typ }] : liste;
+}
+
+/** Tagtypen zusammengefasst: je Typ die Länder ([{ typ, laender }], in der Folge der Typen). */
+export function tagtypenGruppiert(typen) {
+  const je = new Map();
+  for (const x of typen) {
+    if (!je.has(x.typ)) je.set(x.typ, []);
+    if (x.land) je.get(x.typ).push(x.land);
+  }
+  return [...je].map(([typ, laender]) => ({ typ, laender }));
 }
 
 /**
@@ -185,6 +204,30 @@ export function ausTageswert(d, s, g, iso) {
 }
 
 /** Tagessumme einer Stelle am Tag aus der Jahresdatei (null = nicht vollständig gezählt). */
+/**
+ * Jahresdateien für einen gewählten Tag (Vertrag 6: je Jahr und Gruppe eine Datei, `tage_gruppen`
+ * sagt, welche es gibt): die Pfade der `gruppen`, für die es im Jahr Werte gibt.
+ */
+export function tageDateien(d, jahr, gruppen) {
+  const da = d.tage_gruppen?.[String(jahr)] ?? [];
+  return gruppen.filter((g) => da.includes(g))
+    .map((g) => ({ gruppe: g, pfad: d.dateien.tage.replace("{jahr}", String(jahr)).replace("{gruppe}", g) }));
+}
+
+/** Die geladenen Dateien eines Jahres ({ jahr, tage, gruppe, werte }) -> { jahr, tage, werte: { gruppe: … } }. */
+export function jahrAusTeilen(jahr, teile) {
+  const werte = {};
+  let tage = null;
+  for (const teil of teile) {
+    werte[teil.gruppe] = teil.werte;
+    tage = teil.tage;
+  }
+  return { jahr: Number(jahr), tage, werte };
+}
+
+/** Die Gruppen eines Themas (Lkw/Schwerverkehr: beide Klassen der Detektoren). */
+export const gruppenDesThemas = (thema) => DAUER_THEMEN[thema]?.gruppen ?? [];
+
 export function wertAm(jahr, stelle, g, iso) {
   const reihe = jahr?.werte?.[g]?.[stelle.index];
   if (!reihe) return null;
@@ -284,6 +327,7 @@ export function featuresDauer(eintraege) {
         geometry: { type: "Point", coordinates: [e.stelle.lon, e.stelle.lat] },
         properties: {
           i: e.stelle.index,
+          q: e.stelle.quelle, // Quelle: hervorheben im Panel „Quellen im Ausschnitt“ (js/map/ebenen.js)
           c: mit ? STUFENFARBEN[e.stufe] : "rgba(255, 255, 255, 0.85)",
           sc: mit ? "rgba(17, 24, 39, 0.55)" : "#8b929c",
           r: mit ? 2.6 + e.stufe * 0.7 : 2.6,
@@ -347,7 +391,7 @@ export function csvDauer(d, jahr, iso, lizenzVon) {
     const q = d.quellenMeta.find((x) => x.code === s.quelle);
     zeilen.push([
       s.quelle, s.id, s.name, s.abschnitt, s.richtung, s.lon, s.lat, iso,
-      t(`tag.${tagtyp(d, q?.land, iso)}`, {}, "de"),
+      t(`tag.${tagtyp(d, s.land ?? q?.land, iso)}`, {}, "de"),
       ...d.gruppen.flatMap((g) => zweiSpalten(d, s, g, iso, hatGruppe(s, g) ? wertAm(jahr, s, g, iso) : null)),
       lizenz,
     ].map(csvFeld).join(";"));

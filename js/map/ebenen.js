@@ -210,6 +210,20 @@ export function setzeAuswahl(map, stelle) {
     : LEER);
 }
 
+/**
+ * Stellen einer Quelle hervorheben (Maus über ihrer Zeile im Panel „Quellen im Ausschnitt“): die
+ * übrigen Stellen werden blass – Farbe und Größe bleiben, die Farbe ist der Zählwert. null: alle wie
+ * gewohnt. Die Quelle steht in jedem Punkt (`q`, features in js/data/modell.js bzw. dauer.js).
+ */
+export function hebeHervor(map, code) {
+  const deckkraft = code ? ["case", ["==", ["get", "q"], code], 1, 0.12] : 1;
+  for (const id of ["stellen-kreis", "dauer-kreis"]) {
+    if (!map.getLayer(id)) continue;
+    map.setPaintProperty(id, "circle-opacity", deckkraft);
+    map.setPaintProperty(id, "circle-stroke-opacity", deckkraft);
+  }
+}
+
 /** Ebene Datenlage: sichtbar oder nicht – alle Kommunen, gleich welche Zählart gewählt ist. */
 export function setzeDatenlage(map, sichtbar) {
   for (const id of ["datenlage-kreis", "datenlage-text"]) {

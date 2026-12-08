@@ -109,6 +109,7 @@ FragDenStaat.
 | Lübeck | SH | erhoben – Anfrage aussichtsreich |  | Anfrage nach allen Zählungen seit 2015, am besten als Export aus der Zählplattform (CSV/XLSX) |
 | Magdeburg | ST | auf Anfrage herausgegeben | vorhanden, Werte nicht offen | Die Zählungen seit 2012 digital (CSV/XLSX statt PDF auf CD) und mit offener Lizenz anfragen |
 | Main-Kinzig-Kreis | HE | – | vorhanden, Werte nicht offen |  |
+| Mainz | RP | – | vorhanden, Werte nicht offen |  |
 | Mannheim | BW | – | in der Karte |  |
 | Marburg | HE | erhoben – Anfrage aussichtsreich | vorhanden, Werte nicht offen | Anfrage nach den Knotenpunktzählungen für MoVe 35 und allen weiteren Zählungen und Seitenradar-Messungen seit 2015, als Tabelle oder Export der Geräte |
 | Marl | NW | erhoben – Anfrage aussichtsreich |  | Anfrage nach den Zählwerten der städtischen Zählstellen 2015, 2021 und 2025 und den Knotenpunktzählungen seit 2015 |
@@ -127,7 +128,7 @@ FragDenStaat.
 | Odenwaldkreis | HE | – | vorhanden, Werte nicht offen |  |
 | Offenbach am Main | HE | – | vorhanden, Werte nicht offen |  |
 | Offenburg | BW | – | in der Karte |  |
-| Oldenburg (Oldb) | NI | erhoben – Anfrage aussichtsreich | vorhanden, Werte nicht offen | Anfrage nach den Zählungen in Ofenerdiek und den übrigen Zählungen seit 2017 als Export (Werte je Intervall und Richtung), mit Lizenz |
+| Oldenburg (Oldb) | NI | erhoben – Anfrage aussichtsreich | nur Summen oder Mittelwerte offen | Anfrage nach den Zählungen in Ofenerdiek und den übrigen Zählungen seit 2017 als Export (Werte je Intervall und Richtung), mit Lizenz |
 | Osnabrück | NI | vorhanden, aber ohne Lizenz | offen, nicht in der Karte | Anfrage nach allen Seitenradar-Messungen und Zählungen seit 2015 in derselben Form, mit Lage der Messstellen und einer Lizenz |
 | Ostalbkreis | BW | – | in der Karte |  |
 | Paderborn | NW | auf Anfrage herausgegeben | vorhanden, Werte nicht offen | Anfrage nach den gezählten Werten der Zählung 2018 (je Intervall und Strom) und allen Zählungen seit 2015 an die Stadt Paderborn |
@@ -149,7 +150,7 @@ FragDenStaat.
 | Rotenburg (Wümme) | NI | – | vorhanden, aber ohne Lizenz |  |
 | Rödermark | HE | – | vorhanden, Werte nicht offen |  |
 | Rüsselsheim am Main | HE | nichts offen | offen, nicht in der Karte | Anfrage nach den Kurzzeitzählungen seit 2015 und nach einem Archiv der Detektordaten (Stundenwerte) |
-| Saarbrücken | SL | erhoben – Anfrage aussichtsreich |  | Anfrage nach den Zählungen für den Mobilitätsplan 2040 und nach älteren Zählungen |
+| Saarbrücken | SL | erhoben – Anfrage aussichtsreich | in der Karte | Anfrage nach den Zählungen für den Mobilitätsplan 2040 und nach älteren Zählungen |
 | Salzgitter | NI | erhoben – Anfrage aussichtsreich |  | Anfrage nach dieser Zählung und weiteren Zählungen der Stadt (Werte je Stunde und Richtung), mit Lizenz |
 | Samtgemeinde Gellersen | NI | – | vorhanden, aber ohne Lizenz |  |
 | Schmölln | TH | – | vorhanden, Werte nicht offen |  |
@@ -2060,9 +2061,9 @@ Verkehrsmengen sind Umweltinformationen: Sie bestimmen die Belastung durch Lärm
 
 ## Landkreis Mayen-Koblenz (RP) – Dauerzählstellen vorhanden, Werte nicht offen
 
-**Lage:** 30 Rad-Dauerzählstellen, eingerichtet ab 16. November 2026 an Radwegen und viel befahrenen Straßen (überwiegend Induktionsschleifen, vereinzelt Kamera oder Radar), Auswertung nach Richtung und Tageszeit; geplant ist eine interaktive Online-Karte mit Dashboards – Werte noch nicht veröffentlicht
+**Lage:** 30 Rad-Dauerzählstellen an Radwegen und viel befahrenen Straßen (überwiegend Induktionsschleifen, vereinzelt Kamera oder Radar), Einbau ab 16. November 2026, Anfang Dezember weitgehend abgeschlossen; Auswertung nach Richtung und Tageszeit, die Werte fließen in die urbane Datenplattform des Kreises, ein Dashboard für alle ist ab Januar 2027 angekündigt – Werte noch nicht veröffentlicht, von offenen Daten ist keine Rede
 
-**Belege:** [Landkreis richtet 30 dauerhafte Radzählstellen ein (November 2026)](https://www.kvmyk.de/aktuelles/pressemeldungen-2026/2026-11/landkreis-richtet-30-dauerhafte-radzaehlstellen-ein/)
+**Belege:** [Landkreis richtet 30 dauerhafte Radzählstellen ein (November 2026)](https://www.kvmyk.de/aktuelles/pressemeldungen-2026/2026-11/landkreis-richtet-30-dauerhafte-radzaehlstellen-ein/) · [Radzählung im Kreis Mayen-Koblenz (Antenne Koblenz, Dezember 2026)](https://antenne-koblenz.de/radzaehlung-im-kreis-mayen-koblenz-und-brueckenarbeiten-an-der-a48/)
 
 
 ## Landkreis Mecklenburgische Seenplatte (MV) – Dauerzählstellen vorhanden, Werte nicht offen
@@ -2347,6 +2348,13 @@ Verkehrsmengen sind Umweltinformationen: Sie bestimmen die Belastung durch Lärm
 **Lage:** Rad-Zählstellen an 13 Standorten im Kreis (von Bad Orb bis Sinntal) – Werte nur im Zählportal des Landes, ohne Lizenzangabe
 
 **Belege:** [Radverkehr (mkk.de)](https://www.mkk.de/aktuelles/themen_1/radverkehr/radverkehr.html)
+
+
+## Mainz (RP) – Dauerzählstellen vorhanden, Werte nicht offen
+
+**Lage:** rund 30 Rad-Zählstellen (Zählschleifen) im Stadtgebiet, laut Antwort der Stadt vom März 2026 fast alle gebaut und im Dauermessbetrieb, aber noch nicht im Regelbetrieb (Werte werden noch aufbereitet und kalibriert); geplant sind Anzeigestelen und eine Weboberfläche, auf der alle die Zahlen ansehen können – von offenen Daten ist keine Rede, Werte noch nicht veröffentlicht
+
+**Belege:** [Antwort auf die Anfrage 0182/2026 zu Fahrrad-Messstellen (März 2026)](https://bi.mainz.de/getfile.php?id=330574&type=do) · [30 Messstellen: So sollen Radfahrer in Mainz gezählt werden (Allgemeine Zeitung)](https://www.allgemeine-zeitung.de/lokales/mainz/stadt-mainz/30-messstellen-so-sollen-radfahrer-in-mainz-gezaehlt-werden-5299130)
 
 
 ## Mannheim (BW) – Dauerzählstellen in der Karte
@@ -2779,7 +2787,7 @@ Verkehrsmengen sind Umweltinformationen: Sie bestimmen die Belastung durch Lärm
 
 **Weg:** FragDenStaat, Niedersächsisches UIG
 
-**Dauerzählstellen (vorhanden, Werte nicht offen):** Rad-Zählsäule am Pophankenweg seit Februar 2023 (Werte nicht als Daten veröffentlicht); Passantenzählung des Innenstadtmanagements an vier Standorten der Fußgängerzone, veröffentlicht nur als Monatswerte
+**Dauerzählstellen (nur Summen oder Mittelwerte offen):** Rad-Zählstellen der Stadt: seit November 2025 offener Datensatz „Radzähldaten“ (dl-de/by-2-0), je Zählstelle aber nur Monatswerte und der Zwischenstand des laufenden Tages, keine Werte je Stunde oder Tag; Passantenzählung des Innenstadtmanagements an vier Standorten der Fußgängerzone, veröffentlicht nur als Monatswerte
 
 **Kontakt:** [FragDenStaat](https://fragdenstaat.de/behoerden/?q=Stadt+Oldenburg)
 
@@ -2801,7 +2809,7 @@ Bitte nennen Sie mir außerdem, unter welchen Bedingungen ich die Daten weiterve
 Verkehrsmengen sind Umweltinformationen: Sie bestimmen die Belastung durch Lärm und Luftschadstoffe und gehen in Lärmkartierung und Luftreinhalteplanung ein.
 ```
 
-**Belege:** [Verkehrszählung Ofenerdiek](https://www.oldenburg.de/startseite/stadtraum/verkehr-mobilitaet/oeffentliche-verkehrsmittel/bahn/bahnuebergang-am-stadtrand/verkehrszaehlung-ofenerdiek.html) · [Zählsäule am Pophankenweg](https://www.oldenburg.de/startseite/stadtraum/verkehr-mobilitaet/radverkehr/woran-wir-noch-arbeiten/konkretes-aus-dem-rad-und-fussverkehrsprogramm/fahrradzaehlstation/radzaehlsaeule-am-pophankenweg-1.html) · [City: Passantenfrequenzen](https://www.oldenburg.de/startseite/wirtschaft/standort-oldenburg/innenstadtmanagement/city-passantenfrequenzen.html)
+**Belege:** [Verkehrszählung Ofenerdiek](https://www.oldenburg.de/startseite/stadtraum/verkehr-mobilitaet/oeffentliche-verkehrsmittel/bahn/bahnuebergang-am-stadtrand/verkehrszaehlung-ofenerdiek.html) · [Radzähldaten (Open Data Oldenburg)](https://opendata.oldenburg.de/dataset/radz%C3%A4hldaten) · [Zählsäule am Pophankenweg](https://www.oldenburg.de/startseite/stadtraum/verkehr-mobilitaet/radverkehr/woran-wir-noch-arbeiten/konkretes-aus-dem-rad-und-fussverkehrsprogramm/fahrradzaehlstation/radzaehlsaeule-am-pophankenweg-1.html) · [City: Passantenfrequenzen](https://www.oldenburg.de/startseite/wirtschaft/standort-oldenburg/innenstadtmanagement/city-passantenfrequenzen.html)
 
 
 ## Osnabrück (NI) – vorhanden, aber ohne Lizenz
@@ -3185,6 +3193,8 @@ Verkehrsmengen sind Umweltinformationen: Sie bestimmen die Belastung durch Lärm
 
 **Weg:** FragDenStaat, SIFG
 
+**Dauerzählstellen (in der Karte):** Passantenzählung in der Bahnhofstraße (Fußgängerzone): die gezählten Personen je Tag, in Wochenzeilen seit 2022 (dazu eine Woche 2019), als CSV im Open-Data-Portal der Stadt (seit November 2026, jährlich ergänzt); keine Stunden
+
 **Kontakt:** [FragDenStaat](https://fragdenstaat.de/behoerden/?q=Landeshauptstadt+Saarbr%C3%BCcken)
 
 **Anfragetext** – Betreff: Ergebnisse von Verkehrszählungen (Knotenpunkte und Querschnitte) seit 2015
@@ -3205,7 +3215,7 @@ Bitte nennen Sie mir außerdem, unter welchen Bedingungen ich die Daten weiterve
 Verkehrsmengen sind Umweltinformationen: Sie bestimmen die Belastung durch Lärm und Luftschadstoffe und gehen in Lärmkartierung und Luftreinhalteplanung ein.
 ```
 
-**Belege:** [Mobilitätsplan 2040](https://mobilitaetsplan.saarbruecken.de/analyse_grundlagen/verkehrserhebungen) · [SIFG (Datenschutz Saarland)](https://www.datenschutz.saarland.de/fileadmin/user_upload/uds/informationsfreiheit/IFG_Flyer_web.pdf)
+**Belege:** [Mobilitätsplan 2040](https://mobilitaetsplan.saarbruecken.de/analyse_grundlagen/verkehrserhebungen) · [SIFG (Datenschutz Saarland)](https://www.datenschutz.saarland.de/fileadmin/user_upload/uds/informationsfreiheit/IFG_Flyer_web.pdf) · [Passantenfrequenz Bahnhofstraße (Open Data Saarbrücken)](https://opendata.saarbruecken.de/dataset/passantenfrequenz-bahnhofstra%C3%9Fe-2019-2026)
 
 
 ## Salzgitter (NI) – erhoben – Anfrage aussichtsreich

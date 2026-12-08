@@ -12,19 +12,22 @@
 // Sprache (DE Standard, EN wählbar): js/sprache/ – nach einem Wechsel wird neu gezeichnet.
 // Kommunen der Datenlage: in beiden Ansichten; ein Klick öffnet ihren Steckbrief (js/ui/kommune.js,
 // beide Zählarten) – eine Zeile dort stellt Zählart und Verkehrsart um und zeigt die Stellen.
+// Quellen im Ausschnitt (js/ui/quellen.js, Einstieg in der Legende, Permalink qp=1): welche Quelle
+// wo und für welchen Zeitraum zählt; eine Zeile setzt die Quelle in den Fokus (qf=) – die Karte
+// zeigt dann nur ihre Stellen, bis man den Fokus aufhebt oder die Zählart wechselt.
 import { Map as Karte } from "./js/lib/maplibre.js";
-import { gibtDauer, gibtMengen, ladeDauer, ladeMengen, ladeStart, mengenUrl } from "./js/data/laden.js";
+import { gibtDauer, gibtMengen, ladeDauer, ladeDauerJahr, ladeMengen, ladeStart, mengenUrl } from "./js/data/laden.js";
 import { TAGE, ansicht, csv, entpacke, features, lizenzFuerCsv, standardZustand, zaehleKlassen, zaehlen } from "./js/data/modell.js";
 import { dauerQuellenJeKommune, kommuneDerDauerstelle, kommuneDerStelle } from "./js/data/kommune.js";
 import {
-  ansichtDauer, ansichtJuengster, csvDauer, csvDauerJuengster, entpackeDauer, featuresDauer, imJuengsten, tagDerStelle,
-  tagImZeitraum, themaFuerKommune, themaIn, zaehleDauer,
+  ansichtDauer, ansichtJuengster, csvDauer, csvDauerJuengster, entpackeDauer, featuresDauer, gruppenDesThemas, imJuengsten,
+  tagDerStelle, tagImZeitraum, tageJeQuelle, themaFuerKommune, themaIn, zaehleDauer,
 } from "./js/data/dauer.js";
 import { entpackeMengen, themaIn as mengenThemaIn } from "./js/data/mengen.js";
 import { addBasemapTerrain } from "./js/map/basemapTerrain.js";
 import {
-  MENGEN_EBENEN, bindeHover, fuegeEbenenHinzu, fuegeMengenHinzu, setzeAuswahl, setzeAuswahlForm, setzeDatenlage, setzeDauer,
-  setzeFamilie, setzeMengenThema, setzeStellen,
+  MENGEN_EBENEN, bindeHover, fuegeEbenenHinzu, fuegeMengenHinzu, hebeHervor, setzeAuswahl, setzeAuswahlForm,
+  setzeDatenlage, setzeDauer, setzeFamilie, setzeMengenThema, setzeStellen,
 } from "./js/map/ebenen.js";
 import { t } from "./js/sprache/texte.js";
 import { bindeUmschalter, ersteSprache, wendeAn } from "./js/sprache/umschalter.js";
@@ -35,6 +38,7 @@ import { erstelleLegende } from "./js/ui/legende.js";
 import { erstelleMengenDetail } from "./js/ui/mengendetail.js";
 import { setupMobileLayout } from "./js/ui/mobileLayout.js";
 import { erstellePlatz } from "./js/ui/platz.js";
+import { erstelleQuellen } from "./js/ui/quellen.js";
 import { addNavigationControl, beschrifteSteuerung, setupMapPanel } from "./js/ui/setupMapPanel.js";
 import { setupTooltips } from "./js/ui/tooltip.js";
 import { setupPhotonGeocoder } from "./js/utils/geocoder.js";
@@ -80,9 +84,8 @@ async function start() {
 
   let eintraege = [];
   let jeStelle = new Map();
-  // Dauerzählstellen: entpackte dauer/index.json, Jahresdatei des Tags, Einträge je Stelle
+  // Dauerzählstellen: entpackte dauer/index.json, Einträge je Stelle
   let dauer = null;
-  let dauerJahr = null;
   let dauerEintraege = [];
   let jeDauer = new Map();
   // Verkehrsmengen: entpackte mengen/index.json (die Werte stehen in den Kacheln)
@@ -99,6 +102,7 @@ async function start() {
     gibZustand: () => zustand,
     kommuneVon: (s) => kommuneDerStelle(datenlage, s),
     beiKommune: (ags) => oeffneKommune(ags),
+    beiQuelle: (code) => oeffneQuellen({ quelle: code }),
     beiSchliessen: () => { setzeAuswahl(karte, null); merkeLink(); },
     beiWechsel: () => merkeLink(),
   });
@@ -108,6 +112,7 @@ async function start() {
     gibTag: (s) => (dauer ? tagDerStelle(dauer, zustand, s) : null),
     kommuneVon: (s) => kommuneDerDauerstelle(datenlage, s, dauerQuellen),
     beiKommune: (ags) => oeffneKommune(ags),
+    beiQuelle: (code) => oeffneQuellen({ quelle: code }),
     beiTag: (iso) => tagWechseln(iso),
     beiStelle: (s) => oeffneDauer(s),
     beiSchliessen: () => { setzeAuswahl(karte, null); merkeLink(); },
@@ -124,6 +129,7 @@ async function start() {
     gibZustand: () => zustand,
     beiZeile: (z) => zeigeInKarte(z),
     beiCsv: (p) => csvKommune(p),
+    beiQuelle: (code, familie) => oeffneQuellen({ quelle: code, familie }),
     beiSchliessen: () => merkeLink(),
   });
   const legende = erstelleLegende({
@@ -132,10 +138,103 @@ async function start() {
     tagWechseln: (iso) => tagWechseln(iso),
     dauerModus: (m) => dauerModus(m),
     gibZoom: () => karte.getZoom(),
+    oeffneQuellen: () => oeffneQuellen(),
+    fokusAus: () => setzeFokus(null),
   });
   karte.on("zoomend", () => legende.zoomGeaendert());
   // Panels nehmen Rücksicht: Legende klappt bei Platzmangel zu, Auswahl bleibt sichtbar (js/ui/platz.js)
   const platz = erstellePlatz(karte);
+  const quellen = erstelleQuellen({
+    manifest, daten, datenlage,
+    gibDauer: () => dauer,
+    holeDauer: () => holeDauer(),
+    gibtDauer: () => gibtDauer(),
+    gibZustand: () => zustand,
+    gibAusschnitt: () => sichtbarerAusschnitt(),
+    gibMitte: () => { const c = karte.getCenter(); return [c.lng, c.lat]; },
+    gibTag: () => tagJetzt(),
+    gibGezeigteTage: () => (dauer ? new Map(tageJeQuelle(dauer, dauerEintraege).map((o) => [o.quelle.code, o])) : null),
+    beiHover: (code) => hebeHervor(karte, code),
+    beiZeile: (q) => zeigeQuelle(q),
+    beiFokus: (code) => setzeFokus(code),
+    beiFamilie: (f) => familieWechseln(f),
+    beiTag: (iso) => tagWechseln(iso),
+    beiFlug: (lngLat) => karte.flyTo({ center: lngLat, zoom: Math.max(karte.getZoom(), 11), offset: platz.versatz() }),
+    beiSchliessen: () => { hebeHervor(karte, null); merkeLink(); },
+  });
+  // Karte bewegt: der Einstieg in der Legende zählt, was zu sehen ist; ein offenes Panel folgt
+  karte.on("moveend", () => {
+    legende.setzeEinstieg(quellen.zahlen());
+    quellen.ausschnittGeaendert();
+  });
+
+  /** Sichtbarer Teil der Karte [[W, S], [O, N]] – ohne die Fläche unter der Legende. Seitenleisten
+   *  zählen nicht: sonst zählte das Panel weniger als der Einstieg in der Legende, sobald es aufgeht. */
+  function sichtbarerAusschnitt() {
+    const f = platz.freiOhnePanel();
+    if (f.rechts - f.links >= 40 && f.unten - f.oben >= 40) {
+      const sw = karte.unproject([f.links, f.unten]);
+      const ne = karte.unproject([f.rechts, f.oben]);
+      return [[sw.lng, sw.lat], [ne.lng, ne.lat]];
+    }
+    const b = karte.getBounds();
+    return [[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]];
+  }
+
+  /** Quelle im Fokus (Code der gewählten Zählart, null: alle) – nur der Zustand, gezeichnet wird danach.
+   *  Kurzzeitzählungen filtert das Modell über zustand.quellen, Dauerzählstellen zeichne(). */
+  function fokusSetzen(code) {
+    zustand.fokus = code ?? null;
+    zustand.quellen = new Set(code && zustand.familie === "k" ? [code] : daten.quellen);
+  }
+
+  async function setzeFokus(code) {
+    fokusSetzen(code);
+    legende.zeichne();
+    await zeichne();
+  }
+
+  /** Panel „Quellen im Ausschnitt“ (Legende, Seitenleiste einer Stelle, Steckbrief, Permalink qp=1);
+   *  `quelle`: diese Zeile aufklappen, `familie`: vorher dorthin umschalten (aus dem Steckbrief). */
+  async function oeffneQuellen({ quelle = null, familie = null } = {}) {
+    if (familie && familie !== zustand.familie) await familieWechseln(familie);
+    // zählt die Quelle die gewählte Verkehrsart nicht, auf eine umstellen, die sie zählt
+    const thema = quelle ? quellen.themaFuer(quelle) : null;
+    if (thema && thema !== (zustand.familie === "d" ? zustand.dthema : zustand.thema)) {
+      if (zustand.familie === "d") zustand.dthema = thema; else zustand.thema = thema;
+      legende.zeichne();
+      await zeichne();
+    }
+    detail.schliesse();
+    dauerDetail.schliesse();
+    kommune.schliesse();
+    setzeAuswahl(karte, null);
+    quellen.zeige({ quelle });
+    merkeLink();
+    // klappt die Legende dafür zu (js/ui/platz.js), ist danach mehr zu sehen
+    requestAnimationFrame(() => {
+      legende.setzeEinstieg(quellen.zahlen());
+      quellen.zeichne();
+    });
+  }
+
+  /**
+   * Zeile im Panel: nur diese Quelle zeigen und auf ihre Stellen zoomen, ein zweiter Klick zeigt wieder
+   * alle. Liegt die Quelle außerhalb des gewählten Zeitraums (Kurzzeit) bzw. Tags (Dauer), gilt wieder
+   * der ganze Zeitraum bzw. je Stelle ihr jüngster Schultag – wie bei einer Zeile des Steckbriefs.
+   */
+  async function zeigeQuelle(q) {
+    if (!q) return;
+    if (zustand.fokus === q.code) { await setzeFokus(null); return; }
+    if (q.familie === "d") {
+      if (zustand.tag && (zustand.tag < q.zeit.von || zustand.tag > q.zeit.bis)) zustand.tag = null;
+    } else if (q.zeit.von != null && (zustand.jahre[1] < q.zeit.von || zustand.jahre[0] > q.zeit.bis)) {
+      zustand.jahre = [...daten.jahre];
+    }
+    await setzeFokus(q.code);
+    if (platz.mobil()) quellen.schliesse(); // auf dem Handy die Karte frei machen
+    if (q.umriss) karte.fitBounds(q.umriss, { padding: platz.rand(), maxZoom: 14, duration: 700 });
+  }
 
   async function holeDauer() {
     if (!dauer) {
@@ -168,6 +267,7 @@ async function start() {
     }
     legende.hinweis(null);
     zustand.familie = f;
+    fokusSetzen(null); // die Codes der Quellen gelten je Zählart
     detail.schliesse();
     dauerDetail.schliesse();
     mengenDetail.schliesse();
@@ -210,19 +310,19 @@ async function start() {
       const tag = tagJetzt();
       if (tag == null) {
         // Standard: je Stelle ihr jüngster Schultag – steht in dauer/index.json, keine Jahresdatei
-        dauerJahr = null;
         dauerEintraege = ansichtJuengster(dauer, zustand);
       } else {
         let jahr = null;
         try {
-          jahr = await ladeDauer(dauer.dateien.tage.replace("{jahr}", tag.slice(0, 4)));
+          jahr = await ladeDauerJahr(dauer, tag.slice(0, 4), gruppenDesThemas(zustand.dthema));
         } catch (err) {
           legende.hinweis(t("familie.d_fehlt", { fehler: err.message }));
         }
         if (nr !== zeichneNr) return;
-        dauerJahr = jahr;
         dauerEintraege = ansichtDauer(dauer, zustand, jahr, tag);
       }
+      // Quelle im Fokus: nur ihre Stellen (Kurzzeitzählungen filtert das Modell über zustand.quellen)
+      if (zustand.fokus) dauerEintraege = dauerEintraege.filter((e) => e.stelle.quelle === zustand.fokus);
       jeDauer = new Map(dauerEintraege.map((e) => [e.stelle.index, e]));
       setzeDauer(karte, featuresDauer(dauerEintraege));
       legende.zeichneDauer(tag, zaehleDauer(dauerEintraege), dauerEintraege);
@@ -235,6 +335,9 @@ async function start() {
       detail.aktualisiere();
     }
     kommune.markiere();
+    legende.setzeEinstieg(quellen.zahlen());
+    legende.setzeFokus(zustand.fokus ? quellen.name(zustand.familie, zustand.fokus) : null);
+    quellen.zeichne();
     merkeLink();
     document.documentElement.dataset.gezeichnet = String(nr);
   }
@@ -246,7 +349,7 @@ async function start() {
       const c = karte.getCenter();
       const stelle = zustand.familie === "d" ? dauerDetail.stelle?.id : zustand.familie === "v" ? null : detail.stelle?.id;
       const hash = kodiere(zustand, standard, { zoom: karte.getZoom(), lat: c.lat, lon: c.lng }, stelle ?? null,
-        kommune.offen ? kommune.ags : null);
+        kommune.offen ? kommune.ags : null, quellen.offen);
       history.replaceState(null, "", `#${hash}`); // ?lang= bleibt stehen
     }, 250);
   }
@@ -255,6 +358,7 @@ async function start() {
   /** Abschnitt der Verkehrsmengen (Eigenschaften und Form aus der Kachel). */
   function oeffneMenge(f) {
     kommune.schliesse();
+    quellen.schliesse();
     detail.schliesse();
     dauerDetail.schliesse();
     setzeAuswahl(karte, null);
@@ -266,6 +370,7 @@ async function start() {
   function oeffneStelle(s, zaehlung = null) {
     kommune.schliesse();
     mengenDetail.schliesse();
+    quellen.schliesse();
     detail.zeige(s, zaehlung ?? jeStelle.get(s.index)?.z.index ?? null);
     setzeAuswahl(karte, s);
     platz.waehle([s.lon, s.lat]);
@@ -274,6 +379,7 @@ async function start() {
 
   function oeffneDauer(s) {
     kommune.schliesse();
+    quellen.schliesse();
     detail.schliesse();
     mengenDetail.schliesse();
     dauerDetail.zeige(s);
@@ -287,6 +393,7 @@ async function start() {
     detail.schliesse();
     dauerDetail.schliesse();
     mengenDetail.schliesse();
+    quellen.schliesse();
     setzeAuswahlForm(karte, null);
     setzeAuswahl(karte, null);
     if (!kommune.zeige(ags)) return;
@@ -302,6 +409,7 @@ async function start() {
   async function zeigeInKarte({ familie, thema, von, bis, umriss }) {
     if (familie !== zustand.familie) await familieWechseln(familie);
     if (familie !== zustand.familie) return; // Dauerzählstellen nicht verfügbar
+    fokusSetzen(null); // die Stellen der Kommune zeigen, nicht nur die einer Quelle
     if (familie === "d") {
       zustand.dthema = thema;
       if (zustand.tag && (zustand.tag < von || zustand.tag > bis)) zustand.tag = null;
@@ -365,13 +473,16 @@ async function start() {
     kommune.schliesse();
   });
 
-  document.getElementById("export-csv").addEventListener("click", () => {
+  document.getElementById("export-csv").addEventListener("click", async () => {
     if (zustand.familie === "d" && dauer) {
       // gewählter Tag: alle Stellen an dem Tag; im Standard je Stelle ihr jüngster Schultag
       const tag = tagJetzt();
-      // Quellen ohne Lizenz: null – ihre Stellen bleiben weg
-      const lizenz = (quelle) => lizenzFuerCsv(dauer.quellenMeta.find((q) => q.code === quelle)?.lizenzen[0]);
-      const text = tag == null ? csvDauerJuengster(dauer, lizenz) : csvDauer(dauer, dauerJahr, tag, lizenz);
+      // Quellen ohne Lizenz: null – ihre Stellen bleiben weg; ebenso im Fokus alle anderen Quellen
+      const lizenz = (quelle) => (zustand.fokus && quelle !== zustand.fokus ? null
+        : lizenzFuerCsv(dauer.quellenMeta.find((q) => q.code === quelle)?.lizenzen[0]));
+      // am gewählten Tag alle Gruppen (die Karte hat nur die des Themas geladen)
+      const text = tag == null ? csvDauerJuengster(dauer, lizenz)
+        : csvDauer(dauer, await ladeDauerJahr(dauer, tag.slice(0, 4), dauer.gruppen), tag, lizenz);
       ladeCsv(text, tag == null ? `dauerzaehlstellen_juengster_schultag_${dauer.erzeugt}.csv` : `dauerzaehlstellen_${tag}.csv`);
       return;
     }
@@ -394,6 +505,11 @@ async function start() {
       legende.hinweis(t(zustand.familie === "d" ? "familie.d_fehlt" : "familie.v_fehlt", { fehler: err.message }));
       zustand.familie = "k";
     }
+  }
+  // Quelle im Fokus aus dem Link (qf=): nur, wenn es sie in der Zählart gibt
+  if (zustand.fokus) {
+    const codes = zustand.familie === "d" ? dauer?.quellen ?? [] : daten.quellen;
+    fokusSetzen(codes.includes(zustand.fokus) ? zustand.fokus : null);
   }
   legende.zeichne();
   await zeichne();
@@ -421,11 +537,14 @@ async function start() {
       oeffneKommune(aufruf.kommune);
       platz.waehle(f.geometry.coordinates, { sofort: true });
     }
+  } else if (aufruf.quellen) {
+    await oeffneQuellen();
   }
   window.__app = {
     karte, daten, zustand, manifest, datenlage, zeichne, oeffneStelle, oeffneKommune, kommune, detail, platz, eintraege: () => eintraege,
     dauer: () => dauer, dauerDetail, oeffneDauer, familieWechseln, tagWechseln, dauerModus, dauerEintraege: () => dauerEintraege,
     mengen: () => mengen, mengenDetail, oeffneMenge,
+    quellen, oeffneQuellen, setzeFokus,
   };
   document.documentElement.dataset.bereit = "1";
 }

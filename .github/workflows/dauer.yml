@@ -2,7 +2,8 @@
 # SensorThings API; Ettlingen: Datastore; Dauerzählstellen des Landes Baden-Württemberg über
 # MobiData BW; Rad-Zählstellen von MobiData BW, Münster, Aachen, Berlin,
 # München, Würzburg, Rhein-Kreis Neuss, Dortmund, Essen, Leipzig, Rostock, Bochum, Bonn,
-# Düsseldorf, Dresden und der VMZ Niedersachsen; Fuß in Augsburg, Würzburg und Moers),
+# Düsseldorf, Dresden und der VMZ Niedersachsen; Fuß in Augsburg, Würzburg, Moers und
+# Saarbrücken),
 # Kartendaten nach public/data/dauer/ schreiben und als Release-Asset
 # „dauerzaehlstellen/dauer.tar.gz“ ablegen –
 # nicht ins Git (zu groß, ändert sich laufend). Danach startet der Workflow die CI auf main neu:
@@ -16,15 +17,17 @@
 # - Berlin: Rohdaten zwischen den Läufen im Actions-Cache; geladen wird nur, was sich laut
 #   Prüfsumme (Content-MD5 des Archivs) geändert hat. Ebenso im Cache: die Monatsdateien von
 #   MobiData BW (neu geholt werden fehlende und die jüngsten zwei) und die Dateien Münchens (neu
-#   nur bei geänderter URL); Münster, Aachen und Berlin (Rad) holt jeder Lauf ganz neu – der Cache
-#   hält den letzten Stand, falls ein Portal einmal nicht antwortet (sonst fiele der Bau aus).
+#   nur bei geänderter URL); Münster und Aachen holt jeder Lauf ganz neu, Berlin (Rad) einmal im
+#   Monat – der Cache hält den letzten Stand, falls ein Portal einmal nicht antwortet (sonst fiele
+#   der Bau aus).
 #   Ebenso Hamburgs Stammdaten (`stellen.json`; die Werte liegen im Gedächtnis), Ettlingens
-#   Datastore und Planeggs Jahresdateien – ohne Cache brach `dauer site` ab, sobald eine dieser
-#   Quellen nicht antwortete (Hamburg, 07.12.2026); jetzt kostet eine Störung nur ihre neuen Werte.
+#   Datastore, Planeggs Jahresdateien und Saarbrückens Passanten-CSV – ohne Cache brach
+#   `dauer site` ab, sobald eine dieser Quellen nicht antwortete (Hamburg, 07.12.2026); jetzt
+#   kostet eine Störung nur ihre neuen Werte.
 #   Die Opendatasoft-Exporte (Würzburg: Rad und Passanten; Rhein-Kreis Neuss; Neuss: RS5;
 #   Dortmund), Essens Quartale und Düsseldorfs Jahresdateien nur bei Änderung; Bonns
-#   Jahresdateien holt jeder Lauf neu. VMZ Niedersachsen und Dresden: Jahresdateien im Cache, neu
-#   nur das laufende Jahr und das Vorjahr.
+#   Jahresdateien einmal im Monat ganz neu. VMZ Niedersachsen und Dresden: Jahresdateien im Cache,
+#   neu nur das laufende Jahr und das Vorjahr.
 #   Landes-Dauerzählstellen BW: Monats-ZIPs und Jahresarchive 2016–2024 (rund 550 MB) im Cache,
 #   neu nur, was laut DCAT-Dokument ein neues Datum hat (das Land ersetzt ältere Monate).
 #   Moers (Fuß): die Monatsdateien im Cache, neu nur neue oder geänderte (laut DCAT-Dokument;
@@ -32,6 +35,14 @@
 #   Gemeindegrenzen (VG250 des BKG, für `ags` je Stelle; pipeline/config/gemeinden.yaml): einmal
 #   je Fassung geladen (Schlüssel aus der Prüfsumme in gemeinden.yaml). Fehlen sie, baut der Lauf
 #   trotzdem – nur ohne Gemeinde je Stelle (Warnung „FEHLER gemeinden“).
+# - Abruftakt (pipeline/src/zaehlkarte/dauer/takt.py, Beschluss der Projektleitung vom 08.12.2026):
+#   Quellen, die bei jedem Abruf alles neu liefern (Rostock rund 200 MB, Ettlingen, Berlin Rad,
+#   Bonn) oder die nur dank einer Ausnahme von robots.txt gehen (Würzburg, Rhein-Kreis Neuss,
+#   Neuss, Dortmund, Rostock, Bochum), holt der Wochenlauf nur einmal im Monat
+#   (`abruftakt: monatlich` in der Quelldatei): fällig 25 Tage nach dem letzten gelungenen Abruf,
+#   sofort nach einer Änderung der Quelldatei, nach einem gescheiterten Abruf beim nächsten Lauf.
+#   Dazwischen baut der Lauf mit ihrem Stand aus dem Cache, darum liegt ihr ganzer Ordner dort.
+#   Quellen mit Gedächtnis (Hamburg, Leipzig) holt jeder Lauf.
 # - Jeder Abruf nur, wenn robots.txt ihn erlaubt, mit dem verlangten Abstand (pipeline/src/
 #   zaehlkarte/abruf.py; Aachen und München: 10 Sekunden). Ausnahmen nur aus
 #   pipeline/config/robots.yaml – der Bericht nennt jeden Abruf, der nur dank einer Ausnahme ging.
@@ -53,10 +64,38 @@
 #   ausgeliefert, aber der Abruf scheitert seit mindestens einer Woche, und bald fehlen Stunden.
 #   Ebenso, wenn die Ferien eines Landes in drei Monaten enden (`zaehlkarte kalender`): Dann den
 #   nächsten KMK-Kalender nachtragen (pipeline/werkzeuge/kmk_ferien.py).
+#
+# Vorschau (Lauf von Hand auf einem anderen Branch als main, Dezember 2026): Der Lauf liest das
+# Gedächtnis nur, legt nichts ins Gedächtnis und nichts ins Release `dauerzaehlstellen`, sondern
+# das Asset ins Vorab-Release `vorschau-<branch>`, und liefert die Seite nicht neu aus – die
+# Vorschau-Seite (eigenes Repo, docs/ENTWICKLUNG.md, „Vorschau“) holt es von dort.
+#
+# Letzter Stand (pipeline/src/zaehlkarte/dauer/letzter_stand.py, Dezember 2026): Nichts Altes geht
+# verloren, bevor das Neue da ist. Scheitert der Abruf einer Quelle, gilt wieder ihr Stand von
+# vorher (Rohdaten aus dem Cache; vor dem Abruf gesichert, auch gegen Adapter, die erst löschen);
+# das Gedächtnis bleibt, wie der Abruf es hinterlassen hat. Fehlt im Bau eine Quelle, die im
+# veröffentlichten Stand Stellen hatte (Asset im selben Release), oder hat sie keine mehr – oder
+# fehlen die Gemeinden je Stelle –, schreibt der Bau nichts: kein Asset, keine Auslieferung, der
+# Lauf wird rot („VERLUST“), die Karte bleibt beim alten Stand. Eine Quelle, die noch nie in der
+# Karte war, fehlt weiter, ohne den Lauf aufzuhalten. Weniger als vier Fünftel der Stellen einer
+# Quelle sind nur eine Warnung (Zählstellen werden auch abgebaut).
+#
+# Quellen weglassen (`ohne`, nur bei einem Lauf von Hand): in einer Vorschau nach Bedarf; auf main
+# nur auf Beschluss der Projektleitung – etwa wenn eine Quelle nicht antwortet und keine
+# Stammdaten im Gedächtnis hat (Hamburg, 08.12.2026). Sie fehlt dann in der Karte, bis ein Lauf
+# sie wieder baut; ihr Gedächtnis bleibt (der Abruf läuft weiter, `ablegen` ersetzt nie mit
+# weniger). Der Bericht im Release nennt sie („WEGGELASSEN“). Ohne `ohne` hält eine fehlende
+# veröffentlichte Quelle den Lauf an (siehe „Letzter Stand“) – weglassen ist eine Entscheidung,
+# nie die Folge einer Störung.
 name: Dauerzählstellen bauen
 
 on:
   workflow_dispatch:
+    inputs:
+      ohne:
+        description: "Diese Quellen weglassen, mit Komma getrennt (etwa hamburg_kfz,hamburg_rad) – auf main nur auf Beschluss der Projektleitung"
+        required: false
+        default: ""
   schedule:
     - cron: "41 5 * * 1"
   push:
@@ -68,8 +107,14 @@ permissions:
   actions: write
 
 concurrency:
-  group: dauer
+  # main wie bisher; eine Vorschau wartet nicht auf main und main nicht auf sie
+  group: ${{ github.ref == 'refs/heads/main' && 'dauer' || format('dauer-vorschau-{0}', github.ref_name) }}
   cancel-in-progress: false
+
+env:
+  # Ziel des Assets: auf main das Release der Seite, sonst das Vorab-Release der Vorschau
+  RELEASE: ${{ github.ref == 'refs/heads/main' && 'dauerzaehlstellen' || format('vorschau-{0}', github.ref_name) }}
+  OHNE: ${{ inputs.ohne || '' }}  # nur bei einem Lauf von Hand
 
 defaults:
   run:
@@ -171,8 +216,14 @@ jobs:
             pipeline/data/raw/hamburg_rad/stellen.json
             pipeline/data/raw/ettlingen
             pipeline/data/raw/planegg_rad
+            pipeline/data/raw/saarbruecken_fuss
           key: dauer-rueckfall-roh-${{ github.run_id }}
           restore-keys: dauer-rueckfall-roh-
+      - uses: actions/cache@v6  # BASt: Jahresarchive (rund 1,3 GB), je Fassung von `jahre` einmal laden – sie ändern sich nicht
+        with:
+          path: pipeline/data/raw/bast_kfz
+          key: dauer-bast-roh-${{ hashFiles('pipeline/config/quellen/dauer/bast_kfz.yaml') }}
+          restore-keys: dauer-bast-roh-
       - uses: actions/cache@v6  # Gemeindegrenzen (VG250): je Fassung einmal laden
         with:
           path: pipeline/data/raw/vg250
@@ -181,16 +232,28 @@ jobs:
         with:
           path: pipeline/data/raw/osm
           key: osm-hamburg-1
-      - name: Release anlegen bzw. Beschreibung nachführen
+      - name: Vorab-Release der Vorschau anlegen
+        if: github.ref != 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Kartendaten der Familie Dauerzählstellen (dauer.tar.gz, public/data/dauer/) und das Gedächtnis der Quellen, die ihre Stundenwerte nur Wochen bis Monate vorhalten (Assets <code>__<datei>; Monatsdateien mit den Stundenwerten und, für Hamburg, Jahresdateien mit den Tageswerten, wie geliefert – Hamburg: dl-de/by-2-0, Freie und Hansestadt Hamburg, Behörde für Verkehr und Mobilitätswende; Leipzig: dl-de/by-2-0, Stadt Leipzig; strassen.json: © OpenStreetMap-Mitwirkende, ODbL). Gebaut vom Workflow „Dauerzählstellen bauen“."
+          gh release view "$RELEASE" > /dev/null 2>&1 || gh release create "$RELEASE" --prerelease --latest=false \
+            --title "Vorschau: ${{ github.ref_name }}" \
+            --notes "Kartendaten aus dem Branch ${{ github.ref_name }} für die Vorschau-Seite – nicht auf der Produktivseite. Gebaut vom Workflow „Dauerzählstellen bauen“, Lauf von Hand auf dem Branch."
+      - name: Release anlegen bzw. Beschreibung nachführen
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Kartendaten der Familie Dauerzählstellen (dauer.tar.gz, public/data/dauer/) und das Gedächtnis der Quellen, die ihre Stundenwerte nur Wochen bis Monate vorhalten (Assets <code>__<datei>; Monatsdateien mit den Stundenwerten, Jahresdateien mit den Tageswerten und die Stammdaten des letzten gelungenen Abrufs, stammdaten.*, wie geliefert – Hamburg: dl-de/by-2-0, Freie und Hansestadt Hamburg, Behörde für Verkehr und Mobilitätswende; Leipzig: dl-de/by-2-0, Stadt Leipzig; strassen.json: © OpenStreetMap-Mitwirkende, ODbL). Gebaut vom Workflow „Dauerzählstellen bauen“."
           if gh release view dauerzaehlstellen > /dev/null 2>&1; then
             gh release edit dauerzaehlstellen --notes "$notes"
           else
             gh release create dauerzaehlstellen --latest=false --title "Daten: Dauerzählstellen" --notes "$notes"
           fi
+      # Gedächtnis: Stunden, Tage und Stammdaten (stammdaten.*) der Quellen, die ihre Stunden nur
+      # kurz vorhalten. Mit den Stammdaten baut der Lauf auch, wenn die Quelle nicht antwortet und
+      # ihr Rückfall im Actions-Cache fehlt (Hamburg, 07.12.2026: Abbruch ohne `stellen.json`).
       - name: Gedächtnis holen
         working-directory: pipeline
         env:
@@ -200,26 +263,65 @@ jobs:
         working-directory: pipeline
         run: uv run zaehlkarte dauer fetch | tee "$RUNNER_TEMP/abruf.txt"
       - name: Gedächtnis ablegen
+        if: github.ref == 'refs/heads/main'  # eine Vorschau liest das Gedächtnis nur
         working-directory: pipeline
         env:
           GH_TOKEN: ${{ github.token }}
         run: uv run python werkzeuge/gedaechtnis.py ablegen | tee -a "$RUNNER_TEMP/abruf.txt"
       - name: Gedächtnis kopieren (zweite Kopie, nie überschrieben)
+        if: github.ref == 'refs/heads/main'
         working-directory: pipeline
         env:
           GH_TOKEN: ${{ github.token }}
         run: uv run python werkzeuge/gedaechtnis.py kopieren | tee -a "$RUNNER_TEMP/abruf.txt"
+      # Keine Quelle verschwindet still: Der neue Stand wird mit dem veröffentlichten verglichen
+      # (pipeline/src/zaehlkarte/dauer/letzter_stand.py). Lässt sich keiner holen (erste
+      # Vorschau), muss jede Quelle gebaut werden – im Zweifel streng, nie nachsichtig.
+      - name: Veröffentlichten Stand holen (zum Vergleich)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vorher"
+          if gh release download "$RELEASE" --pattern dauer.tar.gz --dir "$RUNNER_TEMP/vorher" \
+              && tar -xzf "$RUNNER_TEMP/vorher/dauer.tar.gz" -C "$RUNNER_TEMP/vorher" dauer/index.json; then
+            echo "VORHER=$RUNNER_TEMP/vorher/dauer/index.json" >> "$GITHUB_ENV"
+            echo "Veröffentlichter Stand aus $RELEASE: erzeugt $(jq -r .erzeugt "$RUNNER_TEMP/vorher/dauer/index.json")"
+          else
+            echo "::notice title=Ohne Vergleich::Kein veröffentlichter Stand aus $RELEASE geholt (noch keiner da oder Download gescheitert) – jede Quelle muss gebaut werden."
+          fi
+          rm -f "$RUNNER_TEMP/vorher/dauer.tar.gz"
       - name: Kartendaten bauen
         working-directory: pipeline
         run: |
-          uv run zaehlkarte dauer site > "$RUNNER_TEMP/site.txt"
+          # Exit-Code 1 und nichts geschrieben, wenn eine veröffentlichte Quelle fehlte (VERLUST):
+          # Dann legt der Lauf nichts ab, und die Karte bleibt beim alten Stand.
+          status=0
+          uv run zaehlkarte dauer site ${OHNE:+--ohne "$OHNE"} ${VORHER:+--vorher "$VORHER"} \
+            > "$RUNNER_TEMP/site.txt" || status=$?
           cat "$RUNNER_TEMP/abruf.txt" "$RUNNER_TEMP/site.txt" | tee "$RUNNER_TEMP/bericht.txt"
+          grep '^WARNUNG ' "$RUNNER_TEMP/site.txt" | sed 's/^WARNUNG /::warning title=Weniger Stellen::/' || true
+          grep '^FEHLER ' "$RUNNER_TEMP/site.txt" | sed 's/^FEHLER /::warning title=Nicht gebaut::/' || true
+          # Vergleich (Kopf des Berichts: WEGGELASSEN, Vergleich, je Quelle, FEHLER) in die Übersicht
+          vergleich=$(awk '/^(WEGGELASSEN|Vergleich|  |WARNUNG |FEHLER )/ {print; next} {exit}' "$RUNNER_TEMP/site.txt")
+          if [ -n "$vergleich" ]; then
+            printf '%s\n' "Vergleich mit dem veröffentlichten Stand:" '```' "$vergleich" '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$status" -ne 0 ]; then
+            grep '^VERLUST ' "$RUNNER_TEMP/site.txt" | sed 's/^VERLUST /::error title=Nicht abgelegt::/' || true
+            {
+              echo "**Nicht abgelegt** – die Karte bleibt beim veröffentlichten Stand."
+              echo '```'
+              cat "$RUNNER_TEMP/site.txt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          fi
       - name: Als Release-Asset ablegen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tar -czf "$RUNNER_TEMP/dauer.tar.gz" -C public/data dauer
-          gh release upload dauerzaehlstellen "$RUNNER_TEMP/dauer.tar.gz" "$RUNNER_TEMP/bericht.txt" --clobber
+          gh release upload "$RELEASE" "$RUNNER_TEMP/dauer.tar.gz" "$RUNNER_TEMP/bericht.txt" --clobber
           {
             echo "Dauerzählstellen gebaut ($(du -h "$RUNNER_TEMP/dauer.tar.gz" | cut -f1) gepackt)."
             echo '```'
@@ -227,10 +329,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Seite neu ausliefern
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --ref main
       - name: Abruf, Gedächtnis und Kalender prüfen
+        if: github.ref == 'refs/heads/main'
         working-directory: pipeline
         run: |
           grep '^FEHLER' "$RUNNER_TEMP/abruf.txt" | sed 's/^/::warning title=Abruf gescheitert::/' || true

@@ -4,6 +4,7 @@
 nr: 17
 status: live
 adapter: bonn_rad
+abruftakt: monatlich  # nur einmal im Monat (dauer/takt.py): alle Jahresdateien bei jedem Abruf
 name: Bonn (Rad-Zählstellen)
 land: NW
 traeger: Bundesstadt Bonn

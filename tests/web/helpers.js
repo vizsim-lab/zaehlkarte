@@ -21,6 +21,23 @@ export async function oeffne(page, hash = "", { datenlage = null } = {}) {
   return fehler;
 }
 
+const FIXTURES = new URL("./fixtures/", import.meta.url);
+
+/** Anfragen an data/dauer/ aus den Fixtures beantworten (tests/web/fixtures/dauer/; ohne
+ *  Dauerzählstellen: 404) – so hängen die Tests nicht am Release-Asset „dauerzaehlstellen“. */
+export async function dauerAusFixtures(page, { da = true } = {}) {
+  await page.route(/\/data\/dauer\/.*\.json$/, (route) => {
+    const pfad = new URL(route.request().url()).pathname.replace(/^.*\/data\//, "");
+    let body = null;
+    try {
+      if (da) body = readFileSync(new URL(pfad, FIXTURES));
+    } catch {
+      body = null;
+    }
+    return body ? route.fulfill({ status: 200, contentType: "application/json", body }) : route.fulfill({ status: 404, body: "" });
+  });
+}
+
 /** Zahl aus einem Element mit deutscher Tausendertrennung. */
 export async function zahl(locator) {
   return Number((await locator.textContent()).replace(/\./g, ""));

@@ -6,23 +6,9 @@
 // Punkt (Kfz und Lkw, CC BY-NC). Jüngster Schultag: Berlin 30.6., Hamburg und Ettlingen 10.7.2025.
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { oeffne, oeffneKommune, zahl } from "./helpers.js";
+import { dauerAusFixtures as dauer, oeffne, oeffneKommune, zahl } from "./helpers.js";
 
 const FIXTURES = new URL("./fixtures/", import.meta.url);
-
-/** Anfragen an data/dauer/ aus den Fixtures beantworten (oder ohne Dauerzählstellen: 404). */
-async function dauer(page, { da = true } = {}) {
-  await page.route(/\/data\/dauer\/.*\.json$/, (route) => {
-    const pfad = new URL(route.request().url()).pathname.replace(/^.*\/data\//, "");
-    let body = null;
-    try {
-      if (da) body = readFileSync(new URL(pfad, FIXTURES));
-    } catch {
-      body = null;
-    }
-    return body ? route.fulfill({ status: 200, contentType: "application/json", body }) : route.fulfill({ status: 404, body: "" });
-  });
-}
 
 /** Bildschirmpunkt einer Dauerzählstelle (Karte dorthin, bis sie steht). */
 async function punktVon(page, id) {
@@ -64,11 +50,10 @@ test("Umschalter lädt die Dauerzählstellen: alle Quellen am jüngsten Schultag
   await expect(page.locator('#dauer-modus [data-dmodus="j"]')).toHaveClass(/is-active/);
   await expect(page.locator("#dauer-tag-einzeln")).toBeHidden();
   await expect(page.locator("#klassen-legende")).toContainText("Kfz, Tagessumme am jüngsten Schultag je Stelle");
-  const quellen = page.locator("#dauer-quellen");
-  await expect(quellen).toContainText("Gezeigte Tage je Quelle");
-  await expect(quellen).toContainText("Berlin: 30.06.2025");
-  await expect(quellen).toContainText("Hamburg: 10.07.2025");
-  await expect(quellen).toContainText("Ettlingen: 10.07.2025");
+  // die gezeigten Tage je Quelle stehen im Panel „Quellen im Ausschnitt“ (tests/web/quellen.spec.js),
+  // die Legende hat dafür nur noch den Einstieg
+  await expect(page.locator("#dauer-quellen")).toBeHidden();
+  await expect(page.locator("#quellen-einstieg")).toHaveText("Im Ausschnitt: 3 Quellen · 5 Stellen ›");
   // Quellen & Lizenzen: jede Familie mit ihrem eigenen Stand (die Fixture ist vom 12.11.2026)
   await expect(page.locator("#quellen-dauer")).toContainText("Stand: 12.11.2026 (jede Woche neu gebaut)");
   await expect(page.locator("#quellen-text")).toContainText(/Stand der Kurzzeitzählungen: \d\d\.\d\d\.\d{4}\./);
@@ -140,13 +125,18 @@ test("Jüngster Schultag: Hover und Seitenleiste nennen den Tag der Stelle, Klic
   await expect(popup).toContainText("8.730");
   await expect(popup).toContainText(/Kfz, Tagessumme am Do\.? 10\.07\.2025/);
 
-  // Sprung aus der Liste je Quelle: Berlins jüngster Schultag für alle
-  await page.locator('#dauer-quellen [data-sprung="2025-06-30"]').click();
-  await expect(page).toHaveURL(/z=2025-06-30/);
+  // Sprung aus dem Panel „Quellen im Ausschnitt“: Berlins Standardtag (jüngster Schultag, an dem fast
+  // alle Stellen gezählt sind) für alle – Berlin liegt nach dem Zoom auf Hamburg außerhalb, also alle Quellen
+  await page.locator("#quellen-einstieg").click();
+  const panel = page.locator("#quellen-panel");
+  await panel.locator("[data-nur]").uncheck();
+  await panel.locator('[data-quelle="berlin_viz"] [data-mehr]').click();
+  await panel.locator('[data-quelle="berlin_viz"] [data-sprung="2025-06-26"]').click();
+  await expect(page).toHaveURL(/z=2025-06-26/);
   await expect(page.locator('#dauer-modus [data-dmodus="t"]')).toHaveClass(/is-active/);
-  await expect(page.locator("#dauer-tag-wert")).toHaveText(/^Mo\.? 30\.06\.2025 · Schultag$/);
+  await expect(page.locator("#dauer-tag-wert")).toHaveText(/^Do\.? 26\.06\.2025 · Schultag$/);
   await expect(page.locator("#dauer-quellen")).toBeHidden(); // an dem Tag zählen alle drei
-  await expect(page.locator("#fc-zaehlungen")).toHaveText("5");
+  expect(await zahl(page.locator("#fc-stellen"))).toBe(5);
 
   // zurück zum Standard, Stelle öffnen und in die Tagesreihe klicken: ein Tag für alle
   await page.locator('#dauer-modus [data-dmodus="j"]').click();
@@ -205,6 +195,29 @@ test("CSV der Dauerzählstellen: Tagessummen des Tags, leer statt 0", async ({ p
   expect(zeilen[3]).toMatch(/^ettlingen;ettlingen:1263-2;Rastatter Straße;;Richtung Bruchhausen;.*;2025-06-03;Schultag;1142;;64;;;;;;CC BY-NC 4\.0$/);
 });
 
+test("Gewählter Tag: nur die Jahresdateien der Gruppen des Themas, der CSV-Export holt die übrigen", async ({ page }) => {
+  await dauer(page);
+  const geholt = [];
+  page.on("request", (r) => {
+    const m = /\/data\/dauer\/tage\/([^/?]+)$/.exec(new URL(r.url()).pathname);
+    if (m) geholt.push(m[1]);
+  });
+  await oeffne(page, "#f=d&z=2025-06-03");
+  await expect(page.locator("#klassen-legende")).toContainText("Kfz");
+  await expect.poll(() => [...geholt].sort()).toEqual(["2025_kfz.json"]);
+  // Lkw/Schwerverkehr: beide Klassen der Detektoren, nicht Rad
+  await page.locator('#thema-chips [data-thema="sv"]').click();
+  await expect.poll(() => [...new Set(geholt)].sort()).toEqual(["2025_kfz.json", "2025_lkw.json", "2025_sv.json"]);
+  // zurück zu Kfz: schon geladen, keine Anfrage mehr
+  await page.locator('#thema-chips [data-thema="kfz"]').click();
+  await expect(page.locator("#klassen-legende")).toContainText("Kfz");
+  expect(geholt.filter((x) => x === "2025_kfz.json")).toHaveLength(1);
+  // CSV: alle Gruppen des Tags
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export-csv").click()]);
+  expect(download.suggestedFilename()).toBe("dauerzaehlstellen_2025-06-03.csv");
+  expect([...new Set(geholt)].sort()).toEqual(["2025_kfz.json", "2025_lkw.json", "2025_rad.json", "2025_sv.json"]);
+});
+
 test("CSV am jüngsten Schultag: je Gruppe Tag und Tagessumme jeder Stelle", async ({ page }) => {
   await dauer(page);
   await oeffne(page, "#f=d");
@@ -237,7 +250,7 @@ test("Dauerzählstellen auf Englisch", async ({ page }) => {
   await expect(page.locator('[data-familie="d"]')).toHaveText("Permanent counters");
   await expect(page.locator('#dauer-modus [data-dmodus="j"]')).toHaveText("latest school day");
   await expect(page.locator("#klassen-legende")).toContainText("Motor vehicles, daily total on each site's latest school day");
-  await expect(page.locator("#dauer-quellen")).toContainText("Days shown per source");
+  await expect(page.locator("#quellen-einstieg")).toHaveText("In view: 3 sources · 5 sites ›");
   await expect(page.locator("#quellen-dauer")).toContainText("As of 12 Nov 2026 (rebuilt every week)");
   await expect(page.locator("#fc-zaehlungen-name")).toHaveText("complete");
   await page.locator('#dauer-modus [data-dmodus="t"]').click();

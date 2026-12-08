@@ -180,6 +180,43 @@ def test_tagesdateien_nie_weniger(gd, tmp_path):
         gd.ablegen("dauerzaehlstellen")
 
 
+def test_stammdaten_juengste_fassung_aber_nie_ohne_stelle(gd, tmp_path, capsys):
+    """Stammdaten (`stammdaten.*`): Stellen können wegfallen – abgelegt wird die jüngste Fassung,
+    auch mit weniger Stellen; eine ohne Stelle nie, weder im Release noch in der zweiten Kopie
+    (die alte bleibt), die übrigen Dateien des Laufs schon."""
+    gd.holen("dauerzaehlstellen")
+    hh = tmp_path / "raw" / "hamburg_kfz" / "gedaechtnis"
+    lz = tmp_path / "raw" / "leipzig_rad" / "gedaechtnis"
+    hh.mkdir(parents=True)
+    lz.mkdir(parents=True)
+
+    def stammdaten(*ids: int) -> None:
+        (hh / "stammdaten.json").write_text(json.dumps({
+            "datastreams": {"kfz": [{"@iot.id": i} for i in ids]}, "tagesdatastreams": {}}))
+
+    stammdaten(1, 2, 3)
+    (lz / "stammdaten.csv").write_text("kopf\na\nb\n")
+    assert gd.umfang(hh / "stammdaten.json") == 3 and gd.umfang(lz / "stammdaten.csv") == 2
+    gd.ablegen("dauerzaehlstellen")
+    assert set(gd.release.ids) == {"hamburg_kfz__stammdaten.json", "leipzig_rad__stammdaten.csv"}
+
+    gd.holen("dauerzaehlstellen")
+    stammdaten(1, 3)  # eine Stelle weggefallen: trotzdem ablegen
+    (lz / "stammdaten.csv").write_text("kopf\n")  # ohne Stelle: nie
+    (hh / "stunden_2026-11.csv.gz").write_bytes(csv_gz(zeile("0248931", "2026-11-01", 24)))
+    gd.ablegen("dauerzaehlstellen")
+    assert ("FEHLER Gedächtnis: Stammdaten ohne Stelle, nicht abgelegt: "
+            "leipzig_rad__stammdaten.csv") in capsys.readouterr().out
+    neu = json.loads((gd.release.ordner / "hamburg_kfz__stammdaten.json").read_text())
+    assert neu["datastreams"]["kfz"] == [{"@iot.id": 1}, {"@iot.id": 3}]
+    assert (gd.release.ordner / "leipzig_rad__stammdaten.csv").read_text() == "kopf\na\nb\n"
+    assert "hamburg_kfz__stunden_2026-11.csv.gz" in gd.release.ids
+    gd.kopieren(datetime(2026, 12, 7, 18, tzinfo=UTC))
+    kopie = gd.github.releases["gedaechtnis-kopie-2026"].ids
+    assert [n for n in kopie if n.endswith("__hamburg_kfz__stammdaten.json")]
+    assert not [n for n in kopie if n.endswith("__leipzig_rad__stammdaten.csv")]
+
+
 def test_abgebrochene_ablage_und_ohne_holen(gd, tmp_path):
     # Abbruch nach dem Hochladen der neuen Fassung: X und X.neu liegen beide im Release
     gd.release.lege("hamburg_rad__stunden_2026-10.csv.gz",

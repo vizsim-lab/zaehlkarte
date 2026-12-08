@@ -165,12 +165,12 @@ def test_lizenz_mit_einschraenkung_nur_mit_hinweis(quelle):
 def test_land_jeder_quelle(quelle):
     """Das Land wählt Rechtslage, Ferien (config/kalender/ferien/<LAND>.csv) und Feiertage – ein
     eigenes `ferien:` an der Quelle gibt es nicht mehr."""
-    familie, code, q = quelle
-    if familie == "mengen" and q.get("ebene") == "bund":
-        assert "land" not in q, f"{code}: eine Quelle des Bundes hat kein Land"
-    else:
-        assert q["land"] in LAENDER, f"{code}: Land {q['land']!r}"
+    _, code, q = quelle
     assert "ferien" not in q, f"{code}: `ferien:` entfällt, das Land wählt den Kalender"
+    if q.get("ebene") == "bund":  # Stellen in allen Ländern: das Land kommt je Stelle aus den Daten
+        assert "land" not in q, f"{code}: eine Quelle des Bundes hat kein Land"
+        return
+    assert q["land"] in LAENDER, f"{code}: Land {q['land']!r}"
 
 
 @pytest.mark.parametrize("land", LAENDER)
@@ -426,16 +426,39 @@ def test_datenlage_anfrage_und_kontakt():
             assert k, f"{_name(e)}: Anfrage ohne Kontakt"
 
 
+def _cache_pfade() -> list[str]:
+    """Pfade der Actions-Caches in „Dauerzählstellen bauen“."""
+    workflow = yaml.safe_load((Pfade().repo / ".github" / "workflows" / "dauer.yml")
+                              .read_text(encoding="utf-8"))
+    return [p.strip() for s in workflow["jobs"]["dauer"]["steps"]
+            if str(s.get("uses", "")).startswith("actions/cache@")
+            for p in str(s["with"]["path"]).splitlines() if p.strip()]
+
+
 def test_dauerquellen_mit_rueckfall_im_cache():
     """Scheitert der Abruf einer Dauer-Quelle, baut „Dauerzählstellen bauen“ mit ihrem letzten
     Stand – dafür müssen ihre Rohdaten zwischen den Läufen im Actions-Cache liegen (bei Quellen mit
     Gedächtnis wenigstens die Stammdaten). Fehlte er, brach der ganze Bau ab (Hamburg, 07.12.2026:
     ohne `stellen.json`)."""
-    workflow = yaml.safe_load((Pfade().repo / ".github" / "workflows" / "dauer.yml")
-                              .read_text(encoding="utf-8"))
-    pfade = [p.strip() for s in workflow["jobs"]["dauer"]["steps"]
-             if str(s.get("uses", "")).startswith("actions/cache@")
-             for p in str(s["with"]["path"]).splitlines() if p.strip()]
+    pfade = _cache_pfade()
     ohne = [c for c, q in DAUER.items() if q["status"] == "live" and not any(
         p == f"pipeline/data/raw/{c}" or p.startswith(f"pipeline/data/raw/{c}/") for p in pfade)]
     assert not ohne, f"ohne Rückfall im Actions-Cache (.github/workflows/dauer.yml): {ohne}"
+
+
+def test_abruftakt():
+    """`abruftakt: monatlich` (dauer/takt.py, Beschluss der Projektleitung vom 08.12.2026): nur
+    bekannte Takte, nur bei Dauerzählstellen; nie bei Quellen mit Gedächtnis (Leipzig hält Stunden
+    nur 31 Tage vor); und der ganze Ordner der Quelle im Actions-Cache – zwischen zwei Abrufen
+    baut der Wochenlauf mit dem Stand von dort, samt der Marke des letzten Abrufs."""
+    from zaehlkarte.dauer import takt
+
+    assert not [c for c, q in KURZZEIT.items() if "abruftakt" in q], \
+        "abruftakt nur bei Dauerzählstellen"
+    pfade, gedaechtnis = _cache_pfade(), set(bau.mit_gedaechtnis())
+    monatlich = {c: q["abruftakt"] for c, q in DAUER.items() if "abruftakt" in q}
+    assert monatlich, "keine Quelle mit abruftakt – Test prüft nichts"
+    for c, t in monatlich.items():
+        assert t in takt.TAKT, f"{c}: abruftakt „{t}“ unbekannt"
+        assert c not in gedaechtnis, f"{c}: Quelle mit Gedächtnis nie seltener als wöchentlich"
+        assert f"pipeline/data/raw/{c}" in pfade, f"{c}: ganzer Ordner nicht im Actions-Cache"

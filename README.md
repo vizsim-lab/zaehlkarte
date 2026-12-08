@@ -21,13 +21,16 @@ Verkehrsart auf einer Karte.
   jeder Zählung.
 - **Dauerzählstellen**: fest eingebaute Zähler mit Tagessummen über Jahre und Stundenwerten –
   Detektoren in Berlin, Wärmebildkameras in Hamburg, die Zählstellen des Landes
-  Baden-Württemberg, Rad-Zählstellen vieler Städte und Passantenzählungen.
+  Baden-Württemberg, die automatischen Zählstellen der BASt an Autobahnen und Bundesstraßen
+  (2023–2025), Rad-Zählstellen vieler Städte und Passantenzählungen.
 - **Verkehrsmengen**: die Kennwerte, die Länder, die BASt und große Städte je Straßenabschnitt
   veröffentlichen (DTV, DTVw, 24-h-Mittel; übernommen aus [vizsim/svz](https://github.com/vizsim/svz)) –
   wie geliefert, mit Kennzahl und Jahr, in eigener Farbskala.
 - **Steckbrief je Kommune** (Klick auf ihren Punkt): was es dort gibt – je Familie und
   Verkehrsart mit Zeitraum und Umfang –, dazu die Datenlage: wo es solche Zählungen offen gibt, wo
   sie auf Anfrage herausgegeben wurden und wo eine Anfrage aussichtsreich ist, mit Belegen.
+- **Quellen im Ausschnitt** (Einstieg in der Legende): welche Quelle wo und für welchen Zeitraum
+  zählt – je Quelle ein Zeitstrahl; ein Klick zeigt nur ihre Stellen.
 - **CSV-Download** (nur Quellen mit Lizenz), Oberfläche auf Deutsch und Englisch.
 
 Kurzzeitzählungen und Dauerzählstellen zeigen nur gezählte Werte je Stunde oder je Tag an einer

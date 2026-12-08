@@ -6,6 +6,7 @@ public/data/dauer/; `frische` prüft das Gedächtnis), für die Verkehrsmengen
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -129,17 +130,16 @@ app.add_typer(dauer, name="dauer")
 @dauer.command("fetch")
 def dauer_fetch(quelle: Quellen = None) -> None:
     """Rohdaten der Dauerzählstellen nach pipeline/data/raw/ holen (eine Quelle, die scheitert,
-    hält die anderen nicht auf; Exit-Code 1 nur, wenn alle scheitern)."""
+    hält die anderen nicht auf; Exit-Code 1 nur, wenn alle versuchten scheitern). Quellen mit
+    `abruftakt: monatlich` nur, wenn sie fällig sind – oder wenn `--quelle` sie nennt."""
     from zaehlkarte import abruf
-    from zaehlkarte.config import Pfade, dauerquellen
     from zaehlkarte.dauer import bau
 
-    log, fehler = bau.hole(nur=quelle)
+    log, fehler, versucht = bau.hole(nur=quelle)
     for zeile in [*log, *abruf.bericht()]:
         typer.echo(zeile)
     if fehler:
         typer.echo(f"Abruf gescheitert: {', '.join(fehler)}")
-    versucht = [c for c in dauerquellen(Pfade()) if not quelle or c in quelle]
     if fehler and len(fehler) == len(versucht):
         raise typer.Exit(1)
 
@@ -166,12 +166,29 @@ def dauer_frische(
 
 
 @dauer.command("site")
-def dauer_site(datum: Datum = None) -> None:
-    """Kartendaten der Dauerzählstellen nach public/data/dauer/ schreiben."""
-    from zaehlkarte.dauer import bau
+def dauer_site(
+    datum: Datum = None,
+    ohne: Annotated[str | None, typer.Option(
+        help="diese Quellen weglassen, mit Komma getrennt (main: nur auf Beschluss)")] = None,
+    vorher: Annotated[Path | None, typer.Option(
+        help="index.json des veröffentlichten Stands: keine Quelle darf verloren gehen "
+             "(ohne: jede Quelle muss gebaut werden)")] = None,
+) -> None:
+    """Kartendaten der Dauerzählstellen nach public/data/dauer/ schreiben. Exit-Code 1 und
+    nichts geschrieben, wenn der neue Stand eine Quelle verlöre (Zeilen „VERLUST …“)."""
+    import json
+
+    from zaehlkarte.dauer import bau, letzter_stand
 
     erzeugt = date.fromisoformat(datum) if datum else None
-    _, zeilen = bau.site(erzeugt=erzeugt)
+    weg = [c.strip() for c in (ohne or "").split(",") if c.strip()]
+    stand = json.loads(vorher.read_text(encoding="utf-8")) if vorher else None
+    try:
+        _, zeilen = bau.site(erzeugt=erzeugt, ohne=weg or None, vorher=stand)
+    except letzter_stand.Verlust as v:
+        for z in v.zeilen():
+            typer.echo(z)
+        raise typer.Exit(1) from None
     for z in zeilen:
         typer.echo(z)
 

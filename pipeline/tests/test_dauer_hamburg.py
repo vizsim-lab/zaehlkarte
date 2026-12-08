@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+import requests
 
 from zaehlkarte.config import Pfade
 from zaehlkarte.dauer import hamburg_sta as hh
@@ -50,9 +51,12 @@ class FakeSTA:
     def __init__(self):
         self.ds: list[dict] = []  # {id, layer, thing, props, obs: [(Zeit, Wert)]}
         self.abrufe: list[str] = []
+        self.ohne_observations = False  # True: Abfragen nach Observations scheitern
 
     def __call__(self, sitzung, url):
         self.abrufe.append(url)
+        if self.ohne_observations and "Observations" in url:
+            raise requests.ConnectionError("Observations nicht erreichbar")
         teile = urllib.parse.urlsplit(url)
         p = dict(urllib.parse.parse_qsl(teile.query))
         expand = p.get("$expand", "")
@@ -70,9 +74,12 @@ class FakeSTA:
             return {"@iot.id": i, "Observations": obs(d)}
         layer = p["$filter"].split("layerName eq '")[1].rstrip("'")
         treffer = [d for d in self.ds if d["layer"] == layer]
-        if expand.startswith("Thing"):
+        if expand.startswith("Thing"):  # phenomenonTime: Spanne der Observations wie bei FROST
             return {"value": [{"@iot.id": d["id"], "name": f"ds {d['id']}",
                                "properties": d["props"],
+                               "phenomenonTime": (f"{d['obs'][0][0].split('/')[0]}/"
+                                                  f"{d['obs'][-1][0].split('/')[1]}"
+                                                  if d["obs"] else None),
                                "Thing": d["thing"]} for d in treffer]}
         return {"value": [{"@iot.id": d["id"], "Observations": obs(d)} for d in treffer]}
 
@@ -483,3 +490,98 @@ def test_site_mit_tageswerten(api, pfade):
     assert d["tage"]["kfz"] == [300, 300, 300, 240, 240] and d["n"]["kfz"] == [0, 0, 0, 24, 24]
     assert d["tageswerte_bis"] == {"kfz": "2026-11-01"}
     assert [v["text"][:8] for v in q["verfahren"]] == ["Vor der ", "Stundenw"]
+
+
+# ---------------------------------------------------------------- Stammdaten im Gedächtnis
+def _stelle(s) -> tuple:
+    return (s.kennung, s.name, s.abschnitt, s.richtung, s.lon, s.lat, tuple(s.fahrstreifen))
+
+
+def test_stammdaten_im_gedaechtnis_und_rueckfall(api, pfade):
+    """iot.hamburg.de antwortet nicht, `stellen.json` fehlt auch im Actions-Cache (07.12.2026):
+    `lese` baut mit der Kopie der Stammdaten im Gedächtnis – dieselben Stellen und Werte; als
+    Zeitpunkt des Abrufs gilt das Ende der jüngsten Stunde im Gedächtnis."""
+    a = thing("0248931", 10.0, 53.6, "Nordost nach Südwest", "Nordost")
+    b = thing("0248942", 10.001, 53.6, "Südwest nach Nordost", "Südwest")
+    beginn = utc(2026, 11, 1, 23)  # 2.11. 0 Uhr Ortszeit
+    api.ds = [
+        {"id": 1, "layer": "Kfz_1-Stunde", "thing": a, "props": {"zaehlfelder": ["0699-Z.3"]},
+         "obs": stunden(beginn, 4 * 24, lambda t: 100)},
+        {"id": 2, "layer": "SV_1-Stunde", "thing": a, "props": {},
+         "obs": stunden(beginn, 4 * 24, lambda t: 3)},
+        {"id": 3, "layer": "Kfz_1-Stunde", "thing": b, "props": {},
+         "obs": stunden(beginn, 4 * 24, lambda t: 50)},
+    ]
+    ordner = pfade.roh / "hamburg_kfz"
+    log = hh.hole(Q, pfade)
+    assert "hamburg_kfz: Stammdaten im Gedächtnis erneuert (3 Datastreams)" in log
+    kopie = ordner / "gedaechtnis" / hh.STAMMDATEN
+    text = kopie.read_text(encoding="utf-8")
+    assert "phenomenonTime" not in text and "abgerufen" not in text
+    assert "phenomenonTime" in (ordner / "stellen.json").read_text(encoding="utf-8")
+    meta = json.loads(text)
+    assert [d["@iot.id"] for d in meta["datastreams"]["kfz"]] == [1, 3]
+    assert meta["datastreams"]["kfz"][0]["Thing"] == a  # Thing und Location wie geliefert
+
+    # nächster Lauf mit einer Stunde mehr: stellen.json neu, die Kopie bleibt Byte für Byte
+    for d in api.ds:
+        wert = d["obs"][0][1]
+        d["obs"] = stunden(beginn, 4 * 24 + 1, lambda t, w=wert: w)
+    assert "hamburg_kfz: Stammdaten im Gedächtnis unverändert (3 Datastreams)" in hh.hole(Q, pfade)
+    assert kopie.read_text(encoding="utf-8") == text
+
+    # Vergleich: mit stellen.json, abgerufen = Ende der jüngsten Stunde (5.11., 23 Uhr UTC)
+    stand = utc(2026, 11, 6, 0)
+    meta = json.loads((ordner / "stellen.json").read_text())
+    meta["abgerufen"] = stand.isoformat().replace("+00:00", "Z")
+    (ordner / "stellen.json").write_text(json.dumps(meta))
+    normal = hh.lese(Q, pfade, hh.Bericht())
+
+    (ordner / "stellen.json").unlink()  # Abruf gescheitert, kein Rückfall im Cache
+    bericht = hh.Bericht()
+    r = hh.lese(Q, pfade, bericht)
+    assert bericht.stand_gedaechtnis == stand
+    assert any("Stammdaten aus dem Gedächtnis" in z and "06.11.2026, 00 Uhr UTC" in z
+               for z in bericht.zeilen())
+    assert [_stelle(s) for s in r.stellen] == [_stelle(s) for s in normal.stellen]
+    assert r.stellen[0].fahrstreifen == ["Zählfeld 0699-Z.3"]
+    assert (r.von, r.tage) == (normal.von, normal.tage)
+    for gruppe in ("kfz", "sv"):
+        assert (tagessummen(r, gruppe)[0] == tagessummen(normal, gruppe)[0]).all()
+    # frisch_tage 1: Stunden ab 5.11., 0 Uhr UTC sind noch frisch – der 4.11. ist voll, der 5.11.
+    # nicht
+    summe, _ = tagessummen(r, "kfz")
+    assert summe[0, r.index(date(2026, 11, 4))] == 2400
+    assert r.tag(r.tage - 1) < date(2026, 11, 5) or summe[0, r.index(date(2026, 11, 5))] == -1
+
+    kopie.unlink()
+    with pytest.raises(ValueError, match="keine Stammdaten"):
+        hh.lese(Q, pfade, hh.Bericht())
+
+
+def test_stammdaten_erst_nach_den_stunden(api, pfade):
+    """Scheitert der Abruf der Stunden, bleiben `stellen.json` (samt Zeitpunkt) und die Kopie im
+    Gedächtnis, wie sie waren; liefert die API keine Datastreams, ebenso."""
+    a = thing("0300911", 10.0, 53.5, "Nord nach Süd", "Nord")
+    api.ds = [{"id": 1, "layer": "Kfz_1-Stunde", "thing": a, "props": {},
+               "obs": stunden(utc(2026, 11, 1, 23), 24)}]
+    hh.hole(Q, pfade)
+    ordner = pfade.roh / "hamburg_kfz"
+    meta = json.loads((ordner / "stellen.json").read_text())
+    meta["abgerufen"] = "2026-11-03T00:00:00Z"
+    (ordner / "stellen.json").write_text(json.dumps(meta))
+    vorher = (ordner / "stellen.json").read_bytes(), (ordner / "gedaechtnis" / hh.STAMMDATEN
+                                                      ).read_bytes()
+    api.ds.append({"id": 2, "layer": "Kfz_1-Stunde", "props": {},
+                   "thing": thing("0300922", 10.0, 53.501, "Süd nach Nord", "Süd"),
+                   "obs": stunden(utc(2026, 11, 1, 23), 24)})
+    api.ohne_observations = True
+    with pytest.raises(requests.ConnectionError):
+        hh.hole(Q, pfade)
+    nachher = (ordner / "stellen.json").read_bytes(), (ordner / "gedaechtnis" / hh.STAMMDATEN
+                                                       ).read_bytes()
+    assert nachher == vorher
+    api.ohne_observations, api.ds = False, []
+    with pytest.raises(ValueError, match="keine Datastreams"):
+        hh.hole(Q, pfade)
+    assert (ordner / "stellen.json").read_bytes() == vorher[0]

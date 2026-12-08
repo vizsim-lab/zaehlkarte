@@ -190,7 +190,9 @@ def test_site_schreibt_vertrag(tmp_path):
     ziel = pfade.karte / "dauer"
     index = json.loads((ziel / "index.json").read_text())
     assert index["stellen"]["felder"] == site.STELLEN_FELDER
-    assert index["dateien"] == {"tage": "dauer/tage/{jahr}.json", "details": "dauer/{n}.json"}
+    assert index["dateien"] == {"tage": "dauer/tage/{jahr}_{gruppe}.json",
+                                "details": "dauer/{n}.json"}
+    assert index["tage_gruppen"] == {"2024": ["kfz", "lkw"], "2025": ["kfz", "lkw"]}
     assert index["von"] == "2024-10-01" and index["bis"] == "2025-03-31"
     assert len(index["kalender"]["BE"]) == (date(2025, 3, 31) - date(2024, 10, 1)).days + 1
     assert index["kalender"]["BE"][2] == "h"  # 3.10. Tag der Deutschen Einheit
@@ -204,12 +206,13 @@ def test_site_schreibt_vertrag(tmp_path):
     assert set(werte) == {"berlin_viz:TE001", "berlin_viz:TE002"}
     assert werte["berlin_viz:TE001"]["von"] == "2024-10-01"
     assert werte["berlin_viz:TE002"]["g"] == 3  # kfz und lkw
-    jahr = json.loads((ziel / "tage" / "2024.json").read_text())
-    assert jahr["tage"] == 366 and len(jahr["werte"]["kfz"][0]) == 366
+    jahr = json.loads((ziel / "tage" / "2024_kfz.json").read_text())
+    assert jahr["tage"] == 366 and jahr["gruppe"] == "kfz" and len(jahr["werte"][0]) == 366
+    assert not (ziel / "tage" / "2024_rad.json").exists()  # nur Gruppen mit Werten
     i = [w[0] for w in index["stellen"]["werte"]].index("berlin_viz:TE001")
     tag = (date(2024, 10, 1) - date(2024, 1, 1)).days
-    assert jahr["werte"]["kfz"][i][tag] == sum(100 + h for h in range(24))
-    assert jahr["werte"]["kfz"][i][tag + 1] is None  # unvollständig, nie 0
+    assert jahr["werte"][i][tag] == sum(100 + h for h in range(24))
+    assert jahr["werte"][i][tag + 1] is None  # unvollständig, nie 0
     chunk = json.loads((ziel / f"{werte['berlin_viz:TE001']['chunk']}.json").read_text())
     d = chunk["stellen"]["berlin_viz:TE001"]
     assert d["von"] == "2024-10-01" and d["n"]["kfz"][1] == 23

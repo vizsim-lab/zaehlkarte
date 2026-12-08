@@ -110,10 +110,10 @@ def test_site_schreibt_tageswerte(tmp_path):
     assert q["zeitraeume"]["rad"] == ["2025-06-02", "2025-06-06"]
     # jüngster Schultag: a am 6.6. (Tageswert), b am 5.6. (Summe der Stunden)
     assert index["juengster"]["rad"] == [["2025-06-06", 1400], ["2025-06-05", 72]]
-    jahr = json.loads((ziel / "tage" / "2025.json").read_text())
+    jahr = json.loads((ziel / "tage" / "2025_rad.json").read_text())
     t0 = (date(2025, 6, 2) - date(2025, 1, 1)).days
-    assert jahr["werte"]["rad"][0][t0:t0 + 5] == [1000, 1100, 1200, 1300, 1400]
-    assert jahr["werte"]["rad"][1][t0:t0 + 5] == [50, 60, 72, 72, None]
+    assert jahr["werte"][0][t0:t0 + 5] == [1000, 1100, 1200, 1300, 1400]
+    assert jahr["werte"][1][t0:t0 + 5] == [50, 60, 72, 72, None]
     chunk = json.loads((ziel / "0.json").read_text())["stellen"]
     assert chunk["test_tw:a"]["tageswerte_bis"] == {"rad": "2025-06-06"}
     assert chunk["test_tw:a"]["n"]["rad"][:2] == [0, 0]

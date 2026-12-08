@@ -10,6 +10,11 @@ Ablegen ohne Verlustfenster: erst als `<name>.neu` hochladen, dann das alte Asse
 neue umbenennen. Bricht ein Lauf dazwischen ab, liegt `<name>.neu` im Release – `holen` nimmt
 dann diese Fassung. Und nie mit weniger: Eine Datei, die weniger Werte enthält als beim Holen
 (Stunden bzw. Tage mit Wert, Stellen), wird nicht abgelegt – das Gedächtnis wächst nur.
+Ausnahme: die Stammdaten (`stammdaten.*` – Hamburg: Datastreams mit Thing und Location,
+Leipzig: die Standorte; wie zuletzt geliefert). Mit ihnen baut der Lauf, wenn die Quelle nicht
+antwortet und ihr Rückfall im Actions-Cache fehlt. Stellen können wegfallen, es gilt die jüngste
+Fassung – aber nie eine ohne Stelle: Sie wird weder abgelegt noch kopiert („FEHLER“ im
+Bericht), die übrigen Dateien schon.
 
 Zweite Kopie (`kopieren`, nach dem Ablegen): jede Fassung einer Datei, die es dort noch nicht
 gibt, als `<Zeitpunkt>__<Prüfsumme>__<code>__<datei>` in ein eigenes Release je Jahr
@@ -46,8 +51,9 @@ KOPIE_NOTIZ = (
     "Zweite Kopie des Gedächtnisses aus dem Release dauerzaehlstellen: jede Fassung einer Datei "
     "als <Zeitpunkt>__<Prüfsumme>__<code>__<datei>, nie überschrieben, nie gelöscht. "
     "Wiederherstellen: je <code>__<datei> die jüngste Fassung (pipeline/werkzeuge/gedaechtnis.py)."
-    " Stunden- und Tageswerte wie geliefert – Hamburg: dl-de/by-2-0, Freie und Hansestadt "
-    "Hamburg, Behörde für Verkehr und Mobilitätswende; Leipzig: dl-de/by-2-0, Stadt Leipzig; "
+    " Stunden- und Tageswerte und Stammdaten (stammdaten.*) wie geliefert – Hamburg: "
+    "dl-de/by-2-0, Freie und Hansestadt Hamburg, Behörde für Verkehr und Mobilitätswende; "
+    "Leipzig: dl-de/by-2-0, Stadt Leipzig; "
     "strassen.json: © OpenStreetMap-Mitwirkende, ODbL. Abgelegt vom Workflow "
     "„Dauerzählstellen bauen“.")
 
@@ -74,9 +80,21 @@ def sha(pfad: Path) -> str:
     return hashlib.sha256(pfad.read_bytes()).hexdigest()
 
 
+def stammdaten(name: str) -> bool:
+    """Stammdaten (`[<code>__]stammdaten.*`): die Stellen des letzten gelungenen Abrufs."""
+    return name.split("__", 1)[-1].startswith("stammdaten.")
+
+
 def umfang(pfad: Path) -> int:
     """Wie viel eine Datei des Gedächtnisses enthält: Stunden bzw. Tage mit Wert (CSV) oder
-    Einträge (JSON)."""
+    Einträge (JSON); bei Stammdaten die Stellen (Datastreams bzw. Zeilen unter dem Kopf)."""
+    if stammdaten(pfad.name):
+        if pfad.suffix == ".json":
+            d = json.loads(pfad.read_text(encoding="utf-8"))
+            return sum(len(x) for teil in d.values() if isinstance(teil, dict)
+                       for x in teil.values() if isinstance(x, list))
+        zeilen = [z for z in pfad.read_text(encoding="utf-8").splitlines() if z.strip()]
+        return max(len(zeilen) - 1, 0)
     if pfad.name.endswith(".csv.gz"):
         with gzip.open(pfad, "rt", encoding="utf-8", newline="") as f:
             r = csv.reader(f, delimiter=";")
@@ -120,7 +138,11 @@ def ablegen(release: str) -> None:
         raise SystemExit("Gedächtnis: erst `holen` – sonst ersetzte eine leere Fassung die alte")
     vorher = json.loads(VORHER.read_text())
     geaendert = {n: p for n, p in dateien().items() if vorher.get(n, {}).get("sha256") != sha(p)}
-    weniger = [n for n, p in geaendert.items() if n in vorher and umfang(p) < vorher[n]["umfang"]]
+    for n in [n for n, p in geaendert.items() if stammdaten(n) and umfang(p) == 0]:
+        del geaendert[n]  # nie Stammdaten ohne Stelle – die alte Fassung bleibt, der Rest geht
+        print(f"FEHLER Gedächtnis: Stammdaten ohne Stelle, nicht abgelegt: {n}")
+    weniger = [n for n, p in geaendert.items()
+               if n in vorher and not stammdaten(n) and umfang(p) < vorher[n]["umfang"]]
     if weniger:
         raise SystemExit("Gedächtnis: weniger Werte als vorher, nicht abgelegt: "
                          + ", ".join(weniger))
@@ -165,7 +187,7 @@ def kopieren(jetzt: datetime | None = None) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         for name, pfad in lokal.items():
             kennung = f"{sha(pfad)[:12]}__{name}"
-            if kennung in da:
+            if kennung in da or (stammdaten(name) and umfang(pfad) == 0):
                 continue
             ziel = Path(tmp) / f"{zeit}__{kennung}"
             shutil.copyfile(pfad, ziel)

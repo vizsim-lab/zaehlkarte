@@ -746,6 +746,15 @@ robots.txt für alle Robots sperrt. Seitdem:
     (`/dataset/<name>`) ist erlaubt (Crawl-Delay 10 s, `tools/hamburg_portal.py`).
   - Lizenz dl-de/by-2-0 (beide Datensätze im Transparenzportal), Genauigkeit laut Quelle Kfz
     ±10 %, Schwerverkehrsanteil ±15 %, Rad ±10–20 %.
+  - **Ausfall 07.12.2026:** iot.hamburg.de antwortete nicht (schon robots.txt: Zeitüberschreitung,
+    aus Actions wie aus der Sandbox). Ohne `stellen.json` brach der ganze Bau ab. Seitdem liegt
+    `stellen.json` im Actions-Cache (Rückfall, #49) und eine Kopie der Stammdaten im Gedächtnis
+    (`stammdaten.json`: Datastreams mit Thing und Location wie geliefert, ohne `phenomenonTime`;
+    ändert sich nur mit den Stellen – `infoLastUpdate` in den properties wechselt selten). `lese`
+    nimmt die Kopie, wenn `stellen.json` fehlt, mit dem Ende der jüngsten Stunde im Gedächtnis
+    als Zeitpunkt des Abrufs. `stellen.json` und Kopie schreibt `hole` erst, wenn die Stunden
+    geholt sind; liefert die API keine Datastreams, scheitert der Abruf, die alten bleiben.
+    Beides füllt erst ein gelungener Abruf – bis dahin hält ein Ausfall den Bau weiter an.
 - **Ettlingen (in der Karte, `ettlingen`, Adapter `readi_urbanpulse`):** Datensatz
   „Automatisierte Verkehrszählung in Ettlingen“ auf re@di (CKAN `opendata.readi.de`),
   Ressource „Stundenwerte pro Fahrzeugtyp und Standort“ nur als Datastore; der ganze Bestand
@@ -1216,6 +1225,34 @@ robots.txt für alle Robots sperrt. Seitdem:
       private.coffee; Nominatim sperrt robots.txt für die Kennungen des Werkzeugs. Erkundet mit
       `tools/moers_fuss_erkunden.py` und `tools/moers_fuss_lizenz.py` (`werkzeug/dauer`,
       `ergebnis/moers_fuss/`, `ergebnis/moers_fuss_lizenz/`, `ergebnis/moers_fuss_osm2/`).
+    - **Saarbrücken** (`saarbruecken_fuss`, gefunden 07.12.2026; Landeshauptstadt Saarbrücken,
+      Amt für Wirtschaftsförderung & Arbeitsmarkt): Datensatz „Passantenfrequenz Bahnhofstraße
+      2019 - 2026“ im Open-Data-Portal der Stadt (CKAN, `opendata.saarbruecken.de`, öffentlich seit
+      26.11.2026; robots.txt sperrt nur `/dataset?*`, die API ist frei). Abruf über `package_show`
+      mit der Kennung (`6f65e931-…`; der Name trägt die Jahre), daraus die eine CSV-Ressource
+      (20.807 Bytes, hochgeladen 23.06.2026, „jährlich“). UTF-8 ohne BOM, CRLF, Kopf
+      `Datum;KW;Montag;…;Sonntag;Summe;Veränderung Datum zu Bezugswert`, je Kalenderwoche eine
+      Zeile („06.04. bis 12.04.;KW 15 (2026);15976;…;297739;1“): Personen je Wochentag, keine
+      Stunden, keine Richtungen – in der Karte als Tageswerte der Quelle. 224 Wochen, KW 1/2022 bis
+      KW 15/2026 absteigend und lückenlos, dazu KW 15/2019 am Ende. Die letzte Spalte (Verhältnis
+      zu einem nicht erklärten Bezugswert) nicht übernommen. Fallen: „Datum“ ohne Jahr, zweimal
+      mit Tippfehler am Ende (KW 5/2025 „27.01. bis 02.03.“, KW 35/2025 „25.08. bis 31.09.“) – die
+      Woche kommt aus „KW“, Anfang und Ende werden geprüft, eine Woche ohne passendes Ende und
+      ohne passenden Anfang fiele heraus; KW 35 und KW 37 2025 mit denselben sieben Werten (eine ist
+      eine Kopie, welche, sagt die Datei nicht – beide nicht übernommen, wie Moers „August 2024“);
+      Leerzeichen in „KW 12 (2026) “. Alle Wochensummen stimmen, keine leeren Zellen, keine 0. In
+      der Karte 1.554 Tageswerte (08.04.2019 bis 12.04.2026); Median 34.782, Sonntage meist 7.000
+      bis 15.000 (niedrigster 4.176 am 06.02.2022), Adventssamstage 90.000 bis 114.000, höchster
+      135.037 am 03.10.2025 (zentrale Feier zum Tag der Deutschen Einheit in Saarbrücken).
+      **Lizenz:** CKAN-Feld `license_id` „datenliz-de“, das in der Lizenzliste des Portals fehlt
+      (die Seite zeigt nur den Namen) – Datenlizenz Deutschland ohne Variante; in der Karte
+      dl-de/by-2-0, die strengere, mit Hinweis. Offen: die Variante erfragen bei der fachlich
+      verantwortlichen Stelle laut Datensatz, opendata@saarbruecken.de (veröffentlichende Stelle:
+      wifoe@saarbruecken.de). **Lage:** Zählverfahren und Ort des Zählers nennt der Datensatz nicht,
+      OSM kennt dort keinen Passantenzähler – Mitte der Fußgängerzone (789 m, OSM-Weg 188445054;
+      Overpass über maps.mail.ru mit Ausschnitt, private.coffee antwortete leer). Geprüft mit
+      `tools/quelle_pruefen.py` und `tools/saarbruecken_osm.py` (`werkzeug/dauer`,
+      `ergebnis/saarbruecken_fuss/` samt Rohdatei, `ergebnis/saarbruecken_osm/`).
     - **Geprüft, nichts für Fuß** (15.11.2026; `werkzeug/bw`, `tools/bw_fl1.py`, `bw_fl2.py`,
       `ergebnis/bw/fl1/`, `fl2/`): Freiburgs FR.ITZ-Datensatz „Fahrrad-Zählstellen Zeitreihe“
       (ID 3800, dl-de/by-2-0, 01.01.2015–02.04.2026, 653.041 Zeilen) hat zwar die Spalte „Art der
@@ -1246,19 +1283,26 @@ robots.txt für alle Robots sperrt. Seitdem:
   Württembergs Landes-Dauerzählstellen sind seit November 2026 in der Karte (oben). An
   Autobahnen und Bundesstraßen sind es vermutlich dieselben Stellen wie bei der BASt (nicht
   geprüft) – vor einer BASt-Quelle abgleichen, sonst stehen sie doppelt in der Karte.
-  - **BASt:** Stundenwerte 2003–2025 je Jahr und Straßenart (`bast.de/videos/JJJJ_A_S.zip`,
-    `…_B_S.zip`), je Zählstelle und Jahr (`bast.de/videos/JJJJ/zstNNNN.zip`, darin
-    `zstNNNN_JJJJ.csv`: 8.760 Stunden, `;`, je Richtung KFZ, Lkw und die Klassen PLZ, Pkw, Lfw,
-    Mot, PmA, Bus, LoA, Lzg, Sat mit Prüfkennzeichen, „-“ = korrekt – das Schema, das `bw_land`
-    liest), Rohdaten je Monat (`DZ_JJJJ_MM_Rohdaten.zip`, rund 80 MB). **Lizenz CC BY 4.0**
-    („Nutzungsbedingungen für bereitgestellte Daten“ der automatischen Zählung, geprüft
-    07.12.2026 über `abruf`, Probe im CI des Branches `verkehrsmengen`); die Seite der
-    Stundendaten bittet zusätzlich um die Quellenangabe „Bundesanstalt für Straßen- und
-    Verkehrswesen“. Lage: Die Kartenseite je Jahr (`…/Daten/2025_1/Jawe2025.html?…&map=0`)
-    enthält jede Zählstelle mit UTM-32-Koordinaten, Straße, Name, Nummer und DTV; 2025: 2.362
-    Stellen (1.469 an Autobahnen, 893 an Bundesstraßen, alle 16 Länder), 1.592 mit DTV.
-    robots.txt erlaubt den Abruf (Crawl-delay 30 s). Nicht gebaut – die Projektleitung hatte am
-    15.11.2026 Autobahnen und Bundesstraßen ausgenommen; neu zu entscheiden.
+  - **BASt – seit Dezember 2026 in der Karte** (`bast_kfz`, Adapter `bast_stunden`; Beschluss
+    der Projektleitung vom 07.12.2026: Autobahnen und Bundesstraßen gehören dazu, zunächst
+    2023–2025, keine Zählstelle doppelt): Stundenwerte 2003–2025 je Jahr und Straßenart
+    (`bast.de/videos/JJJJ_A_S.zip`, `…_B_S.zip`, 150–270 MB, je eine Textdatei mit 5,6–8,3 Mio.
+    Zeilen), dieselben je Zählstelle und Jahr (`bast.de/videos/JJJJ/zstNNNN.zip` – bei 30 s
+    Crawl-delay rund 7.000 Abrufe, zweieinhalb Tage: darum die Jahresarchive), Rohdaten je Monat
+    (`DZ_JJJJ_MM_Rohdaten.zip`). **Lizenz CC BY 4.0** („Nutzungsbedingungen für bereitgestellte
+    Daten“ der automatischen Zählung, geprüft 07.12.2026; die Seite der Stundendaten bittet um die
+    Quellenangabe „Bundesanstalt für Straßen- und Verkehrswesen“) – die frühere Notiz „ohne formale
+    Lizenz“ stimmte nicht mehr. Datensatzbeschreibung (PDF ohne Textebene, 29.01.2015, im CI als
+    Bild gelesen): Stunde 01 = 0–1 Uhr, Prüfkennzeichen wie bei den Ländern (`bw_land`), „z“ an
+    beiden Tagen der Zeitumstellung um 2–3 Uhr; die Spalte „Lkw“ hängt von der Einstellung des
+    Zählgeräts ab (Schwerverkehr oder Lkw-ähnliche) und ist laut BASt nicht vergleichbar – der
+    Schwerverkehr ergibt sich einheitlich aus LoA + Lzg (Lkw mit Anhänger und Sattelzüge) + Bus.
+    Lage: die Kartenseite der Jahresauswertung (`Daten/JJJJ_1/JaweJJJJ.html?map=1`, je Zählstelle
+    ein Marker mit UTM-32-Koordinaten). 1.939 Zählstellen 2023–2025, alle mit Lage; 119 sind die
+    Landes-Dauerzählstellen Baden-Württembergs (gleiche Nummer), eine die bayerische in Ergoldsbach
+    (9300: 2023 als B 15, seit der Abstufung St 2615) – sie stehen nur über die Quelle des Landes in
+    der Karte (`ohne_doppelte`). Prüfung im CI des Branches `bast-dauer` (Werkzeug-Branch
+    `werkzeug/bast-dauer`: Stellenliste, Datensatzbeschreibung als Bild).
   - **Länder** (geprüft 15.11.2026 auf Wunsch des Nutzers: Landes-, Staats- und Kreisstraßen,
     keine Autobahnen und Bundesstraßen; `werkzeug/bw`, `tools/bw_fl1.py`, `bw_fl2.py`,
     `bw_fl4.py`, Ergebnisse `ergebnis/bw/fl1/`, `fl2/`, `fl4/`). Außer Baden-Württemberg

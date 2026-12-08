@@ -32,17 +32,40 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   Anfragetext, die Kurzzeitzählungen der Kommune als CSV und ein Permalink (`k=`, der
   Gemeinde- oder Kreisschlüssel). Aus der Seitenleiste einer Stelle führt ein Link zum Steckbrief
   ihrer Kommune.
+- **Quellen im Ausschnitt** (Einstieg in der Legende unter dem Umschalter: „Im Ausschnitt:
+  5 Quellen · 2.661 Stellen ›“, Permalink `qp=1`): welche Quelle wo und für welchen Zeitraum
+  zählt, für die gewählte Familie und Verkehrsart. Je Quelle eine Zeile mit Zeitstrahl wie im
+  Steckbrief, auf gemeinsamer Achse und gruppiert nach Bund, Ländern und Plattformen (Quellen des
+  Landes und Bündel mehrerer Kommunen) und Kommunen; rechts die Zahl der Stellen im Ausschnitt.
+  Markiert ist, was die Karte gerade zeigt: bei den Kurzzeitzählungen der gewählte Zeitraum
+  (Jahre außerhalb blass), bei den Dauerzählstellen der gewählte Tag bzw. im Standard je Quelle
+  ihr jüngster gezeigter Tag (Strich). Quellen ohne Zählungen im Zeitraum bzw. ohne Werte an dem
+  Tag sind blass. „Im Ausschnitt“ ist der Teil der Karte, den die Legende nicht verdeckt –
+  Seitenleisten zählen nicht, damit Einstieg und Panel dasselbe zählen. Mit der Maus über einer
+  Zeile leuchten ihre Stellen auf (die übrigen werden blass, die Farbe bleibt der Zählwert); ein
+  Klick zeigt **nur diese Quelle** (Chip „Nur: …“ in der Legende und im Panel, Permalink
+  `qf=<code>`) und zoomt auf ihre Stellen, ein zweiter Klick oder das × zeigt wieder alle; ein
+  Wechsel der Familie hebt den Fokus auf. Liegt die Quelle außerhalb des gewählten Zeitraums bzw.
+  Tags, gilt wieder der ganze Zeitraum bzw. je Stelle ihr jüngster Schultag. Aufgeklappt: was die
+  Quelle zählt, Träger, Zeitraum (mit „nur Tageswerte der Quelle bis …“), Umfang, Lizenzen, Link
+  zur Herkunft und bei den Dauerzählstellen der Sprung zu ihrem Standardtag. Darunter die Quellen
+  außerhalb des Ausschnitts (zugeklappt), die Zahl der Quellen der anderen Familie im Ausschnitt
+  (ein Klick stellt um) und, ist nichts im Ausschnitt, die nächste Stelle mit Entfernung. Aus der
+  Seitenleiste einer Stelle („Quelle …: Zeitraum und Stellen“) und aus dem Steckbrief (Namen der
+  Quellen) führt ein Link zur Quelle im Panel. Gerechnet wird in `js/data/quellen.js` (rein).
 - **Dauerzählstellen** (Umschalter „Kurzzeitzählungen | Dauerzählstellen“ oben in der
   Legende): fest eingebaute Zähler in Berlin, Hamburg und Ettlingen, die Dauerzählstellen des
   Landes Baden-Württemberg an Autobahnen, Bundes- und Landesstraßen, die des Freistaats Bayern an
-  Staats- und Kreisstraßen und die Rad-Zählstellen von
+  Staats- und Kreisstraßen, die automatischen Dauerzählstellen an Autobahnen und Bundesstraßen
+  in ganz Deutschland, wie die BASt sie veröffentlicht (2023–2025), und die Rad-Zählstellen von
   Berlin, Münster, Aachen, München, Würzburg, Dortmund, Essen, Bochum, Bonn, Düsseldorf,
   Leipzig, Rostock, Dresden, dem Rhein-Kreis Neuss, 27 Städten und Landkreisen und dem Land in
   Baden-Württemberg und in Niedersachsen die der VMZ Niedersachsen (Landesbehörde für Straßenbau
   und Verkehr, Hannover, Region Hannover, Braunschweig und vier weitere Kommunen), dazu der
   Radschnellweg RS5 in Neuss und Augsburgs Radzählstationen (nur Tageswerte); Fuß in Augsburg
-  (Passantenzählung Annastraße), Würzburg (Passantenzählung an drei Standorten der Innenstadt)
-  und Bochum (fünf Rad- und Fuß-Zählstellen).
+  (Passantenzählung Annastraße), Würzburg (Passantenzählung an drei Standorten der Innenstadt),
+  Bochum (fünf Rad- und Fuß-Zählstellen), Moers (Personenzählung Steinstraße) und Saarbrücken
+  (Passantenzählung Bahnhofstraße, nur Tageswerte).
   Die Karte zeigt je Stelle die Tagessumme ihres jüngsten vollständig gezählten Schultags oder
   eines wählbaren Tags (Kfz zuerst, Rad, Fuß und Lkw/Schwerverkehr über die Chips), die
   Seitenleiste die Tagessummen der ganzen Reihe und den Tagesgang des Tags.
@@ -131,11 +154,11 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   2–3 Uhr zweimal, mit Hinweis); führt eine Quelle dann nur eine dieser Stunden, ist der Tag
   nicht vollständig gezählt.
 - **Tageswerte der Quelle:** Liefert eine Quelle für eine Stelle nur Tageswerte (Augsburgs
-  Radzählstationen; Hamburg und Leipzig vor den Stunden, die die Zählkarte seit August bzw.
-  Oktober 2026 aufhebt; Würzburgs Passanten vor 2024), zeigt die Karte deren Tageswert wie
-  geliefert – „Tageswert der Quelle“ im
-  Hover, in der Seitenleiste und als Hinweis in der Legende, ohne Tagesgang; ob jede Stunde
-  gezählt ist, lässt sich dort nicht prüfen. Tageswerte gelten nur vor der ersten gezählten
+  Radzählstationen, Saarbrückens Passanten; Hamburg und Leipzig vor den Stunden, die die
+  Zählkarte seit August bzw. Oktober 2026 aufhebt; Würzburgs Passanten vor 2024), zeigt die
+  Karte deren Tageswert wie geliefert – „Tageswert der Quelle“ im Hover, in der Seitenleiste
+  und als Hinweis in der Legende, ohne Tagesgang; ob jede Stunde gezählt ist, lässt sich dort
+  nicht prüfen. Tageswerte gelten nur vor der ersten gezählten
   Stunde einer Stelle, nie als Ersatz fehlender Stunden, und nie aus Wochen-, Monats- oder
   Jahreswerten. Der Tag der Quelle kann vom Kalendertag 0–24 Uhr abweichen (Leipzig: UTC-Tag,
   1 bis 1 Uhr, im Sommer 2 bis 2 Uhr) – das steht im Verfahren der Seitenleiste und als Hinweis
@@ -148,7 +171,9 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   liefert vierteljährlich, München monatlich, die übrigen Quellen laufend). Der Tag steht bei
   jedem Wert (Hover, Seitenleiste, CSV), die Legende nennt die Tage je Quelle – Stellen, die
   nicht mehr zählen, zeigen ihren letzten Schultag, in Berlin auch Jahre zurück. Schultag und
-  Ferien gelten je Land.
+  Ferien gelten je Land – bei der BASt, die in allen Ländern zählt, im Land der Stelle; die
+  Legende nennt dann die Tagtypen je Land („Schultag: BE, BW, …; Ferien: BY“). Die BASt endet
+  mit dem Dezember 2025.
 - „Tag wählen“ zeigt alle Stellen am selben Tag (zuerst der jüngste Schultag, an dem die meisten
   Stellen vollständig sind); Pfeile, Datum und Regler wählen einen anderen. Hat eine Quelle an
   dem Tag keine Werte, nennt die Legende ihren Zeitraum und springt auf Wunsch zu ihrem
@@ -159,12 +184,15 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   Dauerzählstellen des Landes Baden-Württemberg „Schwerverkehr“ (an 41 Autobahn-Stellen mit nur
   zwei Klassen bis 2025 die Lkw-ähnlichen als „Lkw“), die Bayerns „Schwerverkehr“ – jeweils
   die Klasse, die der Detektor bzw. die Kamera von Pkw unterscheidet, je Quelle anders
-  abgegrenzt und nicht dasselbe wie der Schwerverkehr der Kurzzeitzählungen. Ein Chip zeigt
+  abgegrenzt und nicht dasselbe wie der Schwerverkehr der Kurzzeitzählungen. Bei der BASt ist
+  „Schwerverkehr“ die Summe der Fahrzeugarten Lkw über 3,5 t ohne und mit Anhänger, Sattelzüge und
+  Busse (so grenzt die BASt ihn ab; ihre Spalte „Lkw“ hängt von der Einstellung des Geräts ab),
+  an Geräten mit nur zwei Klassen die Lkw-ähnlichen als „Lkw“. Ein Chip zeigt
   beide: jede Stelle in ihrer Klasse und mit deren Namen, nie zusammengezählt; die Legende nennt,
   welche Stadt welche Klasse zählt. Welche Verkehrsarten es gibt, richtet sich nach den Quellen
   (Kfz, Lkw/Schwerverkehr, Rad, Fuß); die Karte öffnet mit Kfz. Die Stufen für Fuß trennen Rad-
   und Fußwege (Bochum: meist 100 bis 500 am Tag) von Fußgängerzonen (Augsburg: rund 17.600,
-  Würzburg: im Median 14.000 bis 25.000 je Standort).
+  Würzburg: im Median 14.000 bis 25.000 je Standort, Saarbrücken: rund 35.000).
 - **Datenlage und Steckbrief:** Je Kommune hat jede Familie ihren eigenen Stand und ihre
   Belege; beide nutzen dieselben Stände (in der Karte, offen, herausgegeben, aussichtsreich, ohne
   Lizenz, nur Summen, nichts offen …). Der Steckbrief zählt zu einer Kommune die Stellen ihrer

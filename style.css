@@ -1268,6 +1268,59 @@ body {
 .kz-datenlage .detail-abschnitt:first-of-type { margin-top: 8px; }
 .kz-belege { margin: 0 0 6px; }
 
+/* ───── Quellen im Ausschnitt (js/ui/quellen.js): welche Quelle wo und für welchen Zeitraum ─────
+   Zeilen wie im Steckbrief (Name, Zeitstrahl, Zahl), dazu ein Knopf zum Aufklappen. Die Achse
+   steht im selben Raster. Hervorgehoben wird in der Karte über die Deckkraft, nie über die Farbe
+   (die Farbe ist der Zählwert, js/map/ebenen.js hebeHervor). */
+.quellen-einstieg { display: block; margin-top: 7px; font-size: 12px; text-align: left; }
+.quellen-fokus {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 6px; padding: 2px 3px 2px 10px;
+  border-radius: 999px; background: #e3eefb; color: #1d4f91; font-size: 12px;
+}
+.quellen-fokus[hidden] { display: none; }
+.quellen-fokus span, .qz-fokus span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quellen-fokus button, .qz-fokus button {
+  width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: inherit;
+  font-size: 15px; line-height: 1; cursor: pointer;
+}
+.quellen-fokus button:hover, .qz-fokus button:hover { background: rgba(29, 79, 145, .12); }
+.qz-nur { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; font-size: 12px; cursor: pointer; }
+.qz-fokus {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin: 4px 0 2px; padding: 2px 3px 2px 10px;
+  border-radius: 999px; background: #e3eefb; color: #1d4f91; font-size: 12px;
+}
+.qz-gruppe { margin: 10px 0 1px 6px; font-size: 11px; font-weight: 600; color: var(--ui-text-muted); }
+.qz-achse { display: grid; grid-template-columns: minmax(0, 1fr) 22px; margin-top: 6px; }
+.qz-achse .kz-achse { padding: 0 4px 0 6px; margin: 0; }
+.qz-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 22px; align-items: center; border-radius: 6px; }
+.qz-zeile:hover, .qz-zeile:focus-within { background: var(--ui-hover); }
+.qz-zeile.is-fokus { background: #eef4fc; box-shadow: inset 3px 0 0 #2a78d6; }
+.qz-haupt {
+  display: grid; grid-template-columns: 122px minmax(0, 1fr) 46px; gap: 8px; align-items: center; min-width: 0;
+  padding: 4px 4px 4px 6px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.qz-haupt:focus-visible, .qz-mehr:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.qz-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.qz-ort { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-zusatz { font-size: 10.5px; color: var(--ui-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-zeile.is-ohne .qz-ort, .qz-zeile.is-ohne .qz-spur { opacity: .5; }
+.qz-spur { position: relative; display: block; }
+.kz-marke { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px solid #111827; transform: translateX(-1px); }
+.kz-ausser { position: absolute; top: 0; bottom: 0; background: rgba(255, 255, 255, .7); }
+.qz-mehr {
+  width: 22px; height: 28px; padding: 0; border: 0; background: none; color: var(--ui-text-muted);
+  font-size: 15px; line-height: 1; cursor: pointer; transition: transform .15s;
+}
+.qz-mehr[aria-expanded="true"] { transform: rotate(90deg); }
+.qz-details { grid-column: 1 / -1; padding: 0 8px 8px 10px; font-size: 11.5px; }
+.qz-details .pop-table { margin-top: 2px; }
+.qz-details .detail-links { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.qz-lizenzen { margin: 4px 0 0; padding-left: 16px; }
+.qz-ausserhalb { display: block; margin-top: 10px; font-size: 12px; text-align: left; }
+.qz-leer { margin: 10px 6px 2px; font-size: 12px; }
+.qz-leer p { margin: 0 0 4px; }
+.qz-andere { margin: 10px 0 0; font-size: 12px; }
+
 /* Handy-Layout (bis 760 px wie js/utils/platzRechnung.js, MOBIL_BIS): Seitenleisten als Sheet
    unten. Nie zwei Sheets: mit offener Seitenleiste ist die Legende zu (js/ui/platz.js), und die
    Knopfleiste weicht (body.hat-panel) – sie schaute sonst halb unter dem Sheet hervor. */

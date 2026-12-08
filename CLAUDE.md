@@ -7,11 +7,13 @@ Schwerverkehr, Rad, Fuß; bei Dauerzählstellen die Klassen der Detektoren: Kfz,
 Schwerverkehr laut Detektor, Rad, Fuß). Gesucht sind alle Zählungen mit Werten je Stunde (oder
 feiner) oder je Tag an einer bestimmten Stelle, gleich, wer zählt – Kommune, Kreis, Land, Bund
 (BASt) oder eine gemeinsame Plattform wie die VMZ Niedersachsen (Beschluss der Projektleitung,
-14.11.2026; die frühere Einschränkung auf kommunale Zählstellen gilt nicht mehr). Dazu, getrennt
-davon, die dritte Familie **Verkehrsmengen**: die Kennwerte der Quelle (DTV, DTVw, 24-h-Mittel) je
-Straßenabschnitt oder Zählstelle aus den Verkehrsmengenkarten der Länder, der Straßenverkehrszählung
-der BASt und großer Städte – übernommen aus `vizsim/svz` (Entwurf auf dem Branch `verkehrsmengen`,
-Dezember 2026). Modellwerte gehören in keine Familie.
+14.11.2026; die frühere Einschränkung auf kommunale Zählstellen gilt nicht mehr) – auch an
+Autobahnen und Bundesstraßen (Beschluss vom 07.12.2026: die BASt, zunächst 2023–2025; dieselbe
+Zählstelle nie doppelt, `ohne_doppelte` in der Quelldatei). Dazu, getrennt davon, die dritte Familie
+**Verkehrsmengen**: die Kennwerte der Quelle (DTV, DTVw, 24-h-Mittel) je Straßenabschnitt oder
+Zählstelle aus den Verkehrsmengenkarten der Länder, der Straßenverkehrszählung der BASt und großer
+Städte – übernommen aus `vizsim/svz` (Entwurf auf dem Branch `verkehrsmengen`, Dezember 2026).
+Modellwerte gehören in keine Familie.
 Stil und
 Aufbau des Frontends wie `vizsim/unfallkarte`,
 ZDA-Leser aus `vizsim/berlin-traffic-counts_schulwege`, Quellenverwaltung wie `vizsim/svz`.
@@ -31,12 +33,18 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   Git (gitignored): Workflow „Dauerzählstellen bauen“ legt sie als Release-Asset
   `dauerzaehlstellen/dauer.tar.gz` ab, die CI holt es vor dem Build. Im selben Release liegt
   das **Gedächtnis** der Quellen, die Stundenwerte nur kurz vorhalten (Hamburg: zwei Monate,
-  Leipzig: 31 Tage; Hamburg dazu die Tageswerte, `tage_JJJJ.csv.gz`):
+  Leipzig: 31 Tage; dazu die Tageswerte, `tage_JJJJ.csv.gz`, und die Stammdaten des letzten
+  gelungenen Abrufs, `stammdaten.*` – mit ihnen baut der Lauf, wenn die Quelle nicht antwortet):
   Assets `<code>__<datei>` aus `pipeline/data/raw/<code>/gedaechtnis/`, geholt und abgelegt von
   `pipeline/werkzeuge/gedaechtnis.py` – nie löschen, nie mit weniger Werten ersetzen (sonst
-  sind die Stunden verloren). Eine zweite Kopie jeder Fassung liegt je Jahr im Release
-  `gedaechtnis-kopie-JJJJ` (ebenso nie löschen); `zaehlkarte dauer frische` macht den
-  Wochenlauf rot, wenn das Gedächtnis einer Quelle seit 10 Tagen nicht gewachsen ist.
+  sind die Stunden verloren; Stammdaten: die jüngste Fassung, nie eine ohne Stelle). Eine
+  zweite Kopie jeder Fassung liegt je Jahr im Release `gedaechtnis-kopie-JJJJ` (ebenso nie
+  löschen); `zaehlkarte dauer frische` macht den Wochenlauf rot, wenn das Gedächtnis einer
+  Quelle seit 10 Tagen nicht gewachsen ist. **Letzter Stand** (`dauer/letzter_stand.py`): Scheitert
+  der Abruf einer Quelle, gilt ihr Stand von vorher; fehlt im Bau eine Quelle, die im
+  veröffentlichten Stand Stellen hatte, legt der Lauf nichts ab („VERLUST“) – weglassen nur
+  ausdrücklich mit `ohne` (auf main auf Beschluss der Projektleitung), nie als Folge einer
+  Störung. Diesen Schutz nie umgehen.
 - **`public/data/mengen/`** — Verkehrsmengen (`index.json` mit Quellen und Zählstellen,
   `mengen.pmtiles` mit den Abschnitten), erzeugt von
   `zaehlkarte mengen site`, NICHT im Git (gitignored): Workflow „Verkehrsmengen bauen“ legt sie
@@ -85,10 +93,12 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   `js/data/kommune.js`, `js/ui/kommune.js`, `main.js`,
   `tests/web/vertrag.spec.js` und die Fixture `tests/web/fixtures/datenlage.json` (die
   Browser-Tests lesen nur sie). Dauerzählstellen: Felder in
-  `dauer/index.json` (`stellen.felder` samt `ags` = Gemeinde der Stelle, `gruppen` = Bits von
+  `dauer/index.json` (`stellen.felder` samt `land` = Land der Stelle – eine Quelle des Bundes
+  hat Stellen in allen Ländern und selbst kein `land` – und `ags` = Gemeinde der Stelle,
+  `gruppen` = Bits von
   `g`, `dateien`, `kalender`, `standardtag`, `juengster`, `tageswerte_bis`, `gemeinden`,
   `quellen[].gruppen`/`zeitraeume`/`tageswerte`/`standardtag`/`lizenzen`), Aufbau von
-  `dauer/tage/JJJJ.json` und `dauer/NN.json` (Kopf von `pipeline/src/zaehlkarte/dauer/site.py`)
+  `dauer/tage/JJJJ_GRUPPE.json` und `dauer/NN.json` (Kopf von `pipeline/src/zaehlkarte/dauer/site.py`)
   – mitziehen: `js/data/dauer.js`, `js/ui/dauerdetail.js`, `tests/web/vertrag.spec.js` und die
   Fixtures `tests/web/fixtures/dauer/`, und die Vertragsversion erhöhen (`VERSION` in
   `dauer/site.py` = `DAUER_VERSION` in `js/data/dauer.js`): Bis „Dauerzählstellen bauen“ nach dem
@@ -145,7 +155,8 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   ihre API über `zaehlkarte.ckan`. Was robots.txt sperrt, holt die Pipeline nur mit einer
   Ausnahme in `pipeline/config/robots.yaml` (URL-Anfänge, Quellen, Grund, seit, Anfrage beim
   Betreiber) – eine neue Ausnahme beschließt die Projektleitung (AGENTS.md, „robots.txt und die
-  Pipeline“).
+  Pipeline“). Dauer-Quellen mit Ausnahme holt der Wochenlauf nur einmal im Monat
+  (`abruftakt: monatlich`, `dauer/takt.py`).
 - **Keyless:** Hintergrund OpenFreeMap (Positron, lokale `public/style.json` ohne Sprite),
   Relief Mapterhorn, Suche Photon. Keine API-Keys, keine Secrets im Repo.
 - **MapLibre (ESM, v6):** nur über `js/lib/maplibre.js` importieren; wird NICHT gebündelt
@@ -156,7 +167,7 @@ Diese Datei = die Regeln, die in jeder Session gelten.
 - **`data-tip` nur an Hinweis-Zeichen (ⓘ), nie an Knöpfen oder Links:** der Tooltip fängt
   Klicks darauf ab (Touch). Bedienelemente bekommen `title`/`aria-label`.
 - **REIN halten** (kein DOM, kein window): `js/data/modell.js`, `js/data/dauer.js`, `js/data/kommune.js`,
-  `js/data/mengen.js`,
+  `js/data/mengen.js`, `js/data/quellen.js`,
   `js/ui/diagramme.js`, `js/utils/permalinkFormat.js`, `js/utils/platzRechnung.js`,
   `js/sprache/texte.js` – browserlos getestet.
   Permalink-Kürzel sind Vertrag mit geteilten Links: nie umdeuten, nur ergänzen (die Sprache
@@ -215,17 +226,23 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   Kennung, für `*` und für die Kennungen von Claude; prüfen mit `tools/robots.py` (RFC 9309 samt
   `*` und `$`, Crawl-delay), nicht mit `urllib.robotparser`. FragDenStaat und GovData sperren
   Werkzeuge ganz (AGENTS.md, „Wo suchen“).
-- **Daten neu bauen:** Workflow „Kartendaten neu bauen“ (`.github/workflows/daten.yml`) oder lokal
-  `fetch` + `site`. Das Ergebnis kommt als PR. MobiData BW, nuernberg.de und die Portale von
-  Münster, Konstanz, Potsdam und Olpe sind aus manchen Entwicklungsumgebungen nicht erreichbar –
-  dann den Workflow nutzen. Dauerzählstellen: Workflow „Dauerzählstellen bauen“
-  (`.github/workflows/dauer.yml`, wöchentlich) – Ergebnis als Release-Asset, kein PR; danach startet
-  er die CI auf `main` neu. Verkehrsmengen: Workflow „Verkehrsmengen bauen“
-  (`.github/workflows/mengen.yml`, monatlich) – ebenso Release-Asset, kein PR. Das Berliner Archiv,
-  `iot.hamburg.de`, `opendata.readi.de` (Ettlingen) und die Rad-Quellen (MobiData BW, berlin.de,
-  Open.NRW, die Portale von Münster, Aachen, München, Würzburg, Neuss, Dortmund, Leipzig, Rostock,
-  Bonn und Düsseldorf, Bochums GitLab, die VMZ Niedersachsen, Dresdens OGC-API, planegg.de und
-  offenesdatenportal.de für Moers) sind aus der Sandbox ebenfalls nicht erreichbar (Werkzeug-Branch
-  `werkzeug/dauer`, `tools/lauf.sh`); GitHub geht (Münsters Repository).
+- **Daten neu bauen:** Workflow „Kartendaten neu bauen“ (`.github/workflows/daten.yml`) oder
+  lokal `fetch` + `site`. Das Ergebnis kommt als PR. MobiData BW, nuernberg.de und die Portale
+  von Münster, Konstanz, Potsdam und Olpe sind aus manchen Entwicklungsumgebungen nicht
+  erreichbar – dann den Workflow nutzen. Dauerzählstellen: Workflow „Dauerzählstellen bauen“
+  (`.github/workflows/dauer.yml`, wöchentlich; Quellen, die bei jedem Abruf alles neu liefern
+  oder nur dank robots-Ausnahme gehen, nur monatlich – `abruftakt: monatlich`, nie bei Quellen mit
+  Gedächtnis) – Ergebnis als Release-Asset, kein PR; danach
+  startet er die CI auf `main` neu. Verkehrsmengen: Workflow „Verkehrsmengen bauen“
+  (`.github/workflows/mengen.yml`, monatlich) – ebenso Release-Asset, kein PR. Das Berliner
+  Archiv, `iot.hamburg.de`,
+  `opendata.readi.de` (Ettlingen) und die Rad-Quellen (MobiData BW, berlin.de, Open.NRW, die
+  Portale von Münster, Aachen, München, Würzburg, Neuss, Dortmund, Leipzig, Rostock, Bonn und
+  Düsseldorf, Bochums GitLab, die VMZ Niedersachsen, Dresdens OGC-API, planegg.de und
+  offenesdatenportal.de für Moers) sind aus der Sandbox ebenfalls nicht erreichbar
+  (Werkzeug-Branch `werkzeug/dauer`, `tools/lauf.sh`); GitHub geht (Münsters Repository).
 - Push auf `main` = Produktiv-Deploy nach GitHub Pages (nach grünen Frontend-Tests). Größere
-  Umbauten auf einem Branch mit PR.
+  Umbauten auf einem Branch mit PR. Ansehen lässt sich ein Branch in der Vorschau
+  (`vizsim-lab/zaehlkarte-preview`, docs/ENTWICKLUNG.md, „Vorschau“); eigene Dauerzählstellen
+  dafür baut „Dauerzählstellen bauen“ von Hand auf dem Branch – nie in das Release
+  `dauerzaehlstellen`, nie ins Gedächtnis.

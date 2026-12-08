@@ -51,16 +51,27 @@ jobs:
       - run: npm ci
       - run: npm run test:unit
       # Dauerzählstellen: nicht im Git, sondern als Release-Asset (Workflow „Dauerzählstellen
-      # bauen“). Fehlt es, zeigt die Karte nur die Kurzzeitzählungen.
+      # bauen“). Auf main ohne Asset kein Deploy: GitHub Pages ersetzt die ganze Seite, sie verlöre
+      # sonst die Dauerzählstellen, nur weil der Download einmal scheiterte (letzter Stand,
+      # docs/ENTWICKLUNG.md). Auf einem Branch zeigt die Karte dann nur die Kurzzeitzählungen.
       - name: Dauerzählstellen holen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release download dauerzaehlstellen --repo "${{ github.repository }}" --pattern dauer.tar.gz --dir "$RUNNER_TEMP"; then
+          # auf einem Branch zuerst seine Vorschau (Vorab-Release vorschau-<branch>, „Dauerzählstellen
+          # bauen“ von Hand auf dem Branch), sonst das Release der Seite
+          vorschau="vorschau-${{ github.head_ref || github.ref_name }}"
+          if [ "${{ github.ref }}" != "refs/heads/main" ] && gh release download "$vorschau" --repo "${{ github.repository }}" --pattern dauer.tar.gz --dir "$RUNNER_TEMP" 2> /dev/null; then
+            tar -xzf "$RUNNER_TEMP/dauer.tar.gz" -C public/data
+            echo "Dauerzählstellen aus der Vorschau $vorschau: $(find public/data/dauer -name '*.json' | wc -l) Dateien" >> "$GITHUB_STEP_SUMMARY"
+          elif gh release download dauerzaehlstellen --repo "${{ github.repository }}" --pattern dauer.tar.gz --dir "$RUNNER_TEMP"; then
             tar -xzf "$RUNNER_TEMP/dauer.tar.gz" -C public/data
             echo "Dauerzählstellen: $(find public/data/dauer -name '*.json' | wc -l) Dateien" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "::error title=Dauerzählstellen fehlen::dauerzaehlstellen/dauer.tar.gz nicht geholt – kein Deploy, die Seite bleibt beim alten Stand. Lauf wiederholen."
+            exit 1
           else
-            echo "Noch keine Dauerzählstellen veröffentlicht – die Karte zeigt nur die Kurzzeitzählungen." >> "$GITHUB_STEP_SUMMARY"
+            echo "Keine Dauerzählstellen geholt – die Karte zeigt nur die Kurzzeitzählungen." >> "$GITHUB_STEP_SUMMARY"
           fi
       # Verkehrsmengen: ebenso als Release-Asset (Workflow „Verkehrsmengen bauen“). Fehlt es, bleibt
       # der Chip „Verkehrsmengen“ aus.

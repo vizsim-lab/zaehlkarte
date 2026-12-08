@@ -4,6 +4,7 @@
 nr: 11
 status: live
 adapter: ods_eco
+abruftakt: monatlich  # nur einmal im Monat (dauer/takt.py): robots-Ausnahme (Opendatasoft)
 name: Rhein-Kreis Neuss (Rad-Zählstellen)
 land: NW
 traeger: Rhein-Kreis Neuss

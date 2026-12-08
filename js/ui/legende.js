@@ -4,7 +4,9 @@
 // der Datenlage: Die Kommunen stehen in beiden Ansichten, je Kommune der beste Stand beider
 // Zählarten; was es dort je Zählart gibt, zeigt der Steckbrief (Klick auf die Kommune).
 // Eine Auswahl der Quellen gibt es nicht mehr (bis November 2026: Häkchen je Kurzzeit-Quelle) –
-// welche Quelle wo zählt, zeigt der Steckbrief, und die Dauerzählstellen hatten nie eine.
+// welche Quelle wo und für welchen Zeitraum zählt, zeigt das Panel „Quellen im Ausschnitt“
+// (js/ui/quellen.js; Einstieg unter dem Familien-Umschalter, dort auch die Quelle im Fokus) und je
+// Kommune der Steckbrief. Die Liste „Gezeigte Tage je Quelle“ (bis Dezember 2026) steht jetzt dort.
 //
 // data-tip nur an reinen Hinweis-Zeichen (ⓘ), nie an Bedienelementen: der Tooltip fängt
 // Klicks darauf ab (Touch-Bedienung, js/ui/tooltip.js). Knöpfe tragen `title`.
@@ -13,11 +15,12 @@
 import { ARTEN, STUFENFARBEN, TAGE, THEMEN, kennzahlText, stufenFuer, stufenText } from "../data/modell.js";
 import {
   DAUER_STUFEN, DAUER_THEMEN, gruppenName, hatThema, imJuengsten, kennzahlTextDauer, kennzahlTextJuengster,
-  klassenDerQuellen, orteMitTageswerten, plusTage, quellenOhneTag, tageJeQuelle, tageSpanne, tageZwischen, tagtypen, zeitraumText,
+  klassenDerQuellen, orteMitTageswerten, plusTage, quellenOhneTag, tageZwischen, tagtypen, tagtypenGruppiert,
+  zeitraumText,
 } from "../data/dauer.js";
 import { MENGEN_THEMEN, abweichendeKennzahlen, anzahlObjekte, kennzahlName, legendenZeilen, zoomAlle } from "../data/mengen.js";
 import { DATENLAGE_KLASSEN } from "../map/ebenen.js";
-import { datum, t, wochentag, zahl } from "../sprache/texte.js";
+import { anzahl, datum, t, wochentag, zahl } from "../sprache/texte.js";
 import { lizenzHtml, ohneLizenzHtml } from "./lizenz.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -66,7 +69,7 @@ function setzeChips(container, attr, wert) {
   });
 }
 
-export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage, familieWechseln, tagWechseln, dauerModus, gibZoom = () => 0 }) {
+export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage, familieWechseln, tagWechseln, dauerModus, oeffneQuellen, fokusAus, gibZoom = () => 0 }) {
   const legende = $("legend");
   let dauer = null; // entpackte dauer/index.json, sobald geladen
   let dauerDa = false; // gibt es Dauerzählstellen (HEAD auf dauer/index.json)?
@@ -101,6 +104,10 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
       geaendert();
     });
   }
+
+  // Quellen im Ausschnitt (Panel) und die Quelle im Fokus (× zeigt wieder alle)
+  $("quellen-einstieg").addEventListener("click", () => oeffneQuellen?.());
+  $("quellen-fokus-aus").addEventListener("click", () => fokusAus?.());
 
   // Familie: Kurzzeitzählungen | Dauerzählstellen | Verkehrsmengen (das Laden übernimmt main.js)
   $("familie-chips").addEventListener("click", (e) => {
@@ -190,10 +197,14 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
   }
 
   /** "Do. 26.06.2025 · Schultag" für den Tag der Dauerzählstellen; unterscheiden sich die
-   *  Länder der Quellen an dem Tag: "… · BE Schultag, HH Ferien". */
+   *  Länder der Quellen an dem Tag: "… · BE Schultag, HH Ferien", bei vielen Ländern (Quelle des
+   *  Bundes) je Typ: "… · Schultag: BE, BW, …; Ferien: BY, HH". */
   function tagText(iso) {
     const typen = tagtypen(dauer, iso);
-    return `${wochentag(iso)} ${datum(iso)} · ${typen.map((x) => (x.land ? `${x.land} ${TAGE[x.typ]}` : TAGE[x.typ])).join(", ")}`;
+    const text = typen.length > 3
+      ? tagtypenGruppiert(typen).map((x) => `${TAGE[x.typ]}: ${x.laender.join(", ")}`).join("; ")
+      : typen.map((x) => (x.land ? `${x.land} ${TAGE[x.typ]}` : TAGE[x.typ])).join(", ");
+    return `${wochentag(iso)} ${datum(iso)} · ${text}`;
   }
 
   function zeichneJahre() {
@@ -332,12 +343,9 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
         ${esc(z.name)}${z.tip ? ` <span class="info-icon" data-tip="${esc(z.tip)}">i</span>` : ""}</span>
         <span class="count-badge">${zahl(z.n)}</span></div>`).join("");
     if (j) {
-      // je Quelle die gezeigten Tage (bei alten Stellen auch Jahre zurück) und der Sprung zu ihrem jüngsten
-      const tage = tageJeQuelle(dauer, eintraege);
-      $("dauer-quellen").hidden = !tage.length;
-      $("dauer-quellen").innerHTML = (tage.length ? `<div class="dauer-quellen-titel">${esc(t("dauer.j_tage"))}</div>` : "") + tage.map((o) => `
-      <div class="dauer-quelle"><span>${esc(t("dauer.j_quelle", { quelle: o.ort, tage: tageSpanne(o.von, o.bis) }))}</span>
-        <button type="button" class="link-knopf" data-sprung="${esc(o.bis)}">${esc(t("dauer.springen", { datum: datum(o.bis) }))}</button></div>`).join("");
+      // je Quelle die gezeigten Tage stehen im Panel „Quellen im Ausschnitt“ (Strich auf dem Zeitstrahl)
+      $("dauer-quellen").hidden = true;
+      $("dauer-quellen").innerHTML = "";
     } else {
       $("dauer-tag-wert").textContent = tagText(iso);
       $("dauer-datum").value = iso;
@@ -448,6 +456,20 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
     ziel.insertBefore(block, ziel.lastElementChild);
   }
 
+  /** Einstieg ins Panel: Quellen und Stellen im sichtbaren Teil der Karte (null: noch nichts zu zählen). */
+  function setzeEinstieg(z) {
+    const knopf = $("quellen-einstieg");
+    knopf.hidden = !z;
+    if (!z) return;
+    knopf.textContent = `${z.quellen ? t("quellen.einstieg", { quellen: anzahl(z.quellen, "quellen.anzahl"), stellen: anzahl(z.stellen, "quellen.stellen") }) : t("quellen.einstieg_leer")} ›`;
+  }
+
+  /** Quelle im Fokus: Name als Chip mit ×, null: alle Quellen. */
+  function setzeFokus(name) {
+    $("quellen-fokus").hidden = !name;
+    $("quellen-fokus-text").textContent = name ? t("quellen.fokus", { quelle: name }) : "";
+  }
+
   function hinweis(text) {
     $("familie-hinweis").textContent = text ?? "";
     $("familie-hinweis").hidden = !text;
@@ -455,7 +477,8 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
 
   uebersetze();
   return {
-    zeichne, zeichneKlassen, zeichneDauer, setzeDauer, zeichneMengen, setzeMengen, zoomGeaendert, hinweis,
+    zeichne, zeichneKlassen, zeichneDauer, setzeDauer, zeichneMengen, setzeMengen, zoomGeaendert,
+    setzeEinstieg, setzeFokus, hinweis,
     uebersetze() { uebersetze(); zeichneQuellenDauer(); zeichneQuellenMengen(); },
   };
 }

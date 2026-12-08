@@ -1,9 +1,12 @@
 // laden.js — Kartendaten holen: manifest.json und index.json beim Start, details/NN.json erst
 // beim Klick auf eine Stelle (je Stelle eine Datei, siehe pipeline/src/zaehlkarte/site.py).
 // Dauerzählstellen (pipeline/src/zaehlkarte/dauer/site.py): dauer/index.json erst beim
-// Umschalten, dauer/tage/JJJJ.json je Jahr des gewählten Tags, dauer/NN.json beim Klick.
+// Umschalten, dauer/tage/JJJJ_GRUPPE.json je Jahr des gewählten Tags und Gruppe des Themas,
+// dauer/NN.json beim Klick.
 // Verkehrsmengen (pipeline/src/zaehlkarte/mengen/site.py): mengen/index.json beim Umschalten, die
 // Kacheln mengen/mengen.pmtiles liest MapLibre selbst (Protokoll pmtiles://, js/map/ebenen.js).
+
+import { jahrAusTeilen, tageDateien } from "./dauer.js";
 
 const BASIS = "./data/";
 const cache = new Map();
@@ -56,6 +59,13 @@ export function ladeDauer(pfad = "dauer/index.json") {
     }));
   }
   return cache.get(schluessel);
+}
+
+/** Ein Jahr der Dauerzählstellen, nur `gruppen` (je Gruppe eine Datei, zwischengespeichert). */
+export async function ladeDauerJahr(d, jahr, gruppen) {
+  const dateien = tageDateien(d, jahr, gruppen);
+  const teile = await Promise.all(dateien.map((x) => ladeDauer(x.pfad)));
+  return jahrAusTeilen(jahr, teile);
 }
 
 /** Gibt es Verkehrsmengen? Nur ein HEAD auf mengen/index.json – geladen wird beim Umschalten. */

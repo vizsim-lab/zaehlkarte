@@ -18,6 +18,9 @@
 //   z  gewählter Tag   JJJJ-MM-TT (Dauerzählstellen; fehlt = je Stelle ihr jüngster vollständig
 //                      gezählter Schultag – bis November 2026: der Standardtag der Daten, der
 //                      sich mit jedem Bau verschob)
+//   qf Quelle im Fokus Code einer Quelle der gewählten Familie (seit Dezember 2026): die Karte
+//                      zeigt nur ihre Stellen (nicht q: das stand für die alte Auswahl)
+//   qp Panel „Quellen im Ausschnitt“ offen: 1 (seit Dezember 2026; nur ohne s und k)
 // Bei f=d steht in t die Verkehrsart der Dauerzählstellen (kfz.menge | sv.menge = Lkw/Schwerverkehr
 // | rad.menge | fuss.menge); lkw.menge (bis November 2026 ein eigener Chip) gilt als sv.menge. Die
 // übrigen Kürzel behalten ihre Bedeutung für die Kurzzeitzählungen. Bei f=v steht in t die
@@ -29,7 +32,7 @@ import { TAGE, THEMEN } from "../data/modell.js";
 
 const ARTEN = ["w", "w24", "sp", "w16"];
 
-export function kodiere(zustand, standard, karte, stelle, kommune = null) {
+export function kodiere(zustand, standard, karte, stelle, kommune = null, quellenPanel = false) {
   const p = new URLSearchParams();
   if (zustand.familie === "d") {
     p.set("f", "d");
@@ -50,13 +53,16 @@ export function kodiere(zustand, standard, karte, stelle, kommune = null) {
   if (tage !== Object.keys(TAGE).filter((t) => standard.tage.has(t)).join("")) p.set("d", tage || "-");
   if (zustand.uebertragen !== standard.uebertragen) p.set("u", zustand.uebertragen ? "1" : "0");
   if (zustand.datenlage !== standard.datenlage) p.set("dl", zustand.datenlage ? "1" : "0");
+  if (zustand.fokus) p.set("qf", zustand.fokus);
   if (karte) p.set("m", `${karte.zoom.toFixed(2)}/${karte.lat.toFixed(5)}/${karte.lon.toFixed(5)}`);
   if (stelle && zustand.familie !== "v") p.set("s", stelle);
   else if (kommune) p.set("k", kommune);
+  else if (quellenPanel) p.set("qp", "1");
   return p.toString().replaceAll("%2C", ",").replaceAll("%2F", "/").replaceAll("%3A", ":");
 }
 
-/** Hash -> { zustand (vollständig, Standard ergänzt), karte, stelle, kommune }; Ungültiges wird ignoriert. */
+/** Hash -> { zustand (vollständig, Standard ergänzt), karte, stelle, kommune, quellen (Panel offen) };
+ *  Ungültiges wird ignoriert. Ob es die Quelle im Fokus gibt, prüft main.js (Dauerzählstellen kommen später). */
 export function dekodiere(hash, standard) {
   const p = new URLSearchParams(String(hash ?? "").replace(/^#/, ""));
   const z = {
@@ -89,6 +95,7 @@ export function dekodiere(hash, standard) {
   if (p.has("d")) z.tage = new Set([...p.get("d")].filter((t) => t in TAGE));
   if (p.has("u")) z.uebertragen = p.get("u") !== "0";
   if (p.has("dl")) z.datenlage = p.get("dl") !== "0";
+  if (/^[a-z0-9_]{1,64}$/.test(p.get("qf") ?? "")) z.fokus = p.get("qf");
   let karte = null;
   const m = /^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/.exec(p.get("m") ?? "");
   if (m) {
@@ -96,5 +103,8 @@ export function dekodiere(hash, standard) {
     if (zoom >= 0 && zoom <= 22 && Math.abs(lat) <= 85 && Math.abs(lon) <= 180) karte = { zoom, lat, lon };
   }
   const kommune = /^(\d{5}|\d{8})$/.test(p.get("k") ?? "") ? p.get("k") : null;
-  return { zustand: z, karte, stelle: z.familie === "v" ? null : p.get("s") || null, kommune };
+  return {
+    zustand: z, karte, stelle: z.familie === "v" ? null : p.get("s") || null, kommune,
+    quellen: p.get("qp") === "1",
+  };
 }
