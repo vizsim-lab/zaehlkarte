@@ -77,76 +77,30 @@ jobs:
         with:
           path: dist/
 
-  # Vorübergehend (Branch `bast-dauer`, Entwurf): den Adapter der BASt-Stundenwerte mit den echten
-  # Jahresarchiven (aus dem Cache der Probe) laufen lassen und die Größe der Kartendaten messen –
-  # Pushes aus den Sitzungen starten keine Läufe, Artefakte sind aus der Sandbox nicht lesbar.
-  # Vor dem Merge entfernen.
-  bast_probe:
-    name: Probe BASt-Adapter (Branch-Entwurf)
+  # Vorübergehend (Branch `bast-dauer`, Entwurf): wie GitHub Pages die Kartendaten ausliefert
+  # (gzip? auch große Dateien? Range-Anfragen?) – aus der Sandbox ist github.io nicht erreichbar.
+  # Die Probe des BASt-Adapters stand bis 23dce51 hier. Vor dem Merge entfernen.
+  pages_probe:
+    name: Probe GitHub Pages (Branch-Entwurf)
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bast-dauer' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    defaults:
-      run:
-        working-directory: pipeline
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.1.0
-      - run: uv sync --locked
-      - uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/bast
-          key: bast-probe-2023-2025-v1
-      - name: Rohdaten an ihren Platz, Kennungen der Länder aus dem Release-Asset
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Kopfzeilen und übertragene Bytes
         run: |
-          mkdir -p data/raw/bast_kfz
-          for j in 2023 2024 2025; do
-            for a in A B; do ln -sf "$RUNNER_TEMP/bast/${j}_${a}_S.zip" "data/raw/bast_kfz/${j}_${a}_S.zip"; done
-            cp "$RUNNER_TEMP/bast/jawe${j}_karte.html" "data/raw/bast_kfz/karte_${j}.html"
+          B="https://vizsim-lab.github.io/zaehlkarte"
+          for f in data/manifest.json data/index.json data/dauer/index.json data/dauer/tage/2025.json data/dauer/tage/2020.json data/dauer/0.json data/dauer/12.json; do
+            echo "== $f"
+            curl -s -o /dev/null -D - -H "Accept-Encoding: gzip, deflate, br, zstd" "$B/$f" | grep -i -E "^HTTP|content-encoding|content-type|content-length|accept-ranges|vary|x-cache" | tr -d '\r'
+            curl -s -o /dev/null -w "   übertragen mit gzip: %{size_download} Bytes\n" -H "Accept-Encoding: gzip" "$B/$f"
+            curl -s -o /dev/null -w "   übertragen ohne: %{size_download} Bytes\n" "$B/$f"
           done
-          ls -la data/raw/bast_kfz
-          gh release download dauerzaehlstellen --repo "${{ github.repository }}" --pattern dauer.tar.gz --dir "$RUNNER_TEMP"
-          mkdir -p "$RUNNER_TEMP/asset" && tar -xzf "$RUNNER_TEMP/dauer.tar.gz" -C "$RUNNER_TEMP/asset"
-          du -sh "$RUNNER_TEMP/asset/dauer"
-      - name: Adapter und Kartendaten nur der BASt
-        run: |
-          /usr/bin/time -v uv run python - "$RUNNER_TEMP/asset/dauer/index.json" "$RUNNER_TEMP/aus" 2> "$RUNNER_TEMP/zeit.txt" <<'PY'
-          import json, sys, time
-          from pathlib import Path
-          from zaehlkarte.config import Pfade, dauerquellen
-          from zaehlkarte.dauer import bast_stunden, site
-          alt = json.load(open(sys.argv[1]))
-          ix = {k: n for n, k in enumerate(alt["stellen"]["felder"])}
-          ohne = {z[ix["id"]].split(":", 1)[1] for z in alt["stellen"]["werte"]
-                  if z[ix["quelle"]] in ("bw_land_kfz", "bayern_dauz")}
-          q = dauerquellen()["bast_kfz"]
-          pfade = Pfade()
-          t = time.time()
-          print("\n".join(bast_stunden.hole(q, pfade)), f"({time.time() - t:.0f} s)")
-          t = time.time()
-          b = bast_stunden.Bericht()
-          r = bast_stunden.lese({**q, "ohne_kennungen": ohne}, pfade, b)
-          print("BERICHT", *b.zeilen(), sep="\n  ")
-          print(f"LESEN {time.time() - t:.0f} s, Reihe {r.von} … {r.tag(r.tage - 1)}, {len(r.stellen)} Stellen, "
-                f"Felder {sum(w.nbytes for w in r.werte.values()) / 1e9:.2f} GB")
-          aus = Path(sys.argv[2])
-          p2 = Pfade(pipeline=pfade.pipeline, repo=aus)  # Kartendaten nach aus/public/data
-          t = time.time()
-          dateien, bericht = site.schreibe([(q, r)], p2)
-          print(f"SCHREIBEN {time.time() - t:.0f} s")
-          print("SITE", *bericht, sep="\n  ")
-          for p in sorted(dateien):
-              if p.parent.name == "tage" or p.name == "index.json":
-                  print(f"DATEI {p.relative_to(p2.karte)} {p.stat().st_size / 1e6:.2f} MB")
-          gross = sum(p.stat().st_size for p in dateien if p.parent.name == "dauer" and p.name[0].isdigit())
-          print(f"DETAILS {sum(1 for p in dateien if p.name[0].isdigit())} Dateien, {gross / 1e6:.1f} MB")
-          print(f"STATISTIK", *site.statistik([(q, r)]), sep="\n  ")
-          PY
-          grep -E "Maximum resident|Elapsed" "$RUNNER_TEMP/zeit.txt"
-          du -sh "$RUNNER_TEMP/aus/public/data/dauer"
-          tar -czf "$RUNNER_TEMP/bast.tar.gz" -C "$RUNNER_TEMP/aus/public/data" dauer && ls -la "$RUNNER_TEMP/bast.tar.gz"
+          echo "== Range auf tage/2025.json"
+          curl -s -o /dev/null -D - -H "Range: bytes=0-99" "$B/data/dauer/tage/2025.json" | grep -i -E "^HTTP|content-range|content-length|content-encoding" | tr -d '\r'
+          echo "== Range mit gzip"
+          curl -s -o /dev/null -D - -H "Range: bytes=0-99" -H "Accept-Encoding: gzip" "$B/data/dauer/tage/2025.json" | grep -i -E "^HTTP|content-range|content-length|content-encoding" | tr -d '\r'
+          echo "== Binärdatei (PNG/ICO) mit gzip"
+          for f in favicon.ico logo.png icon.png; do curl -s -o /dev/null -D - -H "Accept-Encoding: gzip" "$B/$f" | grep -i -E "^HTTP|content-encoding|content-type" | tr -d '\r'; done
 
   deploy:
     name: Deploy (GitHub Pages)
