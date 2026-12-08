@@ -278,7 +278,7 @@ jobs:
             echo "VORHER=$RUNNER_TEMP/vorher/dauer/index.json" >> "$GITHUB_ENV"
             echo "Veröffentlichter Stand aus $RELEASE: erzeugt $(jq -r .erzeugt "$RUNNER_TEMP/vorher/dauer/index.json")"
           else
-            echo "Kein veröffentlichter Stand in $RELEASE – jede Quelle muss gebaut werden."
+            echo "::notice title=Ohne Vergleich::Kein veröffentlichter Stand aus $RELEASE geholt (noch keiner da oder Download gescheitert) – jede Quelle muss gebaut werden."
           fi
           rm -f "$RUNNER_TEMP/vorher/dauer.tar.gz"
       - name: Kartendaten bauen
