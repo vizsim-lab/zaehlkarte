@@ -21,7 +21,8 @@ Verkehrsart auf einer Karte.
   jeder Zählung.
 - **Dauerzählstellen**: fest eingebaute Zähler mit Tagessummen über Jahre und Stundenwerten –
   Detektoren in Berlin, Wärmebildkameras in Hamburg, die Zählstellen des Landes
-  Baden-Württemberg, Rad-Zählstellen vieler Städte und Passantenzählungen.
+  Baden-Württemberg, die automatischen Zählstellen der BASt an Autobahnen und Bundesstraßen
+  (2023–2025), Rad-Zählstellen vieler Städte und Passantenzählungen.
 - **Steckbrief je Kommune** (Klick auf ihren Punkt): was es dort gibt – je Familie und
   Verkehrsart mit Zeitraum und Umfang –, dazu die Datenlage: wo es solche Zählungen offen gibt, wo
   sie auf Anfrage herausgegeben wurden und wo eine Anfrage aussichtsreich ist, mit Belegen.
