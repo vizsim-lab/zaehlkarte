@@ -60,10 +60,31 @@ Lauf und kommt mit ihrem letzten Stand in die Karte: Die Rohdaten jeder Quelle l
 den Läufen im Actions-Cache (bei Hamburg und Leipzig nur die Stammdaten, ihre Werte im
 Gedächtnis, siehe unten). Hamburgs und Leipzigs Stammdaten liegen zusätzlich im Gedächtnis –
 fehlt der Rückfall im Cache, baut der Lauf mit ihnen. Die CI holt das Asset vor dem Build;
-fehlt es, zeigt die Karte nur die Kurzzeitzählungen.
+fehlt es auf einem Branch, zeigt die Karte nur die Kurzzeitzählungen.
+
+Nichts Altes geht verloren, bevor das Neue da ist (`pipeline/src/zaehlkarte/dauer/letzter_stand.py`):
+
+- **Erst laden, dann ersetzen:** Vor dem Abruf einer Quelle sichert der Lauf ihren Ordner
+  (`raw/_vor_dem_abruf/<code>/`). Scheitert der Abruf, gilt wieder genau dieser Stand – auch wenn
+  der Adapter schon Dateien gelöscht oder ersetzt hatte (Münster leert seinen Ordner vor dem
+  Entpacken). Das Gedächtnis bleibt, wie der Abruf es hinterlassen hat: Es wächst nur.
+- **Keine Quelle verschwindet still:** Der Bau vergleicht den neuen Stand mit dem
+  veröffentlichten (`index.json` im Asset desselben Release, `zaehlkarte dauer site --vorher`).
+  Fehlt eine Quelle, die dort Stellen hatte, hat sie keine mehr oder fehlen die Gemeinden je
+  Stelle, schreibt er nichts: Der Lauf wird rot („VERLUST“), legt kein Asset ab, und die Karte
+  bleibt beim alten Stand – bis die Quelle wieder antwortet oder die Projektleitung beschließt,
+  sie wegzulassen (Eingabe `ohne`). Eine Quelle, die noch nie in der Karte war, fehlt weiter, ohne
+  den Lauf aufzuhalten; eine, die nicht mehr `status: live` ist, darf fehlen (entfernen auf Bitte
+  der Rechteinhaber). Verliert eine Quelle mehr als ein Fünftel ihrer Stellen, warnt der Lauf
+  nur. Ohne veröffentlichten Stand (erste Vorschau) muss jede Quelle gebaut werden.
+- **Kein Deploy ohne die Dauerzählstellen:** GitHub Pages ersetzt bei jedem Deploy die ganze
+  Seite. Holt die CI auf `main` das Asset nicht (etwa eine Störung beim Download), endet sie rot,
+  ohne auszuliefern – die Seite bleibt beim alten Stand, statt die Dauerzählstellen zu verlieren.
+
 Jede Dauerzählstelle bekommt beim Bau den Schlüssel der Gemeinde, in der sie liegt (`ags`, aus
 den Gemeindegrenzen VG250 des BKG, `pipeline/config/gemeinden.yaml`; einmal je Fassung geladen,
-im Actions-Cache). Fehlen die Grenzen, baut der Lauf trotzdem – ohne Gemeinde je Stelle.
+im Actions-Cache). Fehlen die Grenzen, baut der Lauf ohne Gemeinde je Stelle – abgelegt wird
+das nur, wenn auch der veröffentlichte Stand keine hatte.
 
 ## Gedächtnis
 

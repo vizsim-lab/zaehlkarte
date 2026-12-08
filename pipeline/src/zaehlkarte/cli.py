@@ -5,6 +5,7 @@ public/data/dauer/; `frische` prüft das Gedächtnis)."""
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -169,13 +170,25 @@ def dauer_site(
     datum: Datum = None,
     ohne: Annotated[str | None, typer.Option(
         help="diese Quellen weglassen, mit Komma getrennt (main: nur auf Beschluss)")] = None,
+    vorher: Annotated[Path | None, typer.Option(
+        help="index.json des veröffentlichten Stands: keine Quelle darf verloren gehen "
+             "(ohne: jede Quelle muss gebaut werden)")] = None,
 ) -> None:
-    """Kartendaten der Dauerzählstellen nach public/data/dauer/ schreiben."""
-    from zaehlkarte.dauer import bau
+    """Kartendaten der Dauerzählstellen nach public/data/dauer/ schreiben. Exit-Code 1 und
+    nichts geschrieben, wenn der neue Stand eine Quelle verlöre (Zeilen „VERLUST …“)."""
+    import json
+
+    from zaehlkarte.dauer import bau, letzter_stand
 
     erzeugt = date.fromisoformat(datum) if datum else None
     weg = [c.strip() for c in (ohne or "").split(",") if c.strip()]
-    _, zeilen = bau.site(erzeugt=erzeugt, ohne=weg or None)
+    stand = json.loads(vorher.read_text(encoding="utf-8")) if vorher else None
+    try:
+        _, zeilen = bau.site(erzeugt=erzeugt, ohne=weg or None, vorher=stand)
+    except letzter_stand.Verlust as v:
+        for z in v.zeilen():
+            typer.echo(z)
+        raise typer.Exit(1) from None
     for z in zeilen:
         typer.echo(z)
 

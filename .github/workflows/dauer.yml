@@ -61,11 +61,23 @@
 # das Asset ins Vorab-Release `vorschau-<branch>`, und liefert die Seite nicht neu aus – die
 # Vorschau-Seite (eigenes Repo, docs/ENTWICKLUNG.md, „Vorschau“) holt es von dort.
 #
+# Letzter Stand (pipeline/src/zaehlkarte/dauer/letzter_stand.py, Dezember 2026): Nichts Altes geht
+# verloren, bevor das Neue da ist. Scheitert der Abruf einer Quelle, gilt wieder ihr Stand von
+# vorher (Rohdaten aus dem Cache; vor dem Abruf gesichert, auch gegen Adapter, die erst löschen);
+# das Gedächtnis bleibt, wie der Abruf es hinterlassen hat. Fehlt im Bau eine Quelle, die im
+# veröffentlichten Stand Stellen hatte (Asset im selben Release), oder hat sie keine mehr – oder
+# fehlen die Gemeinden je Stelle –, schreibt der Bau nichts: kein Asset, keine Auslieferung, der
+# Lauf wird rot („VERLUST“), die Karte bleibt beim alten Stand. Eine Quelle, die noch nie in der
+# Karte war, fehlt weiter, ohne den Lauf aufzuhalten. Weniger als vier Fünftel der Stellen einer
+# Quelle sind nur eine Warnung (Zählstellen werden auch abgebaut).
+#
 # Quellen weglassen (`ohne`, nur bei einem Lauf von Hand): in einer Vorschau nach Bedarf; auf main
 # nur auf Beschluss der Projektleitung – etwa wenn eine Quelle nicht antwortet und keine
 # Stammdaten im Gedächtnis hat (Hamburg, 08.12.2026). Sie fehlt dann in der Karte, bis ein Lauf
 # sie wieder baut; ihr Gedächtnis bleibt (der Abruf läuft weiter, `ablegen` ersetzt nie mit
-# weniger). Der Bericht im Release nennt sie („WEGGELASSEN“).
+# weniger). Der Bericht im Release nennt sie („WEGGELASSEN“). Ohne `ohne` hält eine fehlende
+# veröffentlichte Quelle den Lauf an (siehe „Letzter Stand“) – weglassen ist eine Entscheidung,
+# nie die Folge einer Störung.
 name: Dauerzählstellen bauen
 
 on:
@@ -253,11 +265,48 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: uv run python werkzeuge/gedaechtnis.py kopieren | tee -a "$RUNNER_TEMP/abruf.txt"
+      # Keine Quelle verschwindet still: Der neue Stand wird mit dem veröffentlichten verglichen
+      # (pipeline/src/zaehlkarte/dauer/letzter_stand.py). Lässt sich keiner holen (erste
+      # Vorschau), muss jede Quelle gebaut werden – im Zweifel streng, nie nachsichtig.
+      - name: Veröffentlichten Stand holen (zum Vergleich)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vorher"
+          if gh release download "$RELEASE" --pattern dauer.tar.gz --dir "$RUNNER_TEMP/vorher" \
+              && tar -xzf "$RUNNER_TEMP/vorher/dauer.tar.gz" -C "$RUNNER_TEMP/vorher" dauer/index.json; then
+            echo "VORHER=$RUNNER_TEMP/vorher/dauer/index.json" >> "$GITHUB_ENV"
+            echo "Veröffentlichter Stand aus $RELEASE: erzeugt $(jq -r .erzeugt "$RUNNER_TEMP/vorher/dauer/index.json")"
+          else
+            echo "::notice title=Ohne Vergleich::Kein veröffentlichter Stand aus $RELEASE geholt (noch keiner da oder Download gescheitert) – jede Quelle muss gebaut werden."
+          fi
+          rm -f "$RUNNER_TEMP/vorher/dauer.tar.gz"
       - name: Kartendaten bauen
         working-directory: pipeline
         run: |
-          uv run zaehlkarte dauer site ${OHNE:+--ohne "$OHNE"} > "$RUNNER_TEMP/site.txt"
+          # Exit-Code 1 und nichts geschrieben, wenn eine veröffentlichte Quelle fehlte (VERLUST):
+          # Dann legt der Lauf nichts ab, und die Karte bleibt beim alten Stand.
+          status=0
+          uv run zaehlkarte dauer site ${OHNE:+--ohne "$OHNE"} ${VORHER:+--vorher "$VORHER"} \
+            > "$RUNNER_TEMP/site.txt" || status=$?
           cat "$RUNNER_TEMP/abruf.txt" "$RUNNER_TEMP/site.txt" | tee "$RUNNER_TEMP/bericht.txt"
+          grep '^WARNUNG ' "$RUNNER_TEMP/site.txt" | sed 's/^WARNUNG /::warning title=Weniger Stellen::/' || true
+          grep '^FEHLER ' "$RUNNER_TEMP/site.txt" | sed 's/^FEHLER /::warning title=Nicht gebaut::/' || true
+          # Vergleich (Kopf des Berichts: WEGGELASSEN, Vergleich, je Quelle, FEHLER) in die Übersicht
+          vergleich=$(awk '/^(WEGGELASSEN|Vergleich|  |WARNUNG |FEHLER )/ {print; next} {exit}' "$RUNNER_TEMP/site.txt")
+          if [ -n "$vergleich" ]; then
+            printf '%s\n' "Vergleich mit dem veröffentlichten Stand:" '```' "$vergleich" '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$status" -ne 0 ]; then
+            grep '^VERLUST ' "$RUNNER_TEMP/site.txt" | sed 's/^VERLUST /::error title=Nicht abgelegt::/' || true
+            {
+              echo "**Nicht abgelegt** – die Karte bleibt beim veröffentlichten Stand."
+              echo '```'
+              cat "$RUNNER_TEMP/site.txt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          fi
       - name: Als Release-Asset ablegen
         env:
           GH_TOKEN: ${{ github.token }}
