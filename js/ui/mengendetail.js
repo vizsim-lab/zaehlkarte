@@ -60,7 +60,7 @@ export function erstelleMengenDetail({ gibMengen, beiSchliessen }) {
       ${istModell(q) ? `<div class="mengen-modell-hinweis"><strong>${esc(t("mengen.modell_wert"))}</strong> – <span lang="de">${esc(q.modell)}</span></div>` : ""}
       ${p.h ? `<div class="pop-meta mengen-wert-hinweis">${esc(t(`mengen.h.${p.h}`))}</div>` : ""}
       <dl class="mengen-tabelle">${zeilen.map(([k, v]) => `<dt>${esc(k)}</dt><dd lang="de">${esc(v)}</dd>`).join("")}</dl>
-      <div class="pop-meta mengen-hinweis">${esc(t("mengen.hinweis"))}</div>
+      <div class="pop-meta mengen-hinweis">${esc(t(istModell(q) ? "mengen.hinweis_modell" : "mengen.hinweis"))}</div>
       ${q ? `
       <div class="detail-abschnitt">${esc(t("detail.quelle"))}</div>
       <div class="pop-meta" lang="de">${esc(q.art ?? "")}${q.weg ? ` · ${esc(q.weg)}` : ""}</div>

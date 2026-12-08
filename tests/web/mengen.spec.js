@@ -194,6 +194,9 @@ test("Verkehrsmengen: Modellwerte deutlich gekennzeichnet – Legende, Quelle, K
   await expect(detail.locator(".mengen-hero")).toContainText("DTV 2019 · Modellwert");
   await expect(detail.locator(".mengen-modell-hinweis")).toContainText("Modellwert, kein gezählter Wert");
   await expect(detail.locator(".mengen-modell-hinweis")).toContainText("Zählungen bis 2019");
+  // nicht „aus wenigen Zähltagen hochgerechnet“ wie bei den gezählten Kennwerten
+  await expect(detail.locator(".mengen-hinweis")).toHaveText(
+    "Kennwert aus einem Verkehrsmodell, kein gezählter Tag. Darum eine eigene Farbskala.");
   // der Anteil des Schwerverkehrs nennt, worauf er sich bezieht
   await expect(detail).toContainText("Schwerverkehrsanteil (DTVw)");
   await expect(detail).toContainText("7,5 %");
@@ -202,6 +205,7 @@ test("Verkehrsmengen: Modellwerte deutlich gekennzeichnet – Legende, Quelle, K
   await page.mouse.click(g.x, g.y);
   await expect(detail.locator(".detail-titel")).toHaveText("B 2");
   await expect(detail.locator(".mengen-modell-hinweis")).toHaveCount(0);
+  await expect(detail.locator(".mengen-hinweis")).toContainText("hochgerechnet");
   await expect(detail).not.toContainText("Modellwert");
   expect(fehler).toEqual([]);
 });
