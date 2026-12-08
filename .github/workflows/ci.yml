@@ -108,18 +108,6 @@ jobs:
         with:
           path: dist/
 
-  # Vorübergehend (Branch `verkehrsmengen`, bis „Verkehrsmengen bauen“ auf main liegt und sich direkt
-  # starten lässt): den Bau der Verkehrsmengen für die Vorschau von Hand starten –
-  # `gh workflow run ci.yml --ref verkehrsmengen`. Ziel: Vorab-Release vorschau-verkehrsmengen
-  # (mengen.yml). Vor dem Merge entfernen.
-  mengen:
-    name: Verkehrsmengen bauen (Vorschau)
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/verkehrsmengen' }}
-    permissions:
-      contents: write
-      actions: write
-    uses: ./.github/workflows/mengen.yml
-
   deploy:
     name: Deploy (GitHub Pages)
     needs: web

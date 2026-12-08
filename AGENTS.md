@@ -20,8 +20,8 @@ im Modell der Dauerzählstellen als Tageswert der Quelle (unten, „Tageswerte d
 Augsburgs Radzählstationen). Ohne Lizenz nur, was eine öffentliche Stelle veröffentlicht oder
 herausgegeben hat (CLAUDE.md, „Quellen ohne Lizenz“).
 
-Jahresmittel (DTV/DTVw) und Verkehrsmengenkarten: seit Dezember 2026 (Entwurf, Branch
-`verkehrsmengen`) die dritte Familie **Verkehrsmengen** – die Kennwerte der Quelle, übernommen
+Jahresmittel (DTV/DTVw) und Verkehrsmengenkarten: seit Dezember 2026 die dritte Familie
+**Verkehrsmengen** – die Kennwerte der Quelle, übernommen
 aus `vizsim/svz` (unten, „Verkehrsmengen“). Nie gemeint: Modellwerte (einzige Ausnahme,
 deutlich gekennzeichnet: Hamburgs Verkehrsmengen 2019, Beschluss vom 08.12.2026; jede weitere nur
 auf Beschluss der Projektleitung). Prüffrage: Werte je
@@ -1386,7 +1386,7 @@ robots.txt für alle Robots sperrt. Seitdem:
 
 ## Verkehrsmengen (Dezember 2026)
 
-Entwurf auf dem Branch `verkehrsmengen`: die dritte Familie mit den Kennwerten der Quellen
+Die dritte Familie mit den Kennwerten der Quellen, entwickelt auf dem Branch `verkehrsmengen`
 (Regeln: CLAUDE.md, „Verkehrsmengen: Kennwerte der Quelle“; Karte: docs/KARTE.md). Quellen in
 `pipeline/config/quellen/mengen/`, Code in `src/zaehlkarte/mengen/`.
 

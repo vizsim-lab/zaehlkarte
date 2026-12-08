@@ -12,7 +12,7 @@ Autobahnen und Bundesstraßen (Beschluss vom 07.12.2026: die BASt, zunächst 202
 Zählstelle nie doppelt, `ohne_doppelte` in der Quelldatei). Dazu, getrennt davon, die dritte Familie
 **Verkehrsmengen**: die Kennwerte der Quelle (DTV, DTVw, 24-h-Mittel) je Straßenabschnitt oder
 Zählstelle aus den Verkehrsmengenkarten der Länder, der Straßenverkehrszählung der BASt und großer
-Städte – übernommen aus `vizsim/svz` (Entwurf auf dem Branch `verkehrsmengen`, Dezember 2026).
+Städte – übernommen aus `vizsim/svz` (seit Dezember 2026).
 Modellwerte gehören in keine Familie – einzige Ausnahme, deutlich als Modellwerte gekennzeichnet:
 Hamburgs Verkehrsmengen 2019 (Beschluss der Projektleitung, 08.12.2026; unten, „Verkehrsmengen“).
 Stil und

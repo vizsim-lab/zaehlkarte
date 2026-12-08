@@ -17,16 +17,13 @@
 # (`ohne`, auf main auf Beschluss der Projektleitung). Gibt es noch keinen veröffentlichten Stand,
 # baut er ohne Vergleich; lässt sich ein vorhandener nicht holen, bricht er ab.
 #
-# Vorschau (Branch, nicht main): Das Asset landet im Vorab-Release `vorschau-<branch>`, nie im
-# Release `verkehrsmengen`, und die Seite wird nicht neu ausgeliefert – die Vorschau-Seite
-# (vizsim-lab/zaehlkarte-preview) holt es von dort. Solange dieser Workflow nicht auf main liegt,
-# lässt er sich auf dem Branch nicht direkt starten: Die CI des Branches ruft ihn auf
-# (`gh workflow run ci.yml --ref verkehrsmengen`, Job „Verkehrsmengen bauen“ in ci.yml – vor dem
-# Merge entfernen).
+# Vorschau (Branch, nicht main): von Hand mit dem Branch starten („Run workflow“ bzw.
+# `gh workflow run mengen.yml --ref <branch>`). Das Asset landet im Vorab-Release
+# `vorschau-<branch>`, nie im Release `verkehrsmengen`, und die Seite wird nicht neu ausgeliefert –
+# die Vorschau-Seite (vizsim-lab/zaehlkarte-preview) holt es von dort.
 name: Verkehrsmengen bauen
 
 on:
-  workflow_call:  # vorerst: von der CI des Branches aus (siehe oben)
   workflow_dispatch:
     inputs:
       ohne:

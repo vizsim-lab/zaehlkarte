@@ -116,10 +116,9 @@ liefert sie ohne das Asset nicht aus, sobald das Release existiert. Die Quellen 
 Rohdaten liegen im Actions-Cache. Es gilt derselbe Schutz wie bei den Dauerzählstellen (letzter
 Stand): Ein gescheiterter Abruf lässt den alten Stand der Quelle stehen. Fehlt eine
 veröffentlichte Quelle, legt der Lauf nichts ab (VERLUST); weglassen geht nur mit `ohne`. Gibt es
-noch keinen veröffentlichten Stand, baut der Lauf ohne Vergleich. Auf einem Branch legt er das
-Asset ins Vorab-Release `vorschau-<branch>`. Solange der Workflow nicht auf `main` liegt, startet
-ihn auf dem Branch die CI (`gh workflow run ci.yml --ref verkehrsmengen`, Job „Verkehrsmengen
-bauen (Vorschau)“). Die Kacheln der Linien baut
+noch keinen veröffentlichten Stand, baut der Lauf ohne Vergleich. Von Hand auf einem Branch
+gestartet („Run workflow“ mit dem Branch), legt er das Asset ins Vorab-Release
+`vorschau-<branch>`. Die Kacheln der Linien baut
 [manby](https://pypi.org/project/manby/) (Rust, als Python-Paket ohne weitere Abhängigkeiten; Punkte
 brauchen keine Kacheln) – ohne tippecanoe, GDAL und geopandas: Shapefile, GML, GeoJSON, CSV und
 Excel liest die Pipeline selbst, Gauß-Krüger und UTM rechnet `projektion.py` (Krüger-Reihe, DHDN
