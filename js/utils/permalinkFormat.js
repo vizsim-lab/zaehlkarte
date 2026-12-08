@@ -15,7 +15,9 @@
 //   s  gewählte Stelle (id aus index.json bzw. dauer/index.json)
 //   k  Steckbrief einer Kommune: ihr Gemeinde- bzw. Kreisschlüssel (ags aus datenlage.json)
 //   f  Familie         k Kurzzeitzählungen (Standard) | d Dauerzählstellen | v Verkehrsmengen
-//                      (seit Dezember 2026)
+//                      (seit Dezember 2026). Fehlt f, gilt k – auch weiterhin. Nur ganz ohne
+//                      #-Teil (die Startseite, ohneLink) beginnt die Karte seit Dezember 2026 mit
+//                      den Dauerzählstellen; der Link danach trägt dann f=d.
 //   z  gewählter Tag   JJJJ-MM-TT (Dauerzählstellen; fehlt = je Stelle ihr jüngster vollständig
 //                      gezählter Schultag – bis November 2026: der Standardtag der Daten, der
 //                      sich mit jedem Bau verschob)
@@ -64,6 +66,10 @@ export function kodiere(zustand, standard, karte, stelle, kommune = null, quelle
 
 /** Hash -> { zustand (vollständig, Standard ergänzt), karte, stelle, kommune, quellen (Panel offen) };
  *  Ungültiges wird ignoriert. Ob es die Quelle im Fokus gibt, prüft main.js (Dauerzählstellen kommen später). */
+/** Aufruf ganz ohne #-Teil (die Startseite, auch mit ?lang=)? Dann beginnt die Karte mit den
+ *  Dauerzählstellen (main.js); jeder Link – auch einer ohne f= – bleibt, wie er war. */
+export const ohneLink = (hash) => !hash || hash === "#";
+
 export function dekodiere(hash, standard) {
   const p = new URLSearchParams(String(hash ?? "").replace(/^#/, ""));
   const z = {

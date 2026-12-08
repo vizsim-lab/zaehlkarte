@@ -32,8 +32,9 @@ test("Sprache: Deutsch ist Standard, EN schaltet um und bleibt gemerkt", async (
   await expect(page.locator("#klassen-legende")).toContainText("Cyclists, total 7–19 h");
   await expect(page).toHaveURL(/\?lang=en#.*t=rad\.menge/);
 
-  // gemerkte Wahl: ohne ?lang= wieder Englisch
-  await page.goto("/index.html");
+  // gemerkte Wahl: ohne ?lang= wieder Englisch (mit #f=k: ganz ohne #-Teil begänne die Karte mit
+  // den Dauerzählstellen)
+  await page.goto("/index.html#f=k");
   await page.waitForFunction(() => document.documentElement.dataset.bereit === "1");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator('#thema-chips [data-thema="fuss"]')).toHaveText("Pedestrians");
