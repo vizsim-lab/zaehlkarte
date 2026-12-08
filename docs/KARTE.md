@@ -32,7 +32,8 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
 - **Dauerzählstellen** (Umschalter „Kurzzeitzählungen | Dauerzählstellen“ oben in der
   Legende): fest eingebaute Zähler in Berlin, Hamburg und Ettlingen, die Dauerzählstellen des
   Landes Baden-Württemberg an Autobahnen, Bundes- und Landesstraßen, die des Freistaats Bayern an
-  Staats- und Kreisstraßen und die Rad-Zählstellen von
+  Staats- und Kreisstraßen, die automatischen Dauerzählstellen an Autobahnen und Bundesstraßen
+  in ganz Deutschland, wie die BASt sie veröffentlicht (2023–2025), und die Rad-Zählstellen von
   Berlin, Münster, Aachen, München, Würzburg, Dortmund, Essen, Bochum, Bonn, Düsseldorf,
   Leipzig, Rostock, Dresden, dem Rhein-Kreis Neuss, 27 Städten und Landkreisen und dem Land in
   Baden-Württemberg und in Niedersachsen die der VMZ Niedersachsen (Landesbehörde für Straßenbau
@@ -141,7 +142,9 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   liefert vierteljährlich, München monatlich, die übrigen Quellen laufend). Der Tag steht bei
   jedem Wert (Hover, Seitenleiste, CSV), die Legende nennt die Tage je Quelle – Stellen, die
   nicht mehr zählen, zeigen ihren letzten Schultag, in Berlin auch Jahre zurück. Schultag und
-  Ferien gelten je Land.
+  Ferien gelten je Land – bei der BASt, die in allen Ländern zählt, im Land der Stelle; die
+  Legende nennt dann die Tagtypen je Land („Schultag: BE, BW, …; Ferien: BY“). Die BASt endet
+  mit dem Dezember 2025.
 - „Tag wählen“ zeigt alle Stellen am selben Tag (zuerst der jüngste Schultag, an dem die meisten
   Stellen vollständig sind); Pfeile, Datum und Regler wählen einen anderen. Hat eine Quelle an
   dem Tag keine Werte, nennt die Legende ihren Zeitraum und springt auf Wunsch zu ihrem
@@ -152,7 +155,10 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
   Dauerzählstellen des Landes Baden-Württemberg „Schwerverkehr“ (an 41 Autobahn-Stellen mit nur
   zwei Klassen bis 2025 die Lkw-ähnlichen als „Lkw“), die Bayerns „Schwerverkehr“ – jeweils
   die Klasse, die der Detektor bzw. die Kamera von Pkw unterscheidet, je Quelle anders
-  abgegrenzt und nicht dasselbe wie der Schwerverkehr der Kurzzeitzählungen. Ein Chip zeigt
+  abgegrenzt und nicht dasselbe wie der Schwerverkehr der Kurzzeitzählungen. Bei der BASt ist
+  „Schwerverkehr“ die Summe der Fahrzeugarten Lkw über 3,5 t ohne und mit Anhänger, Sattelzüge und
+  Busse (so grenzt die BASt ihn ab; ihre Spalte „Lkw“ hängt von der Einstellung des Geräts ab),
+  an Geräten mit nur zwei Klassen die Lkw-ähnlichen als „Lkw“. Ein Chip zeigt
   beide: jede Stelle in ihrer Klasse und mit deren Namen, nie zusammengezählt; die Legende nennt,
   welche Stadt welche Klasse zählt. Welche Verkehrsarten es gibt, richtet sich nach den Quellen
   (Kfz, Lkw/Schwerverkehr, Rad, Fuß); die Karte öffnet mit Kfz. Die Stufen für Fuß trennen Rad-

@@ -205,6 +205,29 @@ test("CSV der Dauerzählstellen: Tagessummen des Tags, leer statt 0", async ({ p
   expect(zeilen[3]).toMatch(/^ettlingen;ettlingen:1263-2;Rastatter Straße;;Richtung Bruchhausen;.*;2025-06-03;Schultag;1142;;64;;;;;;CC BY-NC 4\.0$/);
 });
 
+test("Gewählter Tag: nur die Jahresdateien der Gruppen des Themas, der CSV-Export holt die übrigen", async ({ page }) => {
+  await dauer(page);
+  const geholt = [];
+  page.on("request", (r) => {
+    const m = /\/data\/dauer\/tage\/([^/?]+)$/.exec(new URL(r.url()).pathname);
+    if (m) geholt.push(m[1]);
+  });
+  await oeffne(page, "#f=d&z=2025-06-03");
+  await expect(page.locator("#klassen-legende")).toContainText("Kfz");
+  await expect.poll(() => [...geholt].sort()).toEqual(["2025_kfz.json"]);
+  // Lkw/Schwerverkehr: beide Klassen der Detektoren, nicht Rad
+  await page.locator('#thema-chips [data-thema="sv"]').click();
+  await expect.poll(() => [...new Set(geholt)].sort()).toEqual(["2025_kfz.json", "2025_lkw.json", "2025_sv.json"]);
+  // zurück zu Kfz: schon geladen, keine Anfrage mehr
+  await page.locator('#thema-chips [data-thema="kfz"]').click();
+  await expect(page.locator("#klassen-legende")).toContainText("Kfz");
+  expect(geholt.filter((x) => x === "2025_kfz.json")).toHaveLength(1);
+  // CSV: alle Gruppen des Tags
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export-csv").click()]);
+  expect(download.suggestedFilename()).toBe("dauerzaehlstellen_2025-06-03.csv");
+  expect([...new Set(geholt)].sort()).toEqual(["2025_kfz.json", "2025_lkw.json", "2025_rad.json", "2025_sv.json"]);
+});
+
 test("CSV am jüngsten Schultag: je Gruppe Tag und Tagessumme jeder Stelle", async ({ page }) => {
   await dauer(page);
   await oeffne(page, "#f=d");

@@ -12,6 +12,7 @@ from zaehlkarte.dauer import (
     aachen_rad,
     augsburg_fuss,
     augsburg_rad,
+    bast_stunden,
     baysis_dauz,
     berlin_rad,
     berlin_viz,
@@ -48,7 +49,8 @@ ADAPTER = {"berlin_viz": berlin_viz, "hamburg_sta": hamburg_sta,
            "vmz_rad": vmz_rad, "dresden_rad": dresden_rad, "augsburg_fuss": augsburg_fuss,
            "ods_stunden": ods_stunden, "augsburg_rad": augsburg_rad, "bw_land": bw_land,
            "planegg_rad": planegg_rad, "moers_fuss": moers_fuss,
-           "baysis_dauz": baysis_dauz, "saarbruecken_fuss": saarbruecken_fuss}
+           "baysis_dauz": baysis_dauz, "saarbruecken_fuss": saarbruecken_fuss,
+           "bast_stunden": bast_stunden}
 
 
 def mit_gedaechtnis(pfade: Pfade | None = None) -> list[str]:
@@ -87,21 +89,40 @@ def hole(pfade: Pfade | None = None, nur: list[str] | None = None) -> tuple[list
 
 def baue(pfade: Pfade | None = None, nur: list[str] | None = None
          ) -> tuple[list[tuple[dict, Messreihe]], dict[str, list[str]]]:
+    """Jede Quelle lesen. `ohne_doppelte` in einer Quelldatei nennt Quellen, die dieselben
+    Zählstellen schon in die Karte bringen (BASt: die Landes-Dauerzählstellen Baden-Württembergs):
+    Deren Kennungen bekommt der Adapter als `ohne_kennungen` – darum vorher gelesen (nach `nr`)."""
     pfade = pfade or Pfade()
     gelesen, berichte = [], {}
+    kennungen: dict[str, set[str]] = {}
     for code, q in dauerquellen(pfade).items():
         if nur and code not in nur:
             continue
         modul = ADAPTER[q["adapter"]]
         bericht = modul.Bericht()
-        gelesen.append((q, modul.lese(q, pfade, bericht)))
+        q_lese = q
+        if (andere := q.get("ohne_doppelte")) and all(c in kennungen for c in andere):
+            q_lese = {**q, "ohne_kennungen": set().union(*(kennungen[c] for c in andere))}
+        reihe = modul.lese(q_lese, pfade, bericht)
+        kennungen[code] = {s.kennung for s in reihe.stellen}
+        gelesen.append((q, reihe))
         berichte[code] = bericht.zeilen()
     return gelesen, berichte
 
 
-def site(pfade: Pfade | None = None, erzeugt: date | None = None) -> tuple[list[Path], list[str]]:
-    gelesen, berichte = baue(pfade)
+def site(pfade: Pfade | None = None, erzeugt: date | None = None,
+         ohne: list[str] | None = None) -> tuple[list[Path], list[str]]:
+    """Kartendaten aller Quellen – `ohne`: diese Quellen weglassen (Vorschauen; auf main nur
+    auf Beschluss, etwa solange eine Quelle nicht antwortet und kein Rückfall da ist; steht im
+    Bericht)."""
+    pfade = pfade or Pfade()
+    alle_codes = list(dauerquellen(pfade))
+    if unbekannt := [c for c in (ohne or []) if c not in alle_codes]:
+        raise ValueError(f"unbekannte Quellen in `ohne`: {', '.join(unbekannt)}")
+    nur = [c for c in alle_codes if c not in (ohne or [])] if ohne else None
+    gelesen, berichte = baue(pfade, nur)
     gemeinden, fehlt = gemeinden_.lese(pfade)
     dateien, zeilen = site_.schreibe(gelesen, pfade, erzeugt, gemeinden)
     alle = [f"{c}: {z}" for c, zs in berichte.items() for z in zs]
-    return dateien, [*alle, *fehlt, *zeilen, *site_.statistik(gelesen)]
+    weg = [f"WEGGELASSEN (von Hand): {', '.join(ohne)}"] if ohne else []
+    return dateien, [*weg, *alle, *fehlt, *zeilen, *site_.statistik(gelesen)]

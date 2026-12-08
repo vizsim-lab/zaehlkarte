@@ -56,7 +56,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release download dauerzaehlstellen --repo "${{ github.repository }}" --pattern dauer.tar.gz --dir "$RUNNER_TEMP"; then
+          # auf einem Branch zuerst seine Vorschau (Vorab-Release vorschau-<branch>, „Dauerzählstellen
+          # bauen“ von Hand auf dem Branch), sonst das Release der Seite
+          vorschau="vorschau-${{ github.head_ref || github.ref_name }}"
+          if [ "${{ github.ref }}" != "refs/heads/main" ] && gh release download "$vorschau" --repo "${{ github.repository }}" --pattern dauer.tar.gz --dir "$RUNNER_TEMP" 2> /dev/null; then
+            tar -xzf "$RUNNER_TEMP/dauer.tar.gz" -C public/data
+            echo "Dauerzählstellen aus der Vorschau $vorschau: $(find public/data/dauer -name '*.json' | wc -l) Dateien" >> "$GITHUB_STEP_SUMMARY"
+          elif gh release download dauerzaehlstellen --repo "${{ github.repository }}" --pattern dauer.tar.gz --dir "$RUNNER_TEMP"; then
             tar -xzf "$RUNNER_TEMP/dauer.tar.gz" -C public/data
             echo "Dauerzählstellen: $(find public/data/dauer -name '*.json' | wc -l) Dateien" >> "$GITHUB_STEP_SUMMARY"
           else

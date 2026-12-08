@@ -165,12 +165,17 @@ def dauer_frische(
 
 
 @dauer.command("site")
-def dauer_site(datum: Datum = None) -> None:
+def dauer_site(
+    datum: Datum = None,
+    ohne: Annotated[str | None, typer.Option(
+        help="diese Quellen weglassen, mit Komma getrennt (main: nur auf Beschluss)")] = None,
+) -> None:
     """Kartendaten der Dauerzählstellen nach public/data/dauer/ schreiben."""
     from zaehlkarte.dauer import bau
 
     erzeugt = date.fromisoformat(datum) if datum else None
-    _, zeilen = bau.site(erzeugt=erzeugt)
+    weg = [c.strip() for c in (ohne or "").split(",") if c.strip()]
+    _, zeilen = bau.site(erzeugt=erzeugt, ohne=weg or None)
     for z in zeilen:
         typer.echo(z)
 

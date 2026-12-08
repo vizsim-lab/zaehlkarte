@@ -13,7 +13,8 @@
 import { ARTEN, STUFENFARBEN, TAGE, THEMEN, kennzahlText, stufenFuer, stufenText } from "../data/modell.js";
 import {
   DAUER_STUFEN, DAUER_THEMEN, gruppenName, hatThema, imJuengsten, kennzahlTextDauer, kennzahlTextJuengster,
-  klassenDerQuellen, orteMitTageswerten, plusTage, quellenOhneTag, tageJeQuelle, tageSpanne, tageZwischen, tagtypen, zeitraumText,
+  klassenDerQuellen, orteMitTageswerten, plusTage, quellenOhneTag, tageJeQuelle, tageSpanne, tageZwischen, tagtypen, tagtypenGruppiert,
+  zeitraumText,
 } from "../data/dauer.js";
 import { DATENLAGE_KLASSEN } from "../map/ebenen.js";
 import { datum, t, wochentag, zahl } from "../sprache/texte.js";
@@ -186,10 +187,14 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
   }
 
   /** "Do. 26.06.2025 · Schultag" für den Tag der Dauerzählstellen; unterscheiden sich die
-   *  Länder der Quellen an dem Tag: "… · BE Schultag, HH Ferien". */
+   *  Länder der Quellen an dem Tag: "… · BE Schultag, HH Ferien", bei vielen Ländern (Quelle des
+   *  Bundes) je Typ: "… · Schultag: BE, BW, …; Ferien: BY, HH". */
   function tagText(iso) {
     const typen = tagtypen(dauer, iso);
-    return `${wochentag(iso)} ${datum(iso)} · ${typen.map((x) => (x.land ? `${x.land} ${TAGE[x.typ]}` : TAGE[x.typ])).join(", ")}`;
+    const text = typen.length > 3
+      ? tagtypenGruppiert(typen).map((x) => `${TAGE[x.typ]}: ${x.laender.join(", ")}`).join("; ")
+      : typen.map((x) => (x.land ? `${x.land} ${TAGE[x.typ]}` : TAGE[x.typ])).join(", ");
+    return `${wochentag(iso)} ${datum(iso)} · ${text}`;
   }
 
   function zeichneJahre() {

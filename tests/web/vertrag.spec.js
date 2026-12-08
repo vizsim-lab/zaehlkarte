@@ -125,11 +125,17 @@ test("dauer/index.json, Jahres- und Detaildateien haben die erwarteten Felder", 
   const r = await request.get("/data/dauer/index.json");
   test.skip(!r.ok(), "keine Dauerzählstellen im Build (Release-Asset fehlt)");
   const d = await r.json();
-  const vorMerge = process.env.GITHUB_EVENT_NAME === "pull_request" || !process.env.CI;
+  // vor dem Merge: im PR, lokal und auf jedem anderen Branch als main (Läufe von Hand)
+  const vorMerge = process.env.GITHUB_EVENT_NAME === "pull_request" || !process.env.CI
+    || (process.env.GITHUB_REF ?? "refs/heads/main") !== "refs/heads/main";
   test.skip(vorMerge && d.version < DAUER_VERSION,
     `Release-Asset mit Vertrag ${d.version}, dieser Stand erwartet ${DAUER_VERSION} – nach dem Merge baut „Dauerzählstellen bauen“ es neu`);
   expect(d.version, "Vertrag des Release-Assets (neu bauen: Workflow „Dauerzählstellen bauen“)").toBe(DAUER_VERSION);
-  expect(d.stellen.felder).toEqual(["id", "quelle", "name", "abschnitt", "richtung", "lon", "lat", "von", "bis", "g", "ags", "chunk"]);
+  expect(d.stellen.felder).toEqual(["id", "quelle", "name", "abschnitt", "richtung", "lon", "lat", "von", "bis", "g", "land", "ags", "chunk"]);
+  // Land je Stelle (Vertrag 6): für jede Stelle ein Kalender; Quellen des Bundes ohne eigenes Land
+  const iLand = d.stellen.felder.indexOf("land");
+  const tageGesamt = Math.round((Date.parse(d.bis) - Date.parse(d.von)) / 86_400_000) + 1;
+  expect(d.stellen.werte.every((w) => d.kalender[w[iLand]]?.length === tageGesamt)).toBe(true);
   // Gemeinde je Stelle (Vertrag 5): Gemeindeschlüssel aus VG250 oder null; die Grenzen als Quelle
   const iAgs = d.stellen.felder.indexOf("ags");
   expect(d.stellen.werte.every((w) => w[iAgs] === null || /^\d{8}$/.test(w[iAgs]))).toBe(true);
@@ -146,7 +152,7 @@ test("dauer/index.json, Jahres- und Detaildateien haben die erwarteten Felder", 
   for (const q of d.quellen) {
     expect(q.lizenzen.length).toBeGreaterThan(0);
     for (const l of q.lizenzen) lizenzOderOhne(l);
-    expect(d.kalender[q.land].length).toBe(Math.round((Date.parse(d.bis) - Date.parse(d.von)) / 86_400_000) + 1);
+    if (q.land !== null) expect(d.kalender[q.land].length).toBe(tageGesamt);
     expect(q.gruppen.length).toBeGreaterThan(0);
     expect(q.gruppen.every((g) => d.gruppen.includes(g))).toBe(true);
     expect(q.standardtag >= q.von && q.standardtag <= q.bis).toBe(true);
@@ -166,18 +172,32 @@ test("dauer/index.json, Jahres- und Detaildateien haben die erwarteten Felder", 
     expect(liste.length).toBe(d.stellen.werte.length);
     expect(liste.every((x) => x === null || (x >= d.von && x <= d.bis))).toBe(true);
   }
-  const jahr = await (await request.get(`/data/${d.dateien.tage.replace("{jahr}", d.bis.slice(0, 4))}`)).json();
-  expect(Object.keys(jahr.werte).sort()).toEqual([...d.gruppen].sort());
-  for (const g of d.gruppen) expect(jahr.werte[g].length).toBe(d.stellen.werte.length);
-  const zeile = d.gruppen.map((g) => jahr.werte[g].find((x) => x)).find((x) => x);
-  expect(zeile.length).toBe(jahr.tage);
-  expect(zeile.every((v) => v == null || v > 0)).toBe(true); // nie 0 für „nicht vollständig“
+  // je Jahr und Gruppe eine Datei (Vertrag 6), `tage_gruppen` nennt sie
+  const jahrBis = d.bis.slice(0, 4);
+  expect(d.dateien.tage).toBe("dauer/tage/{jahr}_{gruppe}.json");
+  expect(Object.keys(d.tage_gruppen).sort()).toEqual(d.jahre.map(String).sort());
+  expect(d.tage_gruppen[jahrBis].length).toBeGreaterThan(0);
+  let ersteZeile = null;
+  for (const g of d.tage_gruppen[jahrBis]) {
+    expect(d.gruppen).toContain(g);
+    const jahr = await (await request.get(`/data/${d.dateien.tage.replace("{jahr}", jahrBis).replace("{gruppe}", g)}`)).json();
+    expect(jahr.gruppe).toBe(g);
+    expect(jahr.werte.length).toBe(d.stellen.werte.length);
+    const zeile = jahr.werte.find((x) => x);
+    expect(zeile.length).toBe(jahr.tage);
+    expect(zeile.every((v) => v == null || (Number.isInteger(v) && v >= 0))).toBe(true);
+    ersteZeile ??= zeile;
+  }
+  // nie 0 für „nicht vollständig“ – Stichprobe wie bisher an der ersten Zeile mit Werten (Gruppen in
+  // der Reihenfolge von d.gruppen). Nicht in jeder Gruppe: eine gezählte 0 der Quelle bleibt 0
+  // (Bochum, Fuß an der Springorumtrasse, 08.07.2026).
+  expect(ersteZeile.every((v) => v == null || v > 0)).toBe(true);
 
   // jüngster vollständig gezählter Schultag je Gruppe und Stelle: [Tag, Tagessumme] oder null –
-  // im Zeitraum der Stelle, ein Schultag im Land ihrer Quelle, die Gruppe im Bit der Stelle
+  // im Zeitraum der Stelle, ein Schultag im Land der Stelle (Vertrag 6; eine Quelle des Bundes hat
+  // kein eigenes Land), die Gruppe im Bit der Stelle
   expect(Object.keys(d.juengster).sort()).toEqual([...d.gruppen].sort());
   const felder = d.stellen.felder;
-  const land = Object.fromEntries(d.quellen.map((q) => [q.code, q.land]));
   const tagIndex = (iso) => Math.round((Date.parse(iso) - Date.parse(d.von)) / 86_400_000);
   const falsch = [];
   let gefunden = null;
@@ -188,16 +208,18 @@ test("dauer/index.json, Jahres- und Detaildateien haben die erwarteten Felder", 
       const s = Object.fromEntries(felder.map((k, j) => [k, d.stellen.werte[i][j]]));
       const [tag, wert] = x;
       const ok = Number.isInteger(wert) && wert >= 0 && tag >= s.von && tag <= s.bis && (s.g & (1 << b)) !== 0
-        && d.kalender[land[s.quelle]][tagIndex(tag)] === "s";
+        && d.kalender[s.land]?.[tagIndex(tag)] === "s";
       if (!ok) falsch.push(`${g} ${s.id}: ${JSON.stringify(x)}`);
       if (!gefunden && tag.slice(0, 4) === d.bis.slice(0, 4)) gefunden = { g, i, tag, wert };
     });
   });
   expect(falsch.slice(0, 5)).toEqual([]);
-  // dieselbe Tagessumme wie in der Jahresdatei
+  // dieselbe Tagessumme wie in der Jahresdatei der Gruppe
   if (gefunden) {
     const { g, i, tag, wert } = gefunden;
-    expect(jahr.werte[g][i][Math.round((Date.parse(tag) - Date.parse(`${tag.slice(0, 4)}-01-01`)) / 86_400_000)]).toBe(wert);
+    const datei = d.dateien.tage.replace("{jahr}", tag.slice(0, 4)).replace("{gruppe}", g);
+    const jahr = await (await request.get(`/data/${datei}`)).json();
+    expect(jahr.werte[i][Math.round((Date.parse(tag) - Date.parse(`${tag.slice(0, 4)}-01-01`)) / 86_400_000)]).toBe(wert);
   }
   const { id, von, g: maske, chunk } = Object.fromEntries(felder.map((k, j) => [k, d.stellen.werte[0][j]]));
   const gruppe = d.gruppen.find((_, i) => (maske & (1 << i)) !== 0);

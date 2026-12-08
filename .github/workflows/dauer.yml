@@ -55,10 +55,26 @@
 #   ausgeliefert, aber der Abruf scheitert seit mindestens einer Woche, und bald fehlen Stunden.
 #   Ebenso, wenn die Ferien eines Landes in drei Monaten enden (`zaehlkarte kalender`): Dann den
 #   nächsten KMK-Kalender nachtragen (pipeline/werkzeuge/kmk_ferien.py).
+#
+# Vorschau (Lauf von Hand auf einem anderen Branch als main, Dezember 2026): Der Lauf liest das
+# Gedächtnis nur, legt nichts ins Gedächtnis und nichts ins Release `dauerzaehlstellen`, sondern
+# das Asset ins Vorab-Release `vorschau-<branch>`, und liefert die Seite nicht neu aus – die
+# Vorschau-Seite (eigenes Repo, docs/ENTWICKLUNG.md, „Vorschau“) holt es von dort.
+#
+# Quellen weglassen (`ohne`, nur bei einem Lauf von Hand): in einer Vorschau nach Bedarf; auf main
+# nur auf Beschluss der Projektleitung – etwa wenn eine Quelle nicht antwortet und keine
+# Stammdaten im Gedächtnis hat (Hamburg, 08.12.2026). Sie fehlt dann in der Karte, bis ein Lauf
+# sie wieder baut; ihr Gedächtnis bleibt (der Abruf läuft weiter, `ablegen` ersetzt nie mit
+# weniger). Der Bericht im Release nennt sie („WEGGELASSEN“).
 name: Dauerzählstellen bauen
 
 on:
   workflow_dispatch:
+    inputs:
+      ohne:
+        description: "Diese Quellen weglassen, mit Komma getrennt (etwa hamburg_kfz,hamburg_rad) – auf main nur auf Beschluss der Projektleitung"
+        required: false
+        default: ""
   schedule:
     - cron: "41 5 * * 1"
   push:
@@ -70,8 +86,14 @@ permissions:
   actions: write
 
 concurrency:
-  group: dauer
+  # main wie bisher; eine Vorschau wartet nicht auf main und main nicht auf sie
+  group: ${{ github.ref == 'refs/heads/main' && 'dauer' || format('dauer-vorschau-{0}', github.ref_name) }}
   cancel-in-progress: false
+
+env:
+  # Ziel des Assets: auf main das Release der Seite, sonst das Vorab-Release der Vorschau
+  RELEASE: ${{ github.ref == 'refs/heads/main' && 'dauerzaehlstellen' || format('vorschau-{0}', github.ref_name) }}
+  OHNE: ${{ inputs.ohne || '' }}  # nur bei einem Lauf von Hand
 
 defaults:
   run:
@@ -176,6 +198,11 @@ jobs:
             pipeline/data/raw/saarbruecken_fuss
           key: dauer-rueckfall-roh-${{ github.run_id }}
           restore-keys: dauer-rueckfall-roh-
+      - uses: actions/cache@v6  # BASt: Jahresarchive (rund 1,3 GB), je Fassung von `jahre` einmal laden – sie ändern sich nicht
+        with:
+          path: pipeline/data/raw/bast_kfz
+          key: dauer-bast-roh-${{ hashFiles('pipeline/config/quellen/dauer/bast_kfz.yaml') }}
+          restore-keys: dauer-bast-roh-
       - uses: actions/cache@v6  # Gemeindegrenzen (VG250): je Fassung einmal laden
         with:
           path: pipeline/data/raw/vg250
@@ -184,7 +211,16 @@ jobs:
         with:
           path: pipeline/data/raw/osm
           key: osm-hamburg-1
+      - name: Vorab-Release der Vorschau anlegen
+        if: github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$RELEASE" > /dev/null 2>&1 || gh release create "$RELEASE" --prerelease --latest=false \
+            --title "Vorschau: ${{ github.ref_name }}" \
+            --notes "Kartendaten aus dem Branch ${{ github.ref_name }} für die Vorschau-Seite – nicht auf der Produktivseite. Gebaut vom Workflow „Dauerzählstellen bauen“, Lauf von Hand auf dem Branch."
       - name: Release anlegen bzw. Beschreibung nachführen
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -206,11 +242,13 @@ jobs:
         working-directory: pipeline
         run: uv run zaehlkarte dauer fetch | tee "$RUNNER_TEMP/abruf.txt"
       - name: Gedächtnis ablegen
+        if: github.ref == 'refs/heads/main'  # eine Vorschau liest das Gedächtnis nur
         working-directory: pipeline
         env:
           GH_TOKEN: ${{ github.token }}
         run: uv run python werkzeuge/gedaechtnis.py ablegen | tee -a "$RUNNER_TEMP/abruf.txt"
       - name: Gedächtnis kopieren (zweite Kopie, nie überschrieben)
+        if: github.ref == 'refs/heads/main'
         working-directory: pipeline
         env:
           GH_TOKEN: ${{ github.token }}
@@ -218,14 +256,14 @@ jobs:
       - name: Kartendaten bauen
         working-directory: pipeline
         run: |
-          uv run zaehlkarte dauer site > "$RUNNER_TEMP/site.txt"
+          uv run zaehlkarte dauer site ${OHNE:+--ohne "$OHNE"} > "$RUNNER_TEMP/site.txt"
           cat "$RUNNER_TEMP/abruf.txt" "$RUNNER_TEMP/site.txt" | tee "$RUNNER_TEMP/bericht.txt"
       - name: Als Release-Asset ablegen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tar -czf "$RUNNER_TEMP/dauer.tar.gz" -C public/data dauer
-          gh release upload dauerzaehlstellen "$RUNNER_TEMP/dauer.tar.gz" "$RUNNER_TEMP/bericht.txt" --clobber
+          gh release upload "$RELEASE" "$RUNNER_TEMP/dauer.tar.gz" "$RUNNER_TEMP/bericht.txt" --clobber
           {
             echo "Dauerzählstellen gebaut ($(du -h "$RUNNER_TEMP/dauer.tar.gz" | cut -f1) gepackt)."
             echo '```'
@@ -233,10 +271,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Seite neu ausliefern
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --ref main
       - name: Abruf, Gedächtnis und Kalender prüfen
+        if: github.ref == 'refs/heads/main'
         working-directory: pipeline
         run: |
           grep '^FEHLER' "$RUNNER_TEMP/abruf.txt" | sed 's/^/::warning title=Abruf gescheitert::/' || true

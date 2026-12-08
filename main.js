@@ -10,12 +10,12 @@
 // Kommunen der Datenlage: in beiden Ansichten; ein Klick öffnet ihren Steckbrief (js/ui/kommune.js,
 // beide Zählarten) – eine Zeile dort stellt Zählart und Verkehrsart um und zeigt die Stellen.
 import { Map as Karte } from "./js/lib/maplibre.js";
-import { gibtDauer, ladeDauer, ladeStart } from "./js/data/laden.js";
+import { gibtDauer, ladeDauer, ladeDauerJahr, ladeStart } from "./js/data/laden.js";
 import { TAGE, ansicht, csv, entpacke, features, lizenzFuerCsv, standardZustand, zaehleKlassen, zaehlen } from "./js/data/modell.js";
 import { dauerQuellenJeKommune, kommuneDerDauerstelle, kommuneDerStelle } from "./js/data/kommune.js";
 import {
-  ansichtDauer, ansichtJuengster, csvDauer, csvDauerJuengster, entpackeDauer, featuresDauer, imJuengsten, tagDerStelle,
-  tagImZeitraum, themaFuerKommune, themaIn, zaehleDauer,
+  ansichtDauer, ansichtJuengster, csvDauer, csvDauerJuengster, entpackeDauer, featuresDauer, gruppenDesThemas, imJuengsten,
+  tagDerStelle, tagImZeitraum, themaFuerKommune, themaIn, zaehleDauer,
 } from "./js/data/dauer.js";
 import { addBasemapTerrain } from "./js/map/basemapTerrain.js";
 import {
@@ -74,9 +74,8 @@ async function start() {
 
   let eintraege = [];
   let jeStelle = new Map();
-  // Dauerzählstellen: entpackte dauer/index.json, Jahresdatei des Tags, Einträge je Stelle
+  // Dauerzählstellen: entpackte dauer/index.json, Einträge je Stelle
   let dauer = null;
-  let dauerJahr = null;
   let dauerEintraege = [];
   let jeDauer = new Map();
   // gewählter Tag (null im Standard: je Stelle ihr jüngster Schultag)
@@ -179,17 +178,15 @@ async function start() {
       const tag = tagJetzt();
       if (tag == null) {
         // Standard: je Stelle ihr jüngster Schultag – steht in dauer/index.json, keine Jahresdatei
-        dauerJahr = null;
         dauerEintraege = ansichtJuengster(dauer, zustand);
       } else {
         let jahr = null;
         try {
-          jahr = await ladeDauer(dauer.dateien.tage.replace("{jahr}", tag.slice(0, 4)));
+          jahr = await ladeDauerJahr(dauer, tag.slice(0, 4), gruppenDesThemas(zustand.dthema));
         } catch (err) {
           legende.hinweis(t("familie.d_fehlt", { fehler: err.message }));
         }
         if (nr !== zeichneNr) return;
-        dauerJahr = jahr;
         dauerEintraege = ansichtDauer(dauer, zustand, jahr, tag);
       }
       jeDauer = new Map(dauerEintraege.map((e) => [e.stelle.index, e]));
@@ -313,13 +310,15 @@ async function start() {
     kommune.schliesse();
   });
 
-  document.getElementById("export-csv").addEventListener("click", () => {
+  document.getElementById("export-csv").addEventListener("click", async () => {
     if (zustand.familie === "d" && dauer) {
       // gewählter Tag: alle Stellen an dem Tag; im Standard je Stelle ihr jüngster Schultag
       const tag = tagJetzt();
       // Quellen ohne Lizenz: null – ihre Stellen bleiben weg
       const lizenz = (quelle) => lizenzFuerCsv(dauer.quellenMeta.find((q) => q.code === quelle)?.lizenzen[0]);
-      const text = tag == null ? csvDauerJuengster(dauer, lizenz) : csvDauer(dauer, dauerJahr, tag, lizenz);
+      // am gewählten Tag alle Gruppen (die Karte hat nur die des Themas geladen)
+      const text = tag == null ? csvDauerJuengster(dauer, lizenz)
+        : csvDauer(dauer, await ladeDauerJahr(dauer, tag.slice(0, 4), dauer.gruppen), tag, lizenz);
       ladeCsv(text, tag == null ? `dauerzaehlstellen_juengster_schultag_${dauer.erzeugt}.csv` : `dauerzaehlstellen_${tag}.csv`);
       return;
     }

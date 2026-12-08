@@ -336,6 +336,9 @@ test("Steckbrief: Empfehlung und Anfragetext für Dresden", async ({ page }) => 
   await page.mouse.click(p.x, p.y);
   const el = page.locator("#kommune-detail");
   await expect(el.locator(".detail-titel")).toHaveText("Dresden");
+  // erst die Dauerzählstellen abwarten (wie oeffneKommune): mit ihnen ist etwas in der Karte, und
+  // die Datenlage klappt zu – sonst klappt sie nach dem Aufklappen wieder zu (mit BASt lädt der Index länger)
+  await page.waitForFunction(() => !document.querySelector("#kommune-detail [data-laedt]"));
   await klappeDatenlageAuf(el);
   await expect(el).toContainText("Empfehlung");
   await expect(el.locator(".anfrage-text")).toHaveValue(/AF0915\/25/);

@@ -33,7 +33,13 @@ Datei am falschen Ort liegt.
 - **`ebene`** (nur Dauerzählstellen): `land` oder `bund`, wenn keine Kommune die Zählstellen
   betreibt (etwa die Dauerzählstellen des Landes Baden-Württemberg). Solche Quellen gehören zu
   keiner Kommune der Datenlage; ohne `ebene` gehört jede Dauer-Quelle zu mindestens einer.
-- **`land`** wählt Rechtslage, Ferien und Feiertage. Welche weiteren Schlüssel eine Quelle hat,
+- **`land`** wählt Rechtslage, Ferien und Feiertage – eine Quelle des Bundes (`ebene: bund`, die
+  BASt) hat keins: Ihre Stellen liegen in allen Ländern, der Adapter setzt das Land je Stelle
+  (Kalender der Stelle, `land` in dauer/index.json).
+- **`ohne_doppelte`** (Dauerzählstellen): Quellen, die dieselben Zählstellen schon in die Karte
+  bringen (BASt: die Landes-Dauerzählstellen Baden-Württembergs und Bayerns, gleiche Nummer). Sie
+  brauchen eine kleinere `nr`; der Bau liest sie vorher und gibt ihre Kennungen dem Adapter mit,
+  der solche Zählstellen weglässt (Bericht). Welche weiteren Schlüssel eine Quelle hat,
   bestimmt ihr Adapter (Kopfkommentar des Adapters); Lizenz und Lizenz-URL stehen an der Quelle oder
   je Lieferung, eine Einschränkung mit Hinweis (`hinweise`) – oder, wo es keine Lizenz gibt, der
   Block `ohne_lizenz` (unten).
