@@ -54,7 +54,8 @@ def _hole_mit(monkeypatch, pfade, holen, codes=("a",)):
         return [f"{q['code']}: geholt"]
 
     monkeypatch.setitem(bau.ADAPTER, "test", SimpleNamespace(hole=hole))
-    return bau.hole(pfade)
+    log, fehler, _ = bau.hole(pfade)
+    return log, fehler
 
 
 def test_abruf_scheitert_der_alte_stand_gilt(monkeypatch, pfade):

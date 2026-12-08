@@ -5,6 +5,7 @@
 nr: 22
 status: live
 adapter: ods_stunden
+abruftakt: monatlich  # nur einmal im Monat (dauer/takt.py): robots-Ausnahme (Opendatasoft)
 name: Neuss (Radschnellweg RS5)
 land: NW
 traeger: Stadt Neuss

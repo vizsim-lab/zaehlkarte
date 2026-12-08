@@ -36,6 +36,13 @@ Datei am falschen Ort liegt.
 - **`land`** wählt Rechtslage, Ferien und Feiertage – eine Quelle des Bundes (`ebene: bund`, die
   BASt) hat keins: Ihre Stellen liegen in allen Ländern, der Adapter setzt das Land je Stelle
   (Kalender der Stelle, `land` in dauer/index.json).
+- **`abruftakt: monatlich`** (Dauerzählstellen): Der Wochenlauf holt die Quelle nur einmal im
+  Monat. Fällig ist sie 25 Tage nach dem letzten gelungenen Abruf, sofort nach einer Änderung
+  der Quelldatei und nach einem gescheiterten Abruf schon beim nächsten Lauf. Dazwischen baut er
+  mit ihrem Stand aus dem Actions-Cache (`src/zaehlkarte/dauer/takt.py`). Gedacht für Quellen,
+  die bei jedem Abruf alles neu liefern oder die nur dank einer Ausnahme in `robots.yaml` gehen
+  (Beschluss der Projektleitung vom 08.12.2026). Nie für Quellen mit Gedächtnis; der ganze Ordner
+  der Quelle muss im Cache von `dauer.yml` liegen (`tests/test_konfiguration.py`).
 - **`ohne_doppelte`** (Dauerzählstellen): Quellen, die dieselben Zählstellen schon in die Karte
   bringen (BASt: die Landes-Dauerzählstellen Baden-Württembergs und Bayerns, gleiche Nummer). Sie
   brauchen eine kleinere `nr`; der Bau liest sie vorher und gibt ihre Kennungen dem Adapter mit,

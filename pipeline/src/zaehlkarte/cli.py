@@ -129,17 +129,16 @@ app.add_typer(dauer, name="dauer")
 @dauer.command("fetch")
 def dauer_fetch(quelle: Quellen = None) -> None:
     """Rohdaten der Dauerzählstellen nach pipeline/data/raw/ holen (eine Quelle, die scheitert,
-    hält die anderen nicht auf; Exit-Code 1 nur, wenn alle scheitern)."""
+    hält die anderen nicht auf; Exit-Code 1 nur, wenn alle versuchten scheitern). Quellen mit
+    `abruftakt: monatlich` nur, wenn sie fällig sind – oder wenn `--quelle` sie nennt."""
     from zaehlkarte import abruf
-    from zaehlkarte.config import Pfade, dauerquellen
     from zaehlkarte.dauer import bau
 
-    log, fehler = bau.hole(nur=quelle)
+    log, fehler, versucht = bau.hole(nur=quelle)
     for zeile in [*log, *abruf.bericht()]:
         typer.echo(zeile)
     if fehler:
         typer.echo(f"Abruf gescheitert: {', '.join(fehler)}")
-    versucht = [c for c in dauerquellen(Pfade()) if not quelle or c in quelle]
     if fehler and len(fehler) == len(versucht):
         raise typer.Exit(1)
 

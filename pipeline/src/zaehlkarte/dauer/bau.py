@@ -37,6 +37,7 @@ from zaehlkarte.dauer import (
     readi_urbanpulse,
     rostock_rad,
     saarbruecken_fuss,
+    takt,
     vmz_rad,
 )
 from zaehlkarte.dauer import site as site_
@@ -62,16 +63,20 @@ def mit_gedaechtnis(pfade: Pfade | None = None) -> list[str]:
             if getattr(ADAPTER[q["adapter"]], "GEDAECHTNIS", False)]
 
 
-def hole(pfade: Pfade | None = None, nur: list[str] | None = None) -> tuple[list[str], list[str]]:
-    """-> (Log, Quellen mit Fehler). Scheitert eine Quelle, laufen die anderen weiter – gebaut
-    wird dann mit dem, was schon da ist (Rohdaten im Cache, Gedächtnis aus dem Release). Erst
-    laden, dann ersetzen: Scheitert der Abruf einer Quelle, gilt wieder ihr Stand von vorher,
-    auch wenn der Adapter schon etwas gelöscht hatte (letzter_stand.gesichert)."""
+def hole(pfade: Pfade | None = None, nur: list[str] | None = None
+         ) -> tuple[list[str], list[str], list[str]]:
+    """-> (Log, Quellen mit Fehler, versuchte Quellen). Scheitert eine Quelle, laufen die anderen
+    weiter – gebaut wird dann mit dem, was schon da ist (Rohdaten im Cache, Gedächtnis aus dem
+    Release). Erst laden, dann ersetzen: Scheitert der Abruf einer Quelle, gilt wieder ihr Stand
+    von vorher, auch wenn der Adapter schon etwas gelöscht hatte (letzter_stand.gesichert).
+    Quellen mit `abruftakt: monatlich` holt er nur, wenn sie fällig sind (takt.faellig) – oder wenn
+    `nur` sie ausdrücklich nennt."""
     from zaehlkarte import abruf
 
     pfade = pfade or Pfade()
     log: list[str] = []
     fehler: list[str] = []
+    versucht: list[str] = []
     abruf.ausnahmen_setzen(dauerquellen(pfade), pfade=pfade)
     try:  # Gemeindegrenzen (ags je Stelle): ohne sie baut die Karte trotzdem, nur ags bleibt leer
         log += gemeinden_.hole(pfade)
@@ -85,15 +90,23 @@ def hole(pfade: Pfade | None = None, nur: list[str] | None = None) -> tuple[list
         hatte = False
         try:
             log += letzter_stand.reste(ordner, sicherung)
+            holen, warum = takt.faellig(q, ordner)
+            if not holen and not nur:
+                log.append(warum)
+                continue
+            versucht.append(code)
             with letzter_stand.gesichert(ordner, sicherung) as hatte:
                 log += ADAPTER[q["adapter"]].hole(q, pfade)
+                takt.merke(q, ordner)  # in der Sicherung: scheitert das, gilt der alte Stand
         except Exception as e:  # noqa: BLE001 – eine Quelle darf die anderen nicht aufhalten
+            if code not in versucht:
+                versucht.append(code)
             fehler.append(code)
             zurueck = hatte and not isinstance(e, letzter_stand.Zuruecklegen)
             log.append(f"FEHLER {code}: {e!r}"
                        + (" – es gilt der Stand vor dem Abruf" if zurueck else ""))
             log += [f"  {z}" for z in traceback.format_exc().splitlines()[-6:]]
-    return log, fehler
+    return log, fehler, versucht
 
 
 def baue(pfade: Pfade | None = None, nur: list[str] | None = None

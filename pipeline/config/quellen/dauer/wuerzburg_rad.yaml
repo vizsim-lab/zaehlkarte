@@ -4,6 +4,7 @@
 nr: 10
 status: live
 adapter: ods_eco
+abruftakt: monatlich  # nur einmal im Monat (dauer/takt.py): robots-Ausnahme (Opendatasoft)
 name: Würzburg (Rad-Zählstellen)
 land: BY
 traeger: Stadt Würzburg

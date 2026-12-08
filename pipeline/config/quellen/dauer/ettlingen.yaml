@@ -4,6 +4,7 @@
 nr: 4
 status: live
 adapter: readi_urbanpulse
+abruftakt: monatlich  # nur einmal im Monat (dauer/takt.py): ganzer Datastore (rund 45 MB) bei jedem Abruf
 name: Ettlingen (automatische Zählstellen)
 land: BW
 traeger: Stadt Ettlingen

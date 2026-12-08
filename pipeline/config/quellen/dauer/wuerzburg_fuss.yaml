@@ -8,6 +8,7 @@
 nr: 23
 status: live
 adapter: ods_stunden
+abruftakt: monatlich  # nur einmal im Monat (dauer/takt.py): robots-Ausnahme (Opendatasoft)
 name: Würzburg (Passantenzählung)
 land: BY
 traeger: Stadt Würzburg

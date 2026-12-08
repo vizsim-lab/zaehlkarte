@@ -4,6 +4,7 @@
 nr: 12
 status: live
 adapter: dortmund_rad
+abruftakt: monatlich  # nur einmal im Monat (dauer/takt.py): robots-Ausnahme (Opendatasoft)
 name: Dortmund (Rad-Zählstelle Schnettkerbrücke)
 land: NW
 traeger: Stadt Dortmund, Stadtplanungs- und Bauordnungsamt
