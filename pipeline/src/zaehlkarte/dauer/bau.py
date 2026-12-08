@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import traceback
 from datetime import date
 from pathlib import Path
 
@@ -25,6 +26,7 @@ from zaehlkarte.dauer import (
     essen_rad,
     hamburg_sta,
     leipzig_rad,
+    letzter_stand,
     mobidata_eco,
     moers_fuss,
     muenchen_rad,
@@ -62,9 +64,9 @@ def mit_gedaechtnis(pfade: Pfade | None = None) -> list[str]:
 
 def hole(pfade: Pfade | None = None, nur: list[str] | None = None) -> tuple[list[str], list[str]]:
     """-> (Log, Quellen mit Fehler). Scheitert eine Quelle, laufen die anderen weiter – gebaut
-    wird dann mit dem, was schon da ist (Rohdaten im Cache, Gedächtnis aus dem Release)."""
-    import traceback
-
+    wird dann mit dem, was schon da ist (Rohdaten im Cache, Gedächtnis aus dem Release). Erst
+    laden, dann ersetzen: Scheitert der Abruf einer Quelle, gilt wieder ihr Stand von vorher,
+    auch wenn der Adapter schon etwas gelöscht hatte (letzter_stand.gesichert)."""
     from zaehlkarte import abruf
 
     pfade = pfade or Pfade()
@@ -78,22 +80,31 @@ def hole(pfade: Pfade | None = None, nur: list[str] | None = None) -> tuple[list
     for code, q in dauerquellen(pfade).items():
         if nur and code not in nur:
             continue
+        ordner = pfade.roh / code
+        sicherung = pfade.roh / letzter_stand.SICHERUNG / code
+        hatte = False
         try:
-            log += ADAPTER[q["adapter"]].hole(q, pfade)
+            log += letzter_stand.reste(ordner, sicherung)
+            with letzter_stand.gesichert(ordner, sicherung) as hatte:
+                log += ADAPTER[q["adapter"]].hole(q, pfade)
         except Exception as e:  # noqa: BLE001 – eine Quelle darf die anderen nicht aufhalten
             fehler.append(code)
-            log.append(f"FEHLER {code}: {e!r}")
+            zurueck = hatte and not isinstance(e, letzter_stand.Zuruecklegen)
+            log.append(f"FEHLER {code}: {e!r}"
+                       + (" – es gilt der Stand vor dem Abruf" if zurueck else ""))
             log += [f"  {z}" for z in traceback.format_exc().splitlines()[-6:]]
     return log, fehler
 
 
 def baue(pfade: Pfade | None = None, nur: list[str] | None = None
-         ) -> tuple[list[tuple[dict, Messreihe]], dict[str, list[str]]]:
-    """Jede Quelle lesen. `ohne_doppelte` in einer Quelldatei nennt Quellen, die dieselben
+         ) -> tuple[list[tuple[dict, Messreihe]], dict[str, list[str]], dict[str, str]]:
+    """Jede Quelle lesen. -> (gelesen, Berichte, Fehler je Quelle). Eine Quelle, die sich nicht
+    lesen lässt (etwa ohne Rohdaten), hält die anderen nicht auf – ob sie fehlen darf, entscheidet
+    `site`. `ohne_doppelte` in einer Quelldatei nennt Quellen, die dieselben
     Zählstellen schon in die Karte bringen (BASt: die Landes-Dauerzählstellen Baden-Württembergs):
     Deren Kennungen bekommt der Adapter als `ohne_kennungen` – darum vorher gelesen (nach `nr`)."""
     pfade = pfade or Pfade()
-    gelesen, berichte = [], {}
+    gelesen, berichte, fehler = [], {}, {}
     kennungen: dict[str, set[str]] = {}
     for code, q in dauerquellen(pfade).items():
         if nur and code not in nur:
@@ -103,26 +114,50 @@ def baue(pfade: Pfade | None = None, nur: list[str] | None = None
         q_lese = q
         if (andere := q.get("ohne_doppelte")) and all(c in kennungen for c in andere):
             q_lese = {**q, "ohne_kennungen": set().union(*(kennungen[c] for c in andere))}
-        reihe = modul.lese(q_lese, pfade, bericht)
+        try:
+            reihe = modul.lese(q_lese, pfade, bericht)
+        except Exception as e:  # noqa: BLE001 – eine Quelle darf die anderen nicht aufhalten
+            ort = traceback.extract_tb(e.__traceback__)[-1]
+            fehler[code] = f"{e!r} in {Path(ort.filename).name}:{ort.lineno}"
+            continue
         kennungen[code] = {s.kennung for s in reihe.stellen}
         gelesen.append((q, reihe))
         berichte[code] = bericht.zeilen()
-    return gelesen, berichte
+    return gelesen, berichte, fehler
 
 
 def site(pfade: Pfade | None = None, erzeugt: date | None = None,
-         ohne: list[str] | None = None) -> tuple[list[Path], list[str]]:
+         ohne: list[str] | None = None, vorher: dict | None = None
+         ) -> tuple[list[Path], list[str]]:
     """Kartendaten aller Quellen – `ohne`: diese Quellen weglassen (Vorschauen; auf main nur
     auf Beschluss, etwa solange eine Quelle nicht antwortet und kein Rückfall da ist; steht im
-    Bericht)."""
+    Bericht). `vorher`: index.json des veröffentlichten Stands – der neue darf keine Quelle
+    verlieren, die dort Stellen hatte, sonst schreibt der Bau nichts (letzter_stand.Verlust);
+    ohne `vorher` muss jede Quelle gebaut werden. Fehlen darf nur eine Quelle, die noch nicht in
+    der Karte war (sie fehlt weiter, der Bericht nennt sie)."""
     pfade = pfade or Pfade()
     alle_codes = list(dauerquellen(pfade))
     if unbekannt := [c for c in (ohne or []) if c not in alle_codes]:
         raise ValueError(f"unbekannte Quellen in `ohne`: {', '.join(unbekannt)}")
     nur = [c for c in alle_codes if c not in (ohne or [])] if ohne else None
-    gelesen, berichte = baue(pfade, nur)
+    gelesen, berichte, fehler = baue(pfade, nur)
+    schutz = letzter_stand.geschuetzt(vorher, alle_codes, ohne or [])
+    if verloren := [f"{c}: nicht gebaut ({e})" for c, e in fehler.items() if c in schutz]:
+        raise letzter_stand.Verlust(verloren)
+    nicht_gebaut = [f"FEHLER {c}: nicht gebaut ({e}) – war nicht in der Karte, fehlt weiter"
+                    for c, e in fehler.items()]
+    vergleich: list[str] = []
+
+    def pruefe(index: dict) -> None:  # vor dem Schreiben: der neue Stand, wie er abgelegt würde
+        zeilen, verloren = letzter_stand.vergleiche(vorher, index, alle_codes, ohne or [])
+        if verloren:
+            raise letzter_stand.Verlust(verloren)
+        vergleich.extend(zeilen)
+
     gemeinden, fehlt = gemeinden_.lese(pfade)
-    dateien, zeilen = site_.schreibe(gelesen, pfade, erzeugt, gemeinden)
+    dateien, zeilen = site_.schreibe(gelesen, pfade, erzeugt, gemeinden,
+                                     pruefe=pruefe if vorher is not None else None)
     alle = [f"{c}: {z}" for c, zs in berichte.items() for z in zs]
     weg = [f"WEGGELASSEN (von Hand): {', '.join(ohne)}"] if ohne else []
-    return dateien, [*weg, *alle, *fehlt, *zeilen, *site_.statistik(gelesen)]
+    return dateien, [*weg, *vergleich, *nicht_gebaut, *alle, *fehlt, *zeilen,
+                     *site_.statistik(gelesen)]

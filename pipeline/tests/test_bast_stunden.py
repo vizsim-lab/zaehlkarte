@@ -133,7 +133,7 @@ def test_site_ohne_quelle(monkeypatch, tmp_path):
 
     def baue(pfade, nur=None):
         gelesen_mit["nur"] = nur
-        return [], {}
+        return [], {}, {}
 
     monkeypatch.setattr(bau, "baue", baue)
     monkeypatch.setattr(bau.gemeinden_, "lese", lambda pfade: (None, []))

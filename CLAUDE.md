@@ -37,7 +37,11 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   sind die Stunden verloren; Stammdaten: die jüngste Fassung, nie eine ohne Stelle). Eine
   zweite Kopie jeder Fassung liegt je Jahr im Release `gedaechtnis-kopie-JJJJ` (ebenso nie
   löschen); `zaehlkarte dauer frische` macht den Wochenlauf rot, wenn das Gedächtnis einer
-  Quelle seit 10 Tagen nicht gewachsen ist.
+  Quelle seit 10 Tagen nicht gewachsen ist. **Letzter Stand** (`dauer/letzter_stand.py`): Scheitert
+  der Abruf einer Quelle, gilt ihr Stand von vorher; fehlt im Bau eine Quelle, die im
+  veröffentlichten Stand Stellen hatte, legt der Lauf nichts ab („VERLUST“) – weglassen nur
+  ausdrücklich mit `ohne` (auf main auf Beschluss der Projektleitung), nie als Folge einer
+  Störung. Diesen Schutz nie umgehen.
 - **Repo-Wurzel** — das Frontend (Vite): `index.html`, `main.js`, `js/`, `style.css`,
   `vite.config.js`. Build -> `dist/` (gitignored). Ungebaut läuft es nicht (nackte Imports).
 - **`tests/`** — `unit/` (node --test, browserlos), `web/` (Playwright gegen den Build).

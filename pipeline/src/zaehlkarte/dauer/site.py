@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import calendar
 import json
+from collections.abc import Callable
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -93,9 +94,10 @@ def _lizenzen(q: dict) -> list[dict]:
 
 
 def schreibe(gelesen: list[tuple[dict, Messreihe]], pfade: Pfade | None = None,
-             erzeugt: date | None = None, gemeinden: Gemeinden | None = None
-             ) -> tuple[list[Path], list[str]]:
-    """-> (geschriebene Dateien, Berichtszeilen). `gemeinden`: Grenzen für `ags` (None: leer)."""
+             erzeugt: date | None = None, gemeinden: Gemeinden | None = None,
+             pruefe: Callable[[dict], None] | None = None) -> tuple[list[Path], list[str]]:
+    """-> (geschriebene Dateien, Berichtszeilen). `gemeinden`: Grenzen für `ags` (None: leer).
+    `pruefe(index)` vor dem Schreiben: Wirft sie, bleibt alles, wie es war (letzter_stand)."""
     pfade = pfade or Pfade()
     ziel = pfade.karte / "dauer"
     (ziel / "tage").mkdir(parents=True, exist_ok=True)
@@ -243,6 +245,8 @@ def schreibe(gelesen: list[tuple[dict, Messreihe]], pfade: Pfade | None = None,
         "tageswerte_bis": {g: werte for g, werte in tageswerte_bis.items() if any(werte)},
         "gemeinden": gemeinden.meta if gemeinden else None,
     }
+    if pruefe:
+        pruefe(index)
     dateien: dict[Path, dict] = {ziel / "index.json": index}
     for j, werte in jahreswerte.items():
         tage_jahr = 366 if calendar.isleap(j) else 365
