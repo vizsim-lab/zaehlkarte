@@ -28,7 +28,11 @@ def quellen() -> list[tuple[dict, list[Abschnitt]]]:
     land = {"code": "vm_test_land", "name": "Testland (SVZ 2021)", "ebene": "land", "land": "BE",
             "kennzahl": "DTV", "portal": "https://example.org/land", "titel": "SVZ 2021 Testland",
             "herausgeber": "Landesbetrieb Test", "art": "Zählstellenbereiche (Linien)",
-            "weg": "offen im WFS", "hinweise": ["DTV 2021 aus Zählungen hochgerechnet."], **CC}
+            "weg": "offen im WFS", "hinweise": ["DTV 2021 aus Zählungen hochgerechnet."], **CC,
+            # die Lage aus einem anderen Datensatz mit eigener Lizenz (wie Sachsen-Anhalt)
+            "netz": {"titel": "Straßennetz Testland (WFS)", "herausgeber": "© Testland Straßenbau",
+                     "lizenz": "dl-de/by-2-0", "lizenz_url": "https://www.govdata.de/dl-de/by-2-0",
+                     "herkunft_url": "https://example.org/netz"}}
     bund = {"code": "vm_test_bund", "name": "Bundesfernstraßen (SVZ 2021, Test)", "ebene": "bund",
             "kennzahl": "DTV", "portal": "https://example.org/bund", "art": "Zählstellen (Punkte)",
             "ohne_lizenz": {"herausgegeben": "als Excel-Tabelle, ohne Lizenzangabe",

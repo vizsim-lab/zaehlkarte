@@ -108,12 +108,61 @@ jobs:
         with:
           path: dist/
 
+  # Vorübergehend (Branch `verkehrsmengen`, einmal am 08.12.2026, danach entfernen): Steht im
+  # Ergebnis-Excel der LSBB (Sachsen-Anhalt, Werte ohne Lizenz) ein Vermerk zu Lizenz oder Nutzung?
+  # Holt es über `abruf` (robots.txt), nennt die Blätter und jede Zelle mit einem solchen Wort –
+  # gibt es eine, scheitert der Job, und der Bau unten fällt aus, bis jemand sie gelesen hat.
+  pruefe_st:
+    name: Sachsen-Anhalt – Vermerke im Excel (vorübergehend)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/verkehrsmengen' }}
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.1.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - run: uv sync --locked
+      - name: Vermerke im Excel suchen
+        run: |
+          uv run python - <<'PY'
+          import re, sys, tempfile
+          from pathlib import Path
+          import openpyxl, yaml
+          from zaehlkarte import abruf
+          q = yaml.safe_load(Path("config/quellen/mengen/vm_st.yaml").read_text("utf-8"))
+          ziel = Path(tempfile.mkdtemp()) / "werte.xlsx"
+          abruf.lade(q["werte_url"], ziel)
+          print(f"{q['werte_url']}: {ziel.stat().st_size} Bytes")
+          muster = re.compile(r"lizen|licen|nutzung|nutzen|urheber|copyright|©|\(c\)|genehmig|"
+                              r"zustimm|weitergabe|weiterverw|quellenangabe|vervielf|rechte", re.I)
+          treffer = []
+          wb = openpyxl.load_workbook(ziel, read_only=True, data_only=True)
+          for ws in wb.worksheets:
+              texte = []
+              for zeile in ws.iter_rows(values_only=True):
+                  texte += [v.strip() for v in zeile if isinstance(v, str) and v.strip()]
+              print(f"Blatt {ws.title!r}: {len(texte)} Textzellen")
+              if ws.title != q["blatt"]:
+                  for t in texte[:25]:
+                      print("   ", t[:160])
+              treffer += [(ws.title, t[:400]) for t in texte if muster.search(t)]
+          for blatt, t in treffer:
+              print(f"TREFFER {blatt!r}: {t}")
+          print(f"{len(treffer)} Treffer")
+          sys.exit(1 if treffer else 0)
+          PY
+
   # Vorübergehend (Branch `verkehrsmengen`, bis „Verkehrsmengen bauen“ auf main liegt und sich direkt
   # starten lässt): den Bau der Verkehrsmengen für die Vorschau von Hand starten –
   # `gh workflow run ci.yml --ref verkehrsmengen`. Ziel: Vorab-Release vorschau-verkehrsmengen
   # (mengen.yml). Vor dem Merge entfernen.
   mengen:
     name: Verkehrsmengen bauen (Vorschau)
+    needs: pruefe_st
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/verkehrsmengen' }}
     permissions:
       contents: write

@@ -80,7 +80,10 @@ CLAUDE.md, auch dass keine Datei am falschen Ort liegt.
   Wert aus den Daten, Köln, Düsseldorf), `name`, `traeger`, `art`, `weg`, `portal`,
   `quellenvermerk`, Lizenz oder `ohne_lizenz`; `sv_name`, wo die Quelle den Schwerverkehr anders
   nennt („Lkw“); `svp_kennzahl`, wo sich der Anteil des Schwerverkehrs auf eine andere Kennzahl
-  bezieht als die Kfz (Hamburg: `DTVw`). Was ein Adapter liest, steht in seinem Kopf (`wfs`: `dienst`, `version`,
+  bezieht als die Kfz (Hamburg: `DTVw`); `netz`, wo die Lage aus einem anderen Datensatz kommt
+  als die Werte, mit dessen Lizenz (`titel`, `herausgeber` – bei dl-de/by-2-0 der Quellenvermerk
+  laut Metadaten –, `lizenz`, `lizenz_url`, `herkunft_url`; Sachsen-Anhalt), in der Karte ein
+  zweiter Eintrag unter den Lizenzen der Quelle. Was ein Adapter liest, steht in seinem Kopf (`wfs`: `dienst`, `version`,
   `format`, `srs`, `ebenen`, `felder`, `werte`; `shape`: `url`, `shapefile`; `tabelle`: `urls`
   oder `ckan`, `blatt`, `x`, `y`, `epsg`; `kommunal_wfs`: `kfz_ebene`, `sv_ebenen`, `verbinde`,
   `wert`). `felder` ordnet die Spalten der Quelle zu (`kfz`, `sv`, `svp`, `jahr`, `klasse`,

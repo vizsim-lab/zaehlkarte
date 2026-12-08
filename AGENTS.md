@@ -599,6 +599,13 @@ Hinweis „ohne Lizenz“, Link zum Original und Link „Entfernen lassen“ (Is
   sofort entfernen; nie, wenn die Kommune Bedingungen gestellt hat (Amberg: Nutzungserklärung;
   Magdeburg: Entgelt für die Weitergabe im Gespräch). Der CSV-Export bleibt bei Quellen mit
   Lizenz, damit die Karte nichts ohne Lizenz an Dritte weiterreicht.
+- **Vermerke im Impressum** (Beschluss der Projektleitung, 08.12.2026, an Sachsen-Anhalt): Ein
+  allgemeiner Vermerk im Impressum der Website – „private Nutzung frei, öffentliche Verwendung des
+  Angebots nur mit vorheriger Zustimmung“ – ist keine Bedingung im Sinne der Regel; er zielt auf
+  Gestaltung und Texte des Angebots, Zählwerte sind Fakten (oben). Anders ein Vermerk in der Datei
+  selbst oder eine Bedingung, die die Stelle für die Daten stellt. Die Quelldatei nennt den
+  Vermerk und den Beschluss. Offen bleibt die Frage zu den Vermerken der Büros in Gutachten
+  („Sackgassen“).
 
 ## robots.txt und die Pipeline (Stand 14.11.2026)
 `tools/robots_audit.py` (Branch `werkzeug/erkundung`, Ergebnis `ergebnis/robots_audit/audit.md`)
@@ -1394,9 +1401,13 @@ Entwurf auf dem Branch `verkehrsmengen`: die dritte Familie mit den Kennwerten d
   liegen; der DTV von der Stadt mit pauschalen Faktoren aus dem DTVw umgerechnet und geglättet,
   der Anteil des Schwerverkehrs für die Werktage. In der Karte auf Beschluss der Projektleitung
   (08.12.2026), deutlich gekennzeichnet (`modell`, `svp_kennzahl: DTVw`).
-- **Offen (`status: research`):** Sachsen-Anhalt (Netz im WFS
-  des Geodatenportals, Werte als Excel der LSBB, verbunden über die Netzknoten) – svz nennt
-  dl-de/by-2-0, ein Beleg fehlt noch.
+- **Sachsen-Anhalt (seit 08.12.2026, Werte ohne Lizenz):** Netz im WFS des Geodatenportals,
+  Werte als Excel der LSBB, verbunden über die Netzknoten. Das Netz steht laut Geodatenkatalog der
+  GDI-DE unter dl-de/by-2-0 („©Geofachdaten-DE / LSBB Sachsen-Anhalt“; `netz` in der Quelldatei,
+  in der Karte ein zweiter Eintrag unter den Lizenzen). Für die Werte nennt die Seite der LSBB
+  keine Lizenz; ihr Impressum erlaubt die private Nutzung und verlangt für eine öffentliche
+  „des Angebots“ allgemein die vorherige Zustimmung. Laut Beschluss der Projektleitung vom
+  08.12.2026 ist das keine Bedingung im Sinne von „Quellen ohne Lizenz“ (unten, „Rechtliches“).
 - **Sackgassen (laut svz):** Bremen und Mecklenburg-Vorpommern nur PDF; Hessen nur Viewer und
   PDF, die Herausgabe maschinenlesbarer Daten wurde verweigert; Schleswig-Holstein: WFS nur mit
   dem Netz, für Landes- und Kreisstraßen keine maschinenlesbaren Werte (LBV.SH auf

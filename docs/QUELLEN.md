@@ -75,6 +75,7 @@ Kennwerte je Straßenabschnitt oder Zählstelle, wie die Quelle sie veröffentli
 | Brandenburg (Landesbetrieb Straßenwesen) | rund 2.300 Zählstellenbereiche an Bundes-, Landes- und Kreisstraßen (Linien) | DTV 2021 | offen im WFS „zaehlstellen_wfs“ (GML) | dl-de/by-2-0 |
 | Niedersachsen (NLStBV) | rund 2.800 Zählstellenbereiche an Autobahnen, Bundes- und Landesstraßen (Linien) | DTV 2021 | offen im [Downloaddienst](https://map.strassenbau.niedersachsen.de) (Shapefile) | CC BY 4.0 |
 | Nordrhein-Westfalen (Straßen.NRW) | rund 13.900 Abschnitte der Bundes-, Landes- und Kreisstraßen (Linien), 1.228 ohne Wert; keine Autobahnen | DTV 2019 (SVZ 2015 und Messungen bis 2019, hochgerechnet bzw. fortgeschrieben) | offen bei [opengeodata.nrw.de](https://www.opengeodata.nrw.de/produkte/transport_verkehr/strassennetz/) (Shapefile) | dl-de/by-2-0 |
+| Sachsen-Anhalt (Landesstraßenbaubehörde) | rund 1.200 Zählabschnitte an Autobahnen, Bundes-, Landes- und Kreisstraßen (Linien), Kfz und Schwerverkehr; Zählabschnitte über mehrere Netzabschnitte fehlen | DTV 2021 | Werte als Excel auf der [Seite der LSBB](https://lsbb.sachsen-anhalt.de/service/manuelle-strassenverkehrszaehlungen), Lage aus dem WFS „Straßennetze“ des Geodatenportals, verbunden über die Netzknoten | Werte ohne Lizenz (siehe unten); Netz dl-de/by-2-0, „©Geofachdaten-DE / LSBB Sachsen-Anhalt“ ([Metadaten](https://gdk.gdi-de.org/geonetwork/srv/api/records/FFADF798-833B-4A66-BA76-6736471FD1D8)) |
 | Saarland (Landesbetrieb für Straßenbau) | rund 760 Zählstellen (Punkte) | DTV 2021 | offen im WFS „Verkehr_WFS“ des [Geoportals](https://geoportal.saarland.de) | CC BY 4.0 |
 | Sachsen (LASuV) | rund 3.500 Abschnitte der Autobahnen, Bundes-, Staats- und Kreisstraßen (Linien) | DTV 2021 | offen im Downloaddienst der [GDI Sachsen](https://www.list.smwa.sachsen.de) (Shapefile) | dl-de/by-2-0 |
 | Thüringen (TLBV) | rund 2.300 Zählstellenbereiche an Autobahnen, Bundes-, Landes- und Kreisstraßen (Linien) | DTV 2015 (jüngere SVZ nicht veröffentlicht) | offen im WFS „STRNETZ_SVZ_wfs“ des Geoproxy Thüringen (GML) | dl-de/by-2-0, „© GDI-Th“ |
@@ -90,8 +91,7 @@ Werte je Abschnitt sind es also nicht. Sie stehen trotzdem in der Karte (Beschlu
 Projektleitung, 08.12.2026), deutlich gekennzeichnet: [Was die Karte zeigt, „Modellwerte nur
 deutlich gekennzeichnet“](KARTE.md#verkehrsmengen); `modell` in der Quelldatei.
 
-Noch nicht in der Karte (`status: research`): **Sachsen-Anhalt** (SVZ 2021: Netz im WFS des Geodatenportals, Werte als Excel der
-Landesstraßenbaubehörde) – Lizenz nicht geprüft. Keine maschinenlesbaren Werte (wie in svz):
+Keine maschinenlesbaren Werte (wie in svz):
 Bremen, Hessen, Mecklenburg-Vorpommern (nur PDF oder Viewer), Schleswig-Holstein (WFS nur mit dem
 Netz), Rheinland-Pfalz (Schnittstelle meldet Datenbankfehler). Nicht übernommen: die
 Hauptverkehrsstraßen der Lärmkartierung (UBA) – Jahressummen eines anderen Zwecks, in svz als
@@ -131,3 +131,7 @@ Karte die Zahlen mit dem Hinweis „ohne Lizenz“ und dem Link zum Original –
 und wer sie weiterverwenden will, fragt den Herausgeber. Rechteinhaber können sie über das Formular
 [„Daten entfernen lassen“](https://github.com/vizsim-lab/zaehlkarte/issues/new?template=daten-entfernen.yml)
 entfernen lassen; das geschieht umgehend. Abwägung in [AGENTS.md](../AGENTS.md) („Rechtliches“).
+Ein allgemeiner Vermerk im Impressum der Website gilt nicht als Bedingung: Bei der
+Landesstraßenbaubehörde Sachsen-Anhalt erlaubt er die private Nutzung und verlangt für eine
+öffentliche allgemein die vorherige Zustimmung – ihre Zählwerte stehen trotzdem in der Karte, ohne
+Lizenz (Beschluss der Projektleitung, 08.12.2026).

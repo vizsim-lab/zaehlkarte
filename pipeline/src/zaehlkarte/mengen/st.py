@@ -1,6 +1,7 @@
 """Adapter `st`: Sachsen-Anhalt – das Straßennetz aus dem WFS des Geodatenportals (nur Form, je
-Abschnitt die Netzknoten `vnk`/`nnk`) und die Werte der SVZ aus dem Ergebnis-Excel des
-Landesbetriebs Bau (Blatt mit `VonNK`/`NachNK`), verbunden über die beiden Netzknoten.
+Abschnitt die Netzknoten `vnk`/`nnk`) und die Werte der SVZ aus dem Ergebnis-Excel der
+Landesstraßenbaubehörde (Blatt mit `VonNK`/`NachNK`), verbunden über die beiden Netzknoten. Netz
+und Werte haben verschiedene Lizenzen (`netz` in der Quelldatei, mengen/site.py).
 
 Wie in vizsim/svz: Ein Zählabschnitt des Excels kommt nur in die Karte, wenn genau ein
 Netzabschnitt dieselben Netzknoten hat (2021: rund 1.180 von 1.430); Zählabschnitte über mehrere

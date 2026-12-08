@@ -264,9 +264,12 @@ test("mengen/index.json und die Kacheln haben die erwarteten Felder", async ({ r
     // Modellwerte nur mit Text (seit Vertrag 2); der Anteil des Schwerverkehrs nennt seine Kennzahl
     expect(q.modell === null || (typeof q.modell === "string" && q.modell.length > 20)).toBe(true);
     expect(q.svp_kennzahl === null || KENNZAHLEN.includes(q.svp_kennzahl)).toBe(true);
-    expect(q.lizenzen.length).toBe(1);
-    const l = q.lizenzen[0];
-    expect(Boolean(l.lizenz && l.lizenz_url) || Boolean(l.ohne_lizenz && l.herkunft_url)).toBe(true);
+    // die Werte, dazu bei Lage aus einem anderen Datensatz das Netz mit eigener Lizenz (`netz`)
+    expect(q.lizenzen.length).toBeGreaterThanOrEqual(1);
+    for (const l of q.lizenzen) {
+      expect(Boolean(l.lizenz && l.lizenz_url) || Boolean(l.ohne_lizenz && l.herkunft_url)).toBe(true);
+    }
+    expect(q.lizenzen.slice(1).every((l) => l.code === "netz" && l.lizenz && l.herkunft_url)).toBe(true);
   }
   // die Kacheln: PMTiles Version 3, über Range-Anfragen lesbar
   const k = await request.get(`/data/mengen/${m.datei}`, { headers: { range: "bytes=0-126" } });

@@ -107,7 +107,8 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   `dauer/site.py` = `DAUER_VERSION` in `js/data/dauer.js`): Bis „Dauerzählstellen bauen“ nach dem
   Merge neu gebaut hat, überspringt der Vertragstest das alte Asset im PR; auf `main` hält er die
   Auslieferung so lange an. Verkehrsmengen: `mengen/index.json` (samt der Zählstellen als
-  Tabelle `punkte` und je Quelle `modell` und `svp_kennzahl`) und die Eigenschaften der Abschnitte in den Kacheln (`q`, `k`, `kfz`, `sv`,
+  Tabelle `punkte` und je Quelle `modell`, `svp_kennzahl` und in `lizenzen` ein Eintrag `netz`,
+  wo die Lage aus einem anderen Datensatz kommt) und die Eigenschaften der Abschnitte in den Kacheln (`q`, `k`, `kfz`, `sv`,
   `svp`, `j`, `zr`, `kl`, `s`, `n`, `id`, `h`; Ebene `linien`; Kopf von
   `pipeline/src/zaehlkarte/mengen/site.py`) – mitziehen: `js/data/mengen.js`,
   `js/map/ebenen.js`, `js/ui/mengendetail.js`, `tests/web/vertrag.spec.js` und die Fixture
@@ -196,7 +197,10 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   `ohne_lizenz`. Nur die Zahlen übernehmen, keine Berichte, Grafiken oder Karten spiegeln. Nie,
   wenn die Stelle Bedingungen gestellt hat (Nutzungserklärung wie Amberg, Entgelt für die
   Weitergabe wie Magdeburg) oder die Veröffentlichung untersagt; auf Bitte der Rechteinhaber
-  sofort entfernen. Jede andere Quelle braucht eine Lizenzangabe – auch jede, die nicht von einer
+  sofort entfernen. Ein allgemeiner Vermerk im Impressum ihrer Website (Sachsen-Anhalt: private
+  Nutzung frei, öffentliche „des Angebots“ nur mit Zustimmung) ist keine solche Bedingung
+  (Beschluss der Projektleitung, 08.12.2026) – ein Vermerk in der Datei selbst schon; den
+  Vermerk im Impressum nennt die Quelldatei. Jede andere Quelle braucht eine Lizenzangabe – auch jede, die nicht von einer
   öffentlichen Stelle kommt (Vereine, Firmen).
 - **Lizenz:** AGPL-3.0-or-later. Aus dem Schulwege-Projekt (MIT) übernommene Dateien tragen
   einen Herkunftsvermerk.

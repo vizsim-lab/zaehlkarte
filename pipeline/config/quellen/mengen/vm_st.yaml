@@ -1,8 +1,15 @@
 # Verkehrsmengen: SVZ 2021 in Sachsen-Anhalt – Netz aus dem WFS des Geodatenportals, Werte aus dem
-# Ergebnis-Excel der Landesstraßenbaubehörde, verbunden über die Netzknoten. Noch nicht in der
-# Karte: die Lizenz beider Teile ist nicht belegt (vizsim/svz: nicht in den Metadaten geprüft).
+# Ergebnis-Excel der Landesstraßenbaubehörde (LSBB), verbunden über die Netzknoten (wie vizsim/svz).
+# Lizenzen, geprüft am 08.12.2026:
+# - Netz: dl-de/by-2-0 mit dem Quellenvermerk „©Geofachdaten-DE / LSBB Sachsen-Anhalt“ (Eintrag
+#   „klassifiziertes Straßennetz Sachsen-Anhalt (WFS-Downloaddienst)“ im Geodatenkatalog der
+#   GDI-DE) -> `netz`, in der Karte als zweiter Eintrag unter den Lizenzen der Quelle.
+# - Werte: Die Seite der LSBB nennt keine Lizenz. Ihr Impressum erlaubt die Weiterverwendung zu
+#   privaten Zwecken und verlangt für eine „öffentliche bzw. kommerzielle Verwendung des Angebots“
+#   allgemein die vorherige Zustimmung – laut Beschluss der Projektleitung vom 08.12.2026 keine
+#   Bedingung für die Zahlen (CLAUDE.md, „Quellen ohne Lizenz“), darum `ohne_lizenz`.
 nr: 11
-status: research
+status: live
 adapter: st
 ebene: land
 land: ST
@@ -14,7 +21,10 @@ art: >-
 weg: Netz im WFS des Geodatenportals (GML), Werte als Excel der Landesstraßenbaubehörde
 kennzahl: DTV
 jahr: 2021
-portal: https://lsbb.sachsen-anhalt.de
+portal: https://lsbb.sachsen-anhalt.de/service/manuelle-strassenverkehrszaehlungen
+titel: Ergebnisse der Straßenverkehrszählung 2021 in Sachsen-Anhalt (Excel)
+herausgeber: Landesstraßenbaubehörde Sachsen-Anhalt
+quellenvermerk: Landesstraßenbaubehörde Sachsen-Anhalt
 dienst: https://www.geodatenportal.sachsen-anhalt.de/gfds/ws/wfs/a78d7bc1-ffbb-cf76/GDI-LSA_LSBB_STRASSENNETZE/ows.wfs
 srs: EPSG:25832
 ebenen: [lyr:lsa_lbbau_bab_feature, lyr:lsa_lbbau_b_feature, lyr:lsa_lbbau_l_feature,
@@ -23,3 +33,24 @@ werte_url: https://lsbb.sachsen-anhalt.de/fileadmin/Bibliothek/Politik_und_Verwa
 blatt: Zeilenformat
 felder: {kfz: DTV, sv: DTVSV, strasse: Str, kennung: TKZST}
 klasse_standard: L
+ohne_lizenz:
+  herausgegeben: >-
+    als Excel-Tabelle mit den Ergebnissen der SVZ 2021 auf der Website der
+    Landesstraßenbaubehörde, ohne Lizenzangabe
+  geprueft: 2026-12-08
+netz:
+  titel: Klassifiziertes Straßennetz Sachsen-Anhalt (WFS-Downloaddienst)
+  herausgeber: ©Geofachdaten-DE / LSBB Sachsen-Anhalt
+  lizenz: dl-de/by-2-0
+  lizenz_url: https://www.govdata.de/dl-de/by-2-0
+  herkunft_url: https://gdk.gdi-de.org/geonetwork/srv/api/records/FFADF798-833B-4A66-BA76-6736471FD1D8
+hinweise:
+  - >-
+    DTV = durchschnittliche tägliche Verkehrsstärke 2021 über alle Tage, an den meisten
+    Zählabschnitten aus Zählungen an wenigen Tagen hochgerechnet.
+  - >-
+    Die Lage kommt aus dem Straßennetz des Landes: Ein Zählabschnitt erscheint nur, wenn genau ein
+    Netzabschnitt dieselben Netzknoten hat; Zählabschnitte über mehrere Netzabschnitte fehlen.
+  - >-
+    Autobahnen und Bundesstraßen stehen auch bei der BASt (Zählstellen als Punkte), mit denselben
+    Werten der SVZ 2021; die Karte zeigt beide.

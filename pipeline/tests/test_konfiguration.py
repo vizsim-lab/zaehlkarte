@@ -132,6 +132,11 @@ def test_lizenz_je_quelle(quelle):
             f"{code}: Lizenz und Lizenz-URL oder ohne_lizenz mit portal")
     if "geokodierung" in q:
         assert _lizenz_ok(q["geokodierung"]), f"{code}: Lizenz der Geokodierung"
+    if "netz" in q:  # Verkehrsmengen: die Lage aus einem anderen Datensatz (Sachsen-Anhalt)
+        n = q["netz"]
+        assert quelle[0] == "mengen", f"{code}: `netz` nur bei den Verkehrsmengen"
+        assert _lizenz_ok(n) and URL.match(n.get("herkunft_url") or "") and n.get("titel") and (
+            n.get("herausgeber")), f"{code}: Netz mit Titel, Herausgeber, Lizenz und Link"
 
 
 def test_ohne_lizenz_pruefung():

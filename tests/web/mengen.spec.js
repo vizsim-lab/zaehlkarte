@@ -84,6 +84,11 @@ test("Verkehrsmengen: umschalten, Legende, Klick auf einen Abschnitt, Permalink"
   await expect(detail).toContainText("Schwerverkehr");
   await expect(detail).toContainText("2.000 je Tag");
   await expect(detail).toContainText("CC BY 4.0");
+  // die Lage aus einem anderen Datensatz (`netz`): dessen Lizenz als zweiter Eintrag
+  const lizenzen = detail.locator(".mengen-lizenz li");
+  await expect(lizenzen).toHaveCount(2);
+  await expect(lizenzen.nth(1)).toHaveText("Straßennetz Testland (WFS), © Testland Straßenbau – dl-de/by-2-0");
+  await expect(lizenzen.nth(1).locator("a").first()).toHaveAttribute("href", "https://example.org/netz");
   await expect(page).toHaveURL(/f=v/);
 
   // Schwerverkehr: Titel der Legende; der Abschnitt einer Stadt nennt seinen Lkw und den Hinweis

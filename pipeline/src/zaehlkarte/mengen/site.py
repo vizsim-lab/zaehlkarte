@@ -20,10 +20,11 @@ beide im selben Schritt mit und erhöht VERSION (= MENGEN_VERSION in js/data/men
   Modellwerten: was modelliert ist und worauf es beruht – die Karte kennzeichnet jeden Wert der
   Quelle als Modellwert; sonst null; beide seit Version 2), Jahre, Anzahl Linien und Punkte,
   Umriss, Art, Weg, Portal, Hinweise und Lizenzen (wie in dauer/index.json; ohne Lizenz mit
-  `ohne_lizenz`) – und `punkte`: die Zählstellen (rund 18.000) als Tabelle (`felder`, `werte`
-  je Zeile; Felder wie in den Kacheln ohne `k`, dazu `lon`, `lat` und `z`, der Zoom, ab dem der
-  Punkt erscheint). Punkte
-  brauchen keine Kacheln: als Tabelle sind sie rund 1,5 MB groß (gzip etwa 0,4 MB), so viel wie
+  `ohne_lizenz`; kommt die Lage aus einem anderen Datensatz als die Werte, ein zweiter Eintrag
+  mit dem Code `netz` und dessen Lizenz, etwa Sachsen-Anhalt) – und `punkte`: die Zählstellen
+  (rund 18.000) als Tabelle (`felder`, `werte` je Zeile; Felder wie in den Kacheln ohne `k`,
+  dazu `lon`, `lat` und `z`, der Zoom, ab dem der Punkt erscheint). Punkte brauchen keine
+  Kacheln: als Tabelle sind sie rund 1,5 MB groß (gzip etwa 0,4 MB), so viel wie
   die Stellen der anderen Familien.
 
 Gebaut werden die Kacheln mit manby (Optionen wie tippecanoe) aus GeoJSON-Zeilen in
@@ -51,7 +52,7 @@ NACHKOMMA_PUNKTE = 5  # Länge/Breite auf rund 1 m
 
 
 def _lizenzen(q: dict) -> list[dict]:
-    return [{
+    out = [{
         "code": q["code"],
         "titel": q.get("titel") or q["name"],
         "herausgeber": q.get("herausgeber") or q.get("traeger"),
@@ -60,6 +61,11 @@ def _lizenzen(q: dict) -> list[dict]:
         "herkunft_url": q.get("portal"),
         **ohne_lizenz(q),
     }]
+    if "netz" in q:  # die Lage aus einem anderen Datensatz, mit eigener Lizenz (Sachsen-Anhalt)
+        n = q["netz"]
+        out.append({"code": "netz", **{k: n.get(k) for k in (
+            "titel", "herausgeber", "lizenz", "lizenz_url", "herkunft_url")}})
+    return out
 
 
 def eigenschaften(a: Abschnitt, qi: int, q: dict) -> dict:

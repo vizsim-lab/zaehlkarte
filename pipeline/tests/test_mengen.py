@@ -16,7 +16,7 @@ import pytest
 
 from zaehlkarte import shapefile
 from zaehlkarte.config import Pfade
-from zaehlkarte.mengen import formate, koeln, kommunal_wfs, modell, site, tabelle, wfs
+from zaehlkarte.mengen import formate, koeln, kommunal_wfs, modell, site, st, tabelle, wfs
 from zaehlkarte.mengen.quelle import Bericht
 from zaehlkarte.projektion import aus_epsg, aus_prj
 
@@ -247,6 +247,54 @@ def test_tabelle_excel_utm_mit_zonenkennziffer(tmp_path):
     assert a.punkt and (a.kfz, a.sv, a.klasse, a.strasse) == (61234, 9876, "A", "A 2")
     assert np.allclose(a.teile[0], c.teile[0])  # mit und ohne Zonenkennziffer gleich
     assert b.ohne_form == 1
+
+
+def test_st_netz_und_werte_ueber_netzknoten(tmp_path):
+    """Sachsen-Anhalt: die Form aus dem Netz (WFS, UTM 32), die Werte aus dem Excel, verbunden über
+    die beiden Netzknoten. Gibt es die Knoten im Netz zweimal, gilt der erste Abschnitt; ohne
+    passenden Netzabschnitt fehlt der Zählabschnitt (die Lage wird nie erfunden); eine zweite
+    Zeile mit denselben Knoten zählt nicht doppelt."""
+    import openpyxl
+
+    pfade = _pfade(tmp_path)
+    ordner = pfade.roh / "vm_st"
+    ordner.mkdir(parents=True)
+
+    def linie(vnk, nnk, x0):
+        return {"type": "Feature", "properties": {"vnk": vnk, "nnk": nnk},
+                "geometry": {"type": "LineString",
+                             "coordinates": [[x0, 5_778_000.0], [x0 + 500, 5_778_100.0]]}}
+
+    b_netz = {"type": "FeatureCollection", "features": [
+        linie("4538020", "4538043", 680_000.0), linie("1", "2", 681_000.0),
+        linie("1", "2", 690_000.0)]}
+    k_netz = {"type": "FeatureCollection", "features": [linie("5", "6", 682_000.0)]}
+    (ordner / formate.dateiname("lyr:lsa_lbbau_b_feature", ".json")).write_text(
+        json.dumps(b_netz), "utf-8")
+    (ordner / formate.dateiname("lyr:lsa_lbbau_k_feature", ".json")).write_text(
+        json.dumps(k_netz), "utf-8")
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Zeilenformat"
+    ws.append(["VonNK", "NachNK", "Str", "TKZST", "DTV", "DTVSV"])
+    ws.append([4538020, 4538043, "B 6", "38281234", 12000, 900])
+    ws.append([1, 2, "L 70", "38285678", 3000, 100])
+    ws.append([7, 8, "K 1201", "38289999", 800, 20])  # kein Netzabschnitt
+    ws.append([4538020, 4538043, "B 6", "38281234", 12000, 900])  # dieselben Knoten noch einmal
+    wb.save(ordner / "werte.xlsx")
+    q = {"code": "vm_st", "ebenen": ["lyr:lsa_lbbau_b_feature", "lyr:lsa_lbbau_k_feature"],
+         "srs": "EPSG:25832", "blatt": "Zeilenformat", "jahr": 2021, "klasse_standard": "L",
+         "felder": {"kfz": "DTV", "sv": "DTVSV", "strasse": "Str", "kennung": "TKZST"}}
+    b = Bericht()
+    a1, a2 = st.lese(q, pfade, b)
+    assert (a1.kfz, a1.sv, a1.strasse, a1.klasse, a1.kennung, a1.jahr) == (
+        12000, 900, "B 6", "B", "38281234", 2021)
+    lon, lat = a1.teile[0][0]
+    assert 11.5 < lon < 11.8 and 52.0 < lat < 52.3  # UTM 32 bei Magdeburg
+    assert (a2.kfz, a2.strasse, a2.klasse) == (3000, "L 70", "L")
+    assert a2.teile[0][0][0] < 11.7  # der erste der beiden Netzabschnitte mit Knoten 1–2
+    assert b.zaehler["Zählabschnitt ohne Netzabschnitt mit denselben Netzknoten"] == 1
+    assert b.zaehler["Netzknoten mehrfach im Netz (erster Abschnitt genommen)"] == 1
 
 
 def test_koeln_jahr_und_richtungen():
@@ -536,3 +584,31 @@ def test_site_modellwerte_und_bezug_des_anteils(tmp_path):
                             "zugrunde liegen.")
     assert hh["svp_kennzahl"] == "DTVw"
     assert by["modell"] is None and by["svp_kennzahl"] is None and bund["modell"] is None
+
+
+def test_site_lizenz_des_netzes(tmp_path):
+    """Kommt die Lage aus einem anderen Datensatz als die Werte (`netz`, Sachsen-Anhalt), steht
+    dessen Lizenz als zweiter Eintrag unter den Lizenzen der Quelle – hier neben Werten ohne
+    Lizenz."""
+    from datetime import date
+
+    netz = {"titel": "Klassifiziertes Straßennetz (WFS)", "herausgeber": "©Geofachdaten-DE / LSBB",
+            "lizenz": "dl-de/by-2-0", "lizenz_url": "https://www.govdata.de/dl-de/by-2-0",
+            "herkunft_url": "https://gdk.gdi-de.org/geonetwork/srv/api/records/X"}
+    q = {"code": "vm_st", "name": "Sachsen-Anhalt (SVZ 2021)", "ebene": "land", "land": "ST",
+         "kennzahl": "DTV", "titel": "Ergebnisse der SVZ 2021 (Excel)",
+         "herausgeber": "Landesstraßenbaubehörde Sachsen-Anhalt",
+         "portal": "https://lsbb.sachsen-anhalt.de/service/manuelle-strassenverkehrszaehlungen",
+         "ohne_lizenz": {"herausgegeben": "als Excel, ohne Lizenzangabe",
+                         "geprueft": date(2026, 12, 8)}, "netz": netz}
+    a = modell.Abschnitt([np.array([[11.6, 52.1], [11.61, 52.1]])], False, 12000, sv=900,
+                         jahr=2021, klasse="B")
+    pfade = _pfade(tmp_path)
+    site.schreibe([(q, [a]), *_gelesen()], pfade, date(2026, 12, 8), kacheln=False)
+    index = json.loads((pfade.karte / "mengen" / "index.json").read_text("utf-8"))
+    werte, lage = index["quellen"][0]["lizenzen"]
+    assert werte["ohne_lizenz"] == {"herausgegeben": "als Excel, ohne Lizenzangabe",
+                                    "geprueft": "2026-12-08"}
+    assert werte["lizenz"] is None and werte["herkunft_url"] == q["portal"]
+    assert lage == {"code": "netz", **netz}
+    assert [len(x["lizenzen"]) for x in index["quellen"][1:]] == [1, 1]
