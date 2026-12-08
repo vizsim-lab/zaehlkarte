@@ -1020,6 +1020,10 @@ body {
 .legend-chips--klein .legend-chip { font-size: 11px; padding: 3px 8px; }
 .legend-chip:hover { background: #e9ecf1; }
 .legend-chip.is-active { border-color: var(--ui-accent); background: rgba(29, 78, 216, .12); color: var(--ui-text-strong); font-weight: 600; }
+/* Im Kartenausschnitt gibt es Daten dazu (js/ui/legende.js, zeigeVorhanden): ganz leicht blau –
+   schwächer als der gewählte Chip (Akzentrand, kräftigerer Grund, fett) */
+.legend-chip.hat-daten:not(.is-active):not(:disabled) { border-color: rgba(29, 78, 216, .32); background: rgba(29, 78, 216, .05); }
+.legend-chip.hat-daten:not(.is-active):not(:disabled):hover { background: rgba(29, 78, 216, .1); }
 .legend-chip:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 
 /* Seitenleiste der Dauerzählstellen: Stellen am selben Punkt (Richtungen eines Sensors) */
@@ -1047,6 +1051,42 @@ body {
   box-sizing: border-box;
 }
 .punkt--hohl { background: #fff; border-color: #8b929c; }
+/* Linien-Symbol der Verkehrsmengen: eigene Farbskala (js/data/mengen.js), Stufe -> Dicke */
+.linie {
+  --g: 2;
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: calc(2px + var(--g) * 0.9px);
+  margin: 0 2px;
+  border-radius: 2px;
+}
+.linie--ohne { height: 2px; }
+.mengen-andere { font-style: italic; }
+/* Modellwerte (Verkehrsmengen, Beschluss vom 08.12.2026): an jedem Wert deutlich gekennzeichnet */
+.mengen-modell { font-weight: 600; color: var(--ui-text); }
+.modell-marke {
+  display: inline-block; padding: 0 6px; margin-left: 2px; border: 1px solid var(--ui-text-muted);
+  border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 16px; color: var(--ui-text-strong);
+  vertical-align: 1px;
+}
+.mengen-modell-hinweis {
+  margin: 6px 0 8px; padding: 6px 8px; border-left: 3px solid var(--ui-text-muted); border-radius: 4px;
+  background: var(--ui-hover); font-size: 12.5px; line-height: 1.4; color: var(--ui-text);
+}
+/* Seitenleiste der Verkehrsmengen */
+.mengen-hero { margin: 8px 0 2px; }
+.mengen-wert-hinweis { margin: 2px 0 6px; }
+.mengen-tabelle {
+  display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px;
+  margin: 8px 0 10px; font-size: 12.5px;
+}
+.mengen-tabelle dt { color: var(--ui-text-muted); }
+.mengen-tabelle dd { margin: 0; color: var(--ui-text); }
+.mengen-hinweis { line-height: 1.4; }
+.mengen-quellhinweise, .mengen-lizenz {
+  margin: 4px 0 8px; padding-left: 18px; font-size: 12px; color: var(--ui-text-muted); line-height: 1.4;
+}
 .legend-item--check { cursor: pointer; }
 .legend-item--check input { margin: 0 2px 0 0; }
 
@@ -1162,8 +1202,22 @@ body {
 .detail-verlauf .detail-abschnitt { margin-top: 2px; }
 
 /* ───── Familie und Tag der Dauerzählstellen (js/ui/legende.js) ───── */
-.legend-chips--familie { flex-wrap: nowrap; }
-.legend-chips--familie .legend-chip { flex: 1 1 0; text-align: center; }
+/* Familie: drei gleich breite Knöpfe nebeneinander. In der schmalen Legende (320 px) passen die
+   langen Namen nicht in eine Zeile: Sie brechen immer an der Fuge (weiches Trennzeichen in
+   familie.*_chip; `min-content` = so schmal wie das längste Stück), auch fett gesetzt – so springt
+   beim Umschalten nichts. Wo die Reihe breit genug ist (Handy quer, Tablet), stehen sie einzeilig. */
+.legend-chips--familie {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px;
+  container-type: inline-size;
+}
+.legend-chips--familie .legend-chip {
+  display: flex; align-items: center; justify-content: center;
+  padding: 5px 6px; border-radius: 10px; text-align: center; line-height: 1.2;
+}
+.legend-chips--familie .chip-name { width: min-content; hyphens: manual; }
+@container (min-width: 440px) {
+  .legend-chips--familie .chip-name { width: auto; white-space: nowrap; }
+}
 .legend-chip:disabled { opacity: .45; cursor: not-allowed; }
 .legend-chip[hidden] { display: none; }
 .dauer-tag { margin: 2px 0 6px; }

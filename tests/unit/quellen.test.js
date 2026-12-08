@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  achseVon, ebeneVon, imAusschnitt, km, kommunenJeQuelle, liegtIn, naechste, vorratDauer, vorratKurzzeit,
+  achseVon, ebeneVon, hatIn, imAusschnitt, km, kommunenJeQuelle, liegtIn, naechste, vorratDauer, vorratKurzzeit,
 } from "../../js/data/quellen.js";
 
 const kommune = (ags, kurzzeit, dauer) => ({ properties: { ags, kurzzeit, dauer } });
@@ -124,4 +124,11 @@ test("Nächste Stelle zur Kartenmitte über alle Quellen, Entfernung in km", () 
   assert.equal(n.ort, "Stadt");
   assert.ok(n.km > 10 && n.km < 13);
   assert.equal(naechste([], [9, 48]), null);
+});
+
+test("hatIn: eine Stelle im Ausschnitt genügt, ohne Vorrat nichts", () => {
+  const vorrat = [{ stellen: [{ lon: 13.4, lat: 52.5 }] }, { stellen: [{ lon: 10.0, lat: 53.55 }] }];
+  assert.equal(hatIn(vorrat, [[9.9, 53.5], [10.1, 53.6]]), true);
+  assert.equal(hatIn(vorrat, [[5, 54], [6, 55]]), false);
+  assert.equal(hatIn(null, [[5, 54], [6, 55]]), false);
 });

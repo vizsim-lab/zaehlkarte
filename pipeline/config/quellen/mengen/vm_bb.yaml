@@ -1,0 +1,31 @@
+# Verkehrsmengen: SVZ 2021 in Brandenburg – Verkehrsstärke 2021 aus dem WFS des Landesbetriebs
+# Straßenwesen (Form und Werte in einer Ebene, nur GML).
+nr: 5
+status: live
+adapter: wfs
+ebene: land
+land: BB
+name: Brandenburg (SVZ 2021)
+traeger: Land Brandenburg, Landesbetrieb Straßenwesen
+art: >-
+  Zählstellenbereiche der Straßenverkehrszählung 2021 an Bundes-, Landes- und Kreisstraßen
+  (Linien); DTV Kfz und Schwerverkehr
+weg: offen im WFS „zaehlstellen_wfs“ (GML)
+kennzahl: DTV
+jahr: 2021
+portal: https://inspire.brandenburg.de/services/zaehlstellen_wfs?SERVICE=WFS&REQUEST=GetCapabilities
+dienst: https://inspire.brandenburg.de/services/zaehlstellen_wfs
+srs: EPSG:25833
+ebenen: [app:verkehrsstaerke_2021]
+felder: {kfz: KFZ, sv: DTV_SV, svp: SV_KFZ, strasse: strasse, kennung: zaehlstellennummer,
+         klasse: klasse}
+klasse_standard: L
+titel: Verkehrsstärke 2021 (Zählstellen-WFS)
+herausgeber: Landesbetrieb Straßenwesen Brandenburg
+quellenvermerk: Landesbetrieb Straßenwesen Brandenburg
+lizenz: dl-de/by-2-0
+lizenz_url: https://www.govdata.de/dl-de/by-2-0
+hinweise:
+  - >-
+    DTV 2021 = durchschnittliche tägliche Verkehrsstärke über alle Tage, meist aus Zählungen an
+    wenigen Tagen hochgerechnet.

@@ -1,0 +1,32 @@
+# Verkehrsmengen: Köln, „KFZ Zählstellen und Werte“ – Werte der Knotenpunktzählungen 2016–2019 auf
+# den Kanten eines VISUM-Netzexports. Datenlage Köln, Kurzzeit: aggregiert (Einzelzählungen nur
+# auf Anfrage).
+nr: 13
+status: live
+adapter: koeln
+ebene: kommune
+land: NW
+ags: "05315000"
+name: Köln (Zählstellen und Werte 2016–2019)
+traeger: Stadt Köln, Amt für Verkehrsmanagement
+art: >-
+  Kanten des Straßennetzes mit den Werten der Knotenpunktzählungen (Linien); DTVw Kfz je Richtung
+  und Jahr 2016–2019
+weg: offen bei Offene Daten Köln (Shapefile im ZIP)
+kennzahl: DTVw
+portal: https://www.offenedaten-koeln.de/dataset/kfz-zaehlstellen-und-werte-koeln
+url: https://www.offenedaten-koeln.de/sites/default/files/distribution/KFZ%2520Zaehldaten%25202016-2019_0.zip
+shapefile: Zaehldaten_2016_2019_link
+felder: {name: STR_NAME, kennung: "NO"}
+klasse_standard: G
+titel: KFZ Zählstellen und Werte Köln (Zähldaten 2016–2019)
+herausgeber: Stadt Köln, Amt für Verkehrsmanagement
+quellenvermerk: Stadt Köln
+lizenz: dl-de/zero-2-0
+lizenz_url: https://www.govdata.de/dl-de/zero-2-0
+hinweise:
+  - >-
+    DTVw = durchschnittliche Verkehrsstärke an Werktagen, laut Stadt aus Videozählungen an
+    Knotenpunkten (6–10, 11–14 und 15–19 Uhr) hochgerechnet. Je Kante das jüngste Jahr, in dem
+    beide Richtungen einen Wert haben (ihre Summe); sonst das jüngste mit einer Richtung – dann
+    mit dem Hinweis „nur eine Fahrtrichtung“.

@@ -1,0 +1,35 @@
+# Verkehrsmengen: SVZ 2024 in Baden-Württemberg – die Grunddaten der Zählstellenkarte des Landes
+# (dieselbe Datei, aus der die Landes-Dauerzählstellen `bw_land_kfz` ihre Lage nehmen).
+nr: 2
+status: live
+adapter: tabelle
+ebene: land
+land: BW
+name: Baden-Württemberg (SVZ 2024)
+traeger: Land Baden-Württemberg, Verkehrsministerium
+art: >-
+  Zählstellen der Straßenverkehrszählung als Punkte an Autobahnen, Bundes-, Landes- und
+  Kreisstraßen; DTV 2024 Kfz und Schwerverkehr
+weg: offen bei MobiData BW (CSV mit Koordinaten, Stand im Dateinamen)
+kennzahl: DTV
+jahr: 2024
+portal: https://mobidata-bw.de/dataset/karte_strassenverkehrszaehlung
+ckan: {basis: https://mobidata-bw.de, datensatz: karte_strassenverkehrszaehlung,
+       muster: "SVZ-Zaehlstellen_.*\\.csv$"}
+x: gpsx1
+y: gpsy1
+epsg: 4326
+felder: {kfz: DTV2024, sv: DTVSV, kennung: svznr, klasse: klasse}
+strasse_aus: [klasse, nummer]
+klasse_standard: L
+titel: Karte der Straßenverkehrszählung in Baden-Württemberg (Grunddaten der Zählstellen)
+herausgeber: Verkehrsministerium Baden-Württemberg
+quellenvermerk: Verkehrsministerium Baden-Württemberg (MobiData BW)
+lizenz: dl-de/by-2-0
+lizenz_url: https://www.govdata.de/dl-de/by-2-0
+hinweise:
+  - >-
+    DTV 2024 = durchschnittliche tägliche Verkehrsstärke über alle Tage, an den meisten
+    Zählstellen aus Zählungen an wenigen Tagen hochgerechnet; an Dauerzählstellen das Mittel der
+    gezählten Tage. Die Stundenwerte der Dauerzählstellen des Landes stehen bei den
+    Dauerzählstellen.

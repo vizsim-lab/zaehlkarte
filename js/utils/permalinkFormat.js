@@ -9,11 +9,13 @@
 //   q  Quellen         bis November 2026 die gewählten Kurzzeit-Quellen – die Auswahl gibt es
 //                      nicht mehr, alte Links zeigen alle Quellen (im selben Ausschnitt)
 //   u  übertragene Lagen zeigen: 0 | 1
-//   dl Ebene Datenlage: 0 | 1
+//   dl Ebene Datenlage: 0 | 1 (fehlt: seit Dezember 2026 aus, vorher an – ältere Links ohne dl
+//                      zeigen sie darum nicht mehr; mit k= schaltet der Steckbrief sie ein)
 //   m  Kartenausschnitt zoom/lat/lon
 //   s  gewählte Stelle (id aus index.json bzw. dauer/index.json)
 //   k  Steckbrief einer Kommune: ihr Gemeinde- bzw. Kreisschlüssel (ags aus datenlage.json)
-//   f  Familie         k Kurzzeitzählungen (Standard) | d Dauerzählstellen
+//   f  Familie         k Kurzzeitzählungen (Standard) | d Dauerzählstellen | v Verkehrsmengen
+//                      (seit Dezember 2026)
 //   z  gewählter Tag   JJJJ-MM-TT (Dauerzählstellen; fehlt = je Stelle ihr jüngster vollständig
 //                      gezählter Schultag – bis November 2026: der Standardtag der Daten, der
 //                      sich mit jedem Bau verschob)
@@ -22,8 +24,11 @@
 //   qp Panel „Quellen im Ausschnitt“ offen: 1 (seit Dezember 2026; nur ohne s und k)
 // Bei f=d steht in t die Verkehrsart der Dauerzählstellen (kfz.menge | sv.menge = Lkw/Schwerverkehr
 // | rad.menge | fuss.menge); lkw.menge (bis November 2026 ein eigener Chip) gilt als sv.menge. Die
-// übrigen Kürzel behalten ihre Bedeutung für die Kurzzeitzählungen.
+// übrigen Kürzel behalten ihre Bedeutung für die Kurzzeitzählungen. Bei f=v steht in t die
+// Verkehrsart der Verkehrsmengen (kfz.menge | sv.menge); eine gewählte Stelle (s) gibt es dort
+// nicht – die Abschnitte stehen nur in den Kacheln.
 import { DAUER_THEMEN, themaVon } from "../data/dauer.js";
+import { MENGEN_THEMEN } from "../data/mengen.js";
 import { TAGE, THEMEN } from "../data/modell.js";
 
 const ARTEN = ["w", "w24", "sp", "w16"];
@@ -34,6 +39,9 @@ export function kodiere(zustand, standard, karte, stelle, kommune = null, quelle
     p.set("f", "d");
     if (zustand.dthema !== standard.dthema) p.set("t", `${zustand.dthema}.menge`);
     if (zustand.tag) p.set("z", zustand.tag);
+  } else if (zustand.familie === "v") {
+    p.set("f", "v");
+    if (zustand.vthema !== standard.vthema) p.set("t", `${zustand.vthema}.menge`);
   } else {
     const tm = `${zustand.thema}.${zustand.modus[zustand.thema]}`;
     if (tm !== `${standard.thema}.${standard.modus[standard.thema]}`) p.set("t", tm);
@@ -48,7 +56,7 @@ export function kodiere(zustand, standard, karte, stelle, kommune = null, quelle
   if (zustand.datenlage !== standard.datenlage) p.set("dl", zustand.datenlage ? "1" : "0");
   if (zustand.fokus) p.set("qf", zustand.fokus);
   if (karte) p.set("m", `${karte.zoom.toFixed(2)}/${karte.lat.toFixed(5)}/${karte.lon.toFixed(5)}`);
-  if (stelle) p.set("s", stelle);
+  if (stelle && zustand.familie !== "v") p.set("s", stelle);
   else if (kommune) p.set("k", kommune);
   else if (quellenPanel) p.set("qp", "1");
   return p.toString().replaceAll("%2C", ",").replaceAll("%2F", "/").replaceAll("%3A", ":");
@@ -66,8 +74,11 @@ export function dekodiere(hash, standard) {
     quellen: new Set(standard.quellen),
   };
   if (p.get("f") === "d") z.familie = "d";
+  if (p.get("f") === "v") z.familie = "v";
   const [thema, modus] = (p.get("t") ?? "").split(".");
-  if (z.familie === "d") {
+  if (z.familie === "v") {
+    if (MENGEN_THEMEN[thema] && modus === "menge") z.vthema = thema;
+  } else if (z.familie === "d") {
     const dthema = themaVon(thema); // lkw -> sv
     if (DAUER_THEMEN[dthema] && modus === "menge") z.dthema = dthema;
     if (/^\d{4}-\d{2}-\d{2}$/.test(p.get("z") ?? "")) z.tag = p.get("z");
@@ -85,7 +96,9 @@ export function dekodiere(hash, standard) {
   if (p.has("d")) z.tage = new Set([...p.get("d")].filter((t) => t in TAGE));
   if (p.has("u")) z.uebertragen = p.get("u") !== "0";
   if (p.has("dl")) z.datenlage = p.get("dl") !== "0";
-  if (/^[a-z0-9_]{1,64}$/.test(p.get("qf") ?? "")) z.fokus = p.get("qf");
+  // Fokus und Panel gibt es bei den Kurzzeitzählungen und Dauerzählstellen (die Verkehrsmengen nennen
+  // ihre Quellen in der Legende)
+  if (z.familie !== "v" && /^[a-z0-9_]{1,64}$/.test(p.get("qf") ?? "")) z.fokus = p.get("qf");
   let karte = null;
   const m = /^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/.exec(p.get("m") ?? "");
   if (m) {
@@ -93,5 +106,8 @@ export function dekodiere(hash, standard) {
     if (zoom >= 0 && zoom <= 22 && Math.abs(lat) <= 85 && Math.abs(lon) <= 180) karte = { zoom, lat, lon };
   }
   const kommune = /^(\d{5}|\d{8})$/.test(p.get("k") ?? "") ? p.get("k") : null;
-  return { zustand: z, karte, stelle: p.get("s") || null, kommune, quellen: p.get("qp") === "1" };
+  return {
+    zustand: z, karte, stelle: z.familie === "v" ? null : p.get("s") || null, kommune,
+    quellen: z.familie !== "v" && p.get("qp") === "1",
+  };
 }

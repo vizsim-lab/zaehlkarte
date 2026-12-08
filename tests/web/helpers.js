@@ -38,6 +38,28 @@ export async function dauerAusFixtures(page, { da = true } = {}) {
   });
 }
 
+/** Verkehrsmengen aus der Fixture (tests/web/fixtures/mengen/, pipeline/werkzeuge/mengen_fixture.py):
+ *  index.json und die Kacheln – MapLibre liest sie über pmtiles:// mit Range-Anfragen, die Route
+ *  antwortet darum mit 206. */
+export async function mengenAusFixtures(page) {
+  const index = readFileSync(new URL("mengen/index.json", FIXTURES));
+  const kacheln = readFileSync(new URL("mengen/mengen.pmtiles", FIXTURES));
+  await page.route(/\/data\/mengen\/index\.json$/, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: index }));
+  await page.route(/\/data\/mengen\/mengen\.pmtiles$/, (route) => {
+    const bereich = /bytes=(\d+)-(\d+)/.exec(route.request().headers().range ?? "");
+    if (!bereich) return route.fulfill({ status: 200, body: kacheln });
+    const von = Number(bereich[1]);
+    const bis = Math.min(Number(bereich[2]), kacheln.length - 1);
+    return route.fulfill({
+      status: 206,
+      body: kacheln.subarray(von, bis + 1),
+      headers: { "content-range": `bytes ${von}-${bis}/${kacheln.length}`, "accept-ranges": "bytes",
+        "content-type": "application/octet-stream" },
+    });
+  });
+}
+
 /** Zahl aus einem Element mit deutscher Tausendertrennung. */
 export async function zahl(locator) {
   return Number((await locator.textContent()).replace(/\./g, ""));

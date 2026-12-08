@@ -23,6 +23,11 @@ test("Quelle im Fokus und Panel „Quellen im Ausschnitt“: qf und qp, nicht da
   assert.equal(dekodiere("#qf=../x", std()).zustand.fokus, null);
   assert.equal(dekodiere("#q=berlin", std()).zustand.fokus, null);
   assert.equal(dekodiere("", std()).quellen, false);
+  // Verkehrsmengen: kein Fokus, kein Panel (die Legende nennt ihre Quellen)
+  const v = dekodiere("#f=v&qf=ravensburg&qp=1", std());
+  assert.equal(v.zustand.familie, "v");
+  assert.equal(v.zustand.fokus, null);
+  assert.equal(v.quellen, false);
 });
 
 test("Standard ergibt einen leeren Link", () => {
@@ -37,9 +42,10 @@ test("Hin und zurück", () => {
   z.jahre = [2010, 2020];
   z.tage = new Set(["s"]);
   z.uebertragen = false;
-  z.datenlage = false;
+  z.datenlage = true; // anfangs aus (seit Dezember 2026), eingeschaltet steht dl=1 im Link
   const hash = kodiere(z, std(), { zoom: 12, lat: 52.52, lon: 13.4 }, "berlin:K10921");
   assert.match(hash, /t=rad\.anteil/);
+  assert.match(hash, /dl=1/);
   const { zustand, karte, stelle } = dekodiere(`#${hash}`, std());
   assert.equal(zustand.thema, "rad");
   assert.equal(zustand.modus.rad, "anteil");
@@ -47,7 +53,10 @@ test("Hin und zurück", () => {
   assert.deepEqual(zustand.jahre, [2010, 2020]);
   assert.deepEqual([...zustand.tage], ["s"]);
   assert.equal(zustand.uebertragen, false);
-  assert.equal(zustand.datenlage, false);
+  assert.equal(zustand.datenlage, true);
+  // ohne dl aus, dl=0 (ältere Links) ebenso
+  assert.equal(dekodiere("#t=kfz.menge", std()).zustand.datenlage, false);
+  assert.equal(dekodiere("#dl=0", std()).zustand.datenlage, false);
   assert.deepEqual(karte, { zoom: 12, lat: 52.52, lon: 13.4 });
   assert.equal(stelle, "berlin:K10921");
 });
@@ -80,6 +89,21 @@ test("Dauerzählstellen: f, t und z hin und zurück; Kurzzeit-Links bleiben glei
   assert.equal(dekodiere("#f=d&t=sv.menge", std()).zustand.dthema, "sv");
   assert.equal(dekodiere("#f=d&t=kind.menge&z=gestern", std()).zustand.dthema, "kfz");
   assert.equal(dekodiere("#f=d&z=gestern", std()).zustand.tag, null);
+});
+
+test("Verkehrsmengen: f=v und t hin und zurück, ohne gewählte Stelle", () => {
+  const z = std();
+  z.familie = "v";
+  z.vthema = "sv";
+  const hash = kodiere(z, std(), null, "berlin:K10921");
+  assert.equal(hash, "f=v&t=sv.menge");
+  const { zustand, stelle } = dekodiere(`#${hash}&s=berlin:K10921`, std());
+  assert.equal(zustand.familie, "v");
+  assert.equal(zustand.vthema, "sv");
+  assert.equal(stelle, null); // die Abschnitte stehen nur in den Kacheln
+  assert.equal(zustand.dthema, "kfz"); // die anderen Familien bleiben im Standard
+  assert.equal(dekodiere("#f=v&t=rad.menge", std()).zustand.vthema, "kfz");
+  assert.equal(kodiere({ ...z, vthema: "kfz" }, std(), null, null), "f=v");
 });
 
 test("Ungültiges wird ignoriert, Standard bleibt unberührt", () => {

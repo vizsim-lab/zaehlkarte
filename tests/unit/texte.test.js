@@ -98,7 +98,8 @@ test("die deutschen Standardtexte in index.html sind die aus texte.js", () => {
   // index.html trägt Deutsch als Standard (sichtbar vor dem ersten Sprachwechsel und ohne JS) –
   // wer einen Text in texte.js ändert, zieht ihn dort mit
   const html = readFileSync(new URL("../../index.html", import.meta.url), "utf-8");
-  const text = (s) => s.trim().replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">");
+  const text = (s) => s.trim().replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">")
+    .replaceAll("&shy;", "\u00AD"); // weiches Trennzeichen (Namen auf den Familien-Knöpfen)
   let n = 0;
   for (const [, key, inhalt] of html.matchAll(/data-i18n="([^"]+)"[^>]*>([^<]*)</g)) {
     assert.equal(text(inhalt), TEXTE.de[key], `data-i18n="${key}"`);

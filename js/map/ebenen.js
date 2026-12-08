@@ -1,10 +1,15 @@
-// ebenen.js — Quellen und Layer der Zählkarte: Zählstellen, gewählte Stelle, Datenlage.
+// ebenen.js — Quellen und Layer der Zählkarte: Zählstellen, gewählte Stelle, Datenlage und die
+// Verkehrsmengen (Vektorkacheln, erst beim ersten Umschalten).
 //
 // Farbe, Rand, Radius und Zeichenreihenfolge jedes Punkts rechnet js/data/modell.js
 // (features) – der Stil liest sie nur aus (["get", …]). So bleibt die Logik browserlos testbar.
-import { Popup } from "../lib/maplibre.js";
+// Die Verkehrsmengen kommen als Kacheln (pmtiles://, Bibliothek „pmtiles“); ihren Stil (Farbe,
+// Breite, Reihenfolge) rechnet js/data/mengen.js als Ausdruck.
+import { Protocol } from "pmtiles";
+import { Popup, addProtocol } from "../lib/maplibre.js";
 import { TAGE, formatiere, kennzahlText } from "../data/modell.js";
 import { gruppenName, kennzahlTextDauer, tagtyp } from "../data/dauer.js";
+import { breite, farbe, kennzahlZeile, reihenfolge, titel, werteZeilen } from "../data/mengen.js";
 import { KOMMUNE_KLASSEN, klasseVon } from "../data/kommune.js";
 import { datum, lokal, t, wochentag, zahl } from "../sprache/texte.js";
 
@@ -74,6 +79,9 @@ export function fuegeEbenenHinzu(map, datenlage) {
     id: "auswahl-ring",
     type: "circle",
     source: "auswahl",
+    // nur Punkte: Ein Kreis-Layer zeichnet sonst jeden Knick eines gewählten Abschnitts der
+    // Verkehrsmengen als Ring (die Linie markiert „auswahl-linie“)
+    filter: ["==", ["geometry-type"], "Point"],
     paint: {
       "circle-color": "rgba(0,0,0,0)",
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 6, 14, 13],
@@ -122,10 +130,78 @@ export function setzeDauer(map, featureCollection) {
   map.getSource("dauer")?.setData(featureCollection);
 }
 
-/** Familie zeigen: k Kurzzeitzählungen | d Dauerzählstellen (immer nur eine Ebene). */
+export const MENGEN_EBENEN = ["mengen-punkte", "mengen-linien"];
+let mitPmtiles = false;
+
+/** Verkehrsmengen: Kacheln (pmtiles://`url`) und ihre Ebenen – einmal, beim ersten Umschalten.
+ *  Unter den Zählstellen, damit die Auswahl und die Kommunen darüber liegen. */
+export function fuegeMengenHinzu(map, url, punkte) {
+  if (map.getSource("mengen")) return;
+  if (!mitPmtiles) {
+    addProtocol("pmtiles", new Protocol().tile);
+    mitPmtiles = true;
+  }
+  map.addSource("mengen", { type: "vector", url: `pmtiles://${url}` });
+  // Zählstellen ohne Kacheln: aus der Tabelle in mengen/index.json
+  map.addSource("mengen-punkte", { type: "geojson", data: punkte ?? LEER });
+  const vor = map.getLayer("stellen-kreis") ? "stellen-kreis" : undefined;
+  map.addLayer({
+    id: "mengen-linien",
+    type: "line",
+    source: "mengen",
+    "source-layer": "linien",
+    layout: { "line-cap": "round", "line-join": "round", "line-sort-key": reihenfolge("kfz"), visibility: "none" },
+    paint: { "line-color": farbe("kfz"), "line-width": breite("kfz") },
+  }, vor);
+  map.addLayer({
+    id: "mengen-punkte",
+    type: "circle",
+    source: "mengen-punkte",
+    // wie die Abschnitte in den Kacheln: bei kleinem Maßstab nur das Hauptnetz (`z` je Punkt)
+    filter: [">=", ["zoom"], ["get", "z"]],
+    layout: { "circle-sort-key": reihenfolge("kfz"), visibility: "none" },
+    paint: {
+      "circle-color": farbe("kfz"),
+      // klein bei kleinem Maßstab (sonst überdecken die Punkte der BASt das Netz), ohne Rand
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 1.4, 8, 2.4, 11, 4, 14, 6, 16, 8],
+      "circle-stroke-color": "#ffffff",
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 7, 0, 9, 0.8, 14, 1.5],
+    },
+  }, vor);
+  map.addLayer({
+    id: "auswahl-linie",
+    type: "line",
+    source: "auswahl",
+    filter: ["!=", ["geometry-type"], "Point"],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": "#111827", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 3, 14, 7], "line-opacity": 0.35 },
+  }, vor);
+}
+
+/** Verkehrsmengen: Verkehrsart (kfz | sv) für Farbe, Breite und Reihenfolge. */
+export function setzeMengenThema(map, thema) {
+  if (!map.getLayer("mengen-linien")) return;
+  map.setPaintProperty("mengen-linien", "line-color", farbe(thema));
+  map.setPaintProperty("mengen-linien", "line-width", breite(thema));
+  map.setLayoutProperty("mengen-linien", "line-sort-key", reihenfolge(thema));
+  map.setPaintProperty("mengen-punkte", "circle-color", farbe(thema));
+  map.setLayoutProperty("mengen-punkte", "circle-sort-key", reihenfolge(thema));
+}
+
+/** Familie zeigen: k Kurzzeitzählungen | d Dauerzählstellen | v Verkehrsmengen (immer nur eine). */
 export function setzeFamilie(map, familie) {
-  if (map.getLayer("stellen-kreis")) map.setLayoutProperty("stellen-kreis", "visibility", familie === "d" ? "none" : "visible");
-  if (map.getLayer("dauer-kreis")) map.setLayoutProperty("dauer-kreis", "visibility", familie === "d" ? "visible" : "none");
+  const sichtbar = { "stellen-kreis": familie === "k", "dauer-kreis": familie === "d" };
+  for (const id of MENGEN_EBENEN) sichtbar[id] = familie === "v";
+  for (const [id, an] of Object.entries(sichtbar)) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", an ? "visible" : "none");
+  }
+}
+
+/** Gewählter Abschnitt der Verkehrsmengen (Form aus der Kachel) – oder nichts. */
+export function setzeAuswahlForm(map, geometrie) {
+  map.getSource("auswahl")?.setData(geometrie
+    ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: geometrie, properties: {} }] }
+    : LEER);
 }
 
 export function setzeAuswahl(map, stelle) {
@@ -157,16 +233,29 @@ export function setzeDatenlage(map, sichtbar) {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+/** Kärtchen eines Abschnitts der Verkehrsmengen: Quelle, Name, Wert mit Kennzahl und Jahr. */
+function mengenHtml(p, m) {
+  const q = m?.quellen[p.q];
+  const [kfz, ...weitere] = werteZeilen(p, q);
+  return `<div class="pop-eyebrow">${esc(t("hover.mengen", { quelle: q?.name ?? "" }))}</div>
+    <div class="pop-title" lang="de">${esc(titel(p))}</div>
+    <div class="pop-hero">${esc(kfz[1])}</div>
+    <div class="pop-meta">${esc(kennzahlZeile(p, q))}</div>
+    ${weitere.map(([k, v]) => `<div class="pop-meta">${esc(k)}: ${esc(v)}</div>`).join("")}
+    ${p.h ? `<div class="pop-meta">${esc(t(`mengen.h.${p.h}`))}</div>` : ""}
+    <div class="pop-pinhint">${esc(t("hover.mengen_details"))}</div>`;
+}
+
 /**
  * EIN Hover-Popup für Zählstellen, Dauerzählstellen und Datenlage (wie in der Unfallkarte) – nur
  * mit Maus: Auf Touch-Geräten (hover: none) käme es beim Antippen und bliebe neben dem Sheet
  * stehen, das dasselbe zeigt. `gibRand(punkt)`: verdeckte Ränder (js/ui/platz.js), damit MapLibre
  * das Kärtchen zur freien Seite verankert statt unter Seitenleiste oder Legende.
  */
-export function bindeHover(map, { daten, manifest, datenlage, gibZustand, gibEintrag, gibDauer, gibRand = null }) {
+export function bindeHover(map, { daten, manifest, datenlage, gibZustand, gibEintrag, gibDauer, gibMengen = () => null, gibRand = null }) {
   const popup = new Popup({ closeButton: false, closeOnClick: false, maxWidth: "280px", offset: 10 });
   const jeAgs = new Map(datenlage.features.map((f) => [f.properties.ags, f.properties]));
-  const ebenen = ["stellen-kreis", "dauer-kreis", "datenlage-kreis"];
+  const ebenen = ["stellen-kreis", "dauer-kreis", ...MENGEN_EBENEN, "datenlage-kreis"];
   const ohneHover = window.matchMedia("(hover: none)");
   map.on("mousemove", (e) => {
     if (ohneHover.matches) return;
@@ -178,7 +267,9 @@ export function bindeHover(map, { daten, manifest, datenlage, gibZustand, gibEin
     }
     map.getCanvas().style.cursor = "pointer";
     let html;
-    if (f.layer.id === "dauer-kreis") {
+    if (MENGEN_EBENEN.includes(f.layer.id)) {
+      html = mengenHtml(f.properties, gibMengen());
+    } else if (f.layer.id === "dauer-kreis") {
       // Tag und Gruppe je Eintrag: im Standard der jüngste Schultag der Stelle, sonst der gewählte;
       // die Gruppe ist die Klasse der Stelle (bei Lkw/Schwerverkehr je Stadt eine andere)
       const { d, juengster, eintrag } = gibDauer();

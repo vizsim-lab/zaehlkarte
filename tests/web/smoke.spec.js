@@ -307,7 +307,7 @@ test("Steckbrief aus der Seitenleiste einer Zählstelle", async ({ page }) => {
 });
 
 test("Klick auf eine Kommune öffnet ihren Steckbrief mit Stand und Belegen", async ({ page }) => {
-  await oeffne(page);
+  await oeffne(page, "#dl=1"); // die Datenlage ist anfangs aus
   const p = await page.evaluate(async () => {
     const k = window.__app.karte;
     await new Promise((ok) => { k.once("idle", ok); k.triggerRepaint(); setTimeout(ok, 5000); });
@@ -326,7 +326,7 @@ test("Klick auf eine Kommune öffnet ihren Steckbrief mit Stand und Belegen", as
 });
 
 test("Steckbrief: Empfehlung und Anfragetext für Dresden", async ({ page }) => {
-  await oeffne(page);
+  await oeffne(page, "#dl=1"); // die Datenlage ist anfangs aus
   const p = await page.evaluate(async () => {
     const k = window.__app.karte;
     await new Promise((ok) => { k.once("idle", ok); k.triggerRepaint(); setTimeout(ok, 5000); });

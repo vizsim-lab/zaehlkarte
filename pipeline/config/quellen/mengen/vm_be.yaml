@@ -1,0 +1,35 @@
+# Verkehrsmengen: Berlin, Verkehrsmengen DTVw 2023 (Kfz, dazu Lkw aus einer zweiten Ebene).
+nr: 4
+status: live
+adapter: wfs
+ebene: land
+land: BE
+name: Berlin (Verkehrsmengen 2023)
+traeger: Land Berlin, Senatsverwaltung für Mobilität, Verkehr, Klimaschutz und Umwelt
+art: >-
+  Verkehrsmengenkarte: Abschnitte des Hauptstraßennetzes (Linien); DTVw 2023 Kfz und Lkw
+weg: offen im WFS „verkehrsmengen_2023“ des Geoportals Berlin
+kennzahl: DTVw
+jahr: 2023
+sv_name: Lkw
+portal: https://www.berlin.de/sen/uvk/verkehr/verkehrsmanagement/verkehrserhebungen/
+dienst: https://gdi.berlin.de/services/wfs/verkehrsmengen_2023
+format: application/json
+srs: EPSG:4326
+ebenen: [verkehrsmengen_2023:dtvw2023kfz]
+felder: {kfz: dtvw_kfz, strasse: str_bez, kennung: link_id, klasse: strklasse}
+werte:
+  ebene: verkehrsmengen_2023:dtvw2023lkw
+  schluessel: [link_id]
+  felder: {sv: dtvw_lkw}
+titel: Verkehrsmengen DTVw 2023
+herausgeber: Senatsverwaltung für Mobilität, Verkehr, Klimaschutz und Umwelt Berlin
+quellenvermerk: Geoportal Berlin / Verkehrsmengen DTVw 2023
+lizenz: dl-de/zero-2-0
+lizenz_url: https://www.govdata.de/dl-de/zero-2-0
+hinweise:
+  - >-
+    DTVw = durchschnittliche Verkehrsstärke an Werktagen (laut Senatsverwaltung Montag bis
+    Donnerstag außerhalb der Ferien), aus Knoten- und Querschnittszählungen mehrerer Jahre
+    hochgerechnet – nicht dasselbe wie der DTV aller Tage der anderen Länder.
+  - Schwerverkehr ist hier der Lkw-Wert der Quelle.

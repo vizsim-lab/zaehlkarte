@@ -23,21 +23,28 @@ Verkehrsart auf einer Karte.
   Detektoren in Berlin, Wärmebildkameras in Hamburg, die Zählstellen des Landes
   Baden-Württemberg, die automatischen Zählstellen der BASt an Autobahnen und Bundesstraßen
   (2023–2025), Rad-Zählstellen vieler Städte und Passantenzählungen.
-- **Steckbrief je Kommune** (Klick auf ihren Punkt): was es dort gibt – je Familie und
+- **Verkehrsmengen**: die Kennwerte, die Länder, die BASt und große Städte je Straßenabschnitt
+  veröffentlichen (DTV, DTVw, 24-h-Mittel; übernommen aus [vizsim/svz](https://github.com/vizsim/svz)) –
+  wie geliefert, mit Kennzahl und Jahr, in eigener Farbskala.
+- **Steckbrief je Kommune** (Klick auf ihren Punkt; die Punkte zeigt das Häkchen „Datenlage je
+  Kommune“ in der Legende): was es dort gibt – je Familie und
   Verkehrsart mit Zeitraum und Umfang –, dazu die Datenlage: wo es solche Zählungen offen gibt, wo
   sie auf Anfrage herausgegeben wurden und wo eine Anfrage aussichtsreich ist, mit Belegen.
 - **Quellen im Ausschnitt** (Einstieg in der Legende): welche Quelle wo und für welchen Zeitraum
   zählt – je Quelle ein Zeitstrahl; ein Klick zeigt nur ihre Stellen.
 - **CSV-Download** (nur Quellen mit Lizenz), Oberfläche auf Deutsch und Englisch.
 
-Nur gezählte Werte je Stunde oder je Tag an einer bestimmten Stelle, gleich, wer zählt.
-Jahresmittel (DTV), Verkehrsmengenkarten und Modellwerte stehen in
-[vizsim/svz](https://github.com/vizsim/svz).
+Kurzzeitzählungen und Dauerzählstellen zeigen nur gezählte Werte je Stunde oder je Tag an einer
+bestimmten Stelle, gleich, wer zählt. Jahresmittel (DTV) und Verkehrsmengenkarten stehen getrennt
+davon in der Familie Verkehrsmengen; die Zählkarte rechnet keines davon selbst. Modellwerte
+gehören nicht in die Karte – einzige Ausnahme, deutlich gekennzeichnet, sind Hamburgs
+Verkehrsmengen 2019.
 
 ## Mehr dazu
 
 - [Quellen](docs/QUELLEN.md): alle Quellen mit Zeitraum, Weg und Lizenz
-- [Was die Karte zeigt](docs/KARTE.md): Kennzahlen, Dauerzählstellen und die Eigenheiten jeder Quelle
+- [Was die Karte zeigt](docs/KARTE.md): Kennzahlen, Dauerzählstellen, Verkehrsmengen und die
+  Eigenheiten jeder Quelle
 - [Datenlage](docs/DATENLAGE.md): je Kommune, was es gibt und wo eine Anfrage aussichtsreich ist
 - [Entwicklung](docs/ENTWICKLUNG.md): Aufbau, Pipeline, Karte und Workflows
 - [Logo](docs/LOGO.md)
@@ -51,8 +58,8 @@ Fehlen Zählungen einer Kommune? Gern über das Formular
 
 - **Code:** AGPL-3.0-or-later. ZDA-Leser und Namensbereinigung stammen aus
   [vizsim/berlin-traffic-counts_schulwege](https://github.com/vizsim/berlin-traffic-counts_schulwege) (MIT).
-- **Daten:** die Lizenz der jeweiligen Quelle (in der Karte je Zählung und je Dauerzählstelle, im
-  CSV-Export in jeder Zeile); Namensnennung erforderlich. Quellen ohne Lizenz zeigt die Karte mit
+- **Daten:** die Lizenz der jeweiligen Quelle (in der Karte je Zählung, je Dauerzählstelle und je
+  Abschnitt der Verkehrsmengen, im CSV-Export in jeder Zeile); Namensnennung erforderlich. Quellen ohne Lizenz zeigt die Karte mit
   Hinweis und Link zum Original, nie im CSV-Export; Rechteinhaber können sie über das Formular
   [„Daten entfernen lassen“](https://github.com/vizsim-lab/zaehlkarte/issues/new?template=daten-entfernen.yml)
   entfernen lassen ([Einzelheiten](docs/QUELLEN.md#quellen-ohne-lizenz)).

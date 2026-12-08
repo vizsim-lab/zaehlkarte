@@ -1,0 +1,30 @@
+# Verkehrsmengen: SVZ 2021 in Sachsen – klassifiziertes Straßennetz mit den Werten der SVZ aus dem
+# INSPIRE-Downloaddienst (Shapefile im ZIP).
+nr: 10
+status: live
+adapter: shape
+ebene: land
+land: SN
+name: Sachsen (SVZ 2021)
+traeger: Freistaat Sachsen, Landesamt für Straßenbau und Verkehr
+art: >-
+  Abschnitte der Autobahnen, Bundes-, Staats- und Kreisstraßen (Linien); DTV Kfz und
+  Schwerverkehr
+weg: offen im Downloaddienst der GDI Sachsen (Shapefile im ZIP)
+kennzahl: DTV
+jahr: 2021
+portal: https://www.list.smwa.sachsen.de
+url: https://www.list.smwa.sachsen.de/gdi/download/DE-SN-SBV-SVZ2021.zip
+felder: {kfz: dtv_kfzges, sv: dtv_sv, svp: sv_kfz, strasse: strasse, kennung: nummer,
+         klasse: klasse}
+klassen: {S: L}
+klasse_standard: L
+titel: Straßenverkehrszählung 2021 (Downloaddienst)
+herausgeber: Landesamt für Straßenbau und Verkehr Sachsen
+quellenvermerk: Straßenbauverwaltung Sachsen
+lizenz: dl-de/by-2-0
+lizenz_url: https://www.govdata.de/dl-de/by-2-0
+hinweise:
+  - >-
+    DTV 2021 = durchschnittliche tägliche Verkehrsstärke über alle Tage, meist aus Zählungen an
+    wenigen Tagen hochgerechnet. Staatsstraßen stehen als Landesstraßen (L).

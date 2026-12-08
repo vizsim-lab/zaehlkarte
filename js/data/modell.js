@@ -65,9 +65,10 @@ export function standardZustand(jahre, quellen) {
     tage: new Set(Object.keys(TAGE)),
     quellen: new Set(quellen),
     uebertragen: true,
-    datenlage: true,
-    familie: "k", // k Kurzzeitzählungen | d Dauerzählstellen (js/data/dauer.js)
+    datenlage: false, // Datenlage je Kommune: aus, bis man sie einschaltet (dl=1) oder einen Steckbrief öffnet
+    familie: "k", // k Kurzzeitzählungen | d Dauerzählstellen (js/data/dauer.js) | v Verkehrsmengen (js/data/mengen.js)
     dthema: "kfz", // Verkehrsart der Dauerzählstellen
+    vthema: "kfz", // Verkehrsart der Verkehrsmengen (kfz | sv)
     tag: null, // gewählter Tag der Dauerzählstellen (null = je Stelle ihr jüngster Schultag)
     fokus: null, // Quelle im Fokus (Code der gewählten Zählart; null = alle Quellen) – Panel „Quellen im Ausschnitt“
   };

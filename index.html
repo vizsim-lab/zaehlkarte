@@ -34,7 +34,7 @@
           </div>
         </div>
         <div class="legend-subtext"><span data-i18n="legende.untertitel">Verkehrszählungen je Stunde und Tag</span> <br><span data-i18n="legende.arten">Kfz · Rad · Fuß</span>
-          <span class="info-icon" data-tip="Zwei Familien: Kurzzeitzählungen an Knotenpunkten und Querschnitten (von Hand, per Video oder mit Messgeräten) und Dauerzählstellen (fest eingebaute Zähler, Stunden- und Tageswerte über Jahre) – gleich, wer zählt. Nur gezählte Werte, keine Jahresmittel (DTV). Quellen und Lizenzen unten." data-i18n-attr="data-tip:legende.info">i</span>
+          <span class="info-icon" data-tip="Drei Familien: Kurzzeitzählungen an Knotenpunkten und Querschnitten (von Hand, per Video oder mit Messgeräten), Dauerzählstellen (fest eingebaute Zähler, Stunden- und Tageswerte über Jahre) – gleich, wer zählt – und Verkehrsmengen: die Kennwerte der Quellen (DTV, DTVw, 24-h-Mittel), meist hochgerechnet, auf einer eigenen Farbskala. Die Karte rechnet nichts davon selbst. Quellen und Lizenzen unten." data-i18n-attr="data-tip:legende.info">i</span>
         </div>
       </div>
       <button class="toggle-arrow toggle-root open" type="button" aria-expanded="true" aria-label="Legende ein-/ausklappen" data-i18n-attr="aria-label:legende.klappen"></button>
@@ -44,8 +44,11 @@
       <div class="legend-section-divider"></div>
       <div class="legend-section" data-section="familie">
         <div class="legend-chips legend-chips--familie" id="familie-chips" role="radiogroup" aria-label="Zählungen" data-i18n-attr="aria-label:familie.titel">
-          <button type="button" class="legend-chip is-active" data-familie="k" role="radio" aria-checked="true" title="Einzelne Zähltage an Knotenpunkten und Querschnitten" data-i18n="familie.k" data-i18n-attr="title:familie.k_tip">Kurzzeitzählungen</button>
-          <button type="button" class="legend-chip" data-familie="d" role="radio" aria-checked="false" title="Fest eingebaute Zähler: Tagessummen über Jahre, Stundenwerte der jüngsten 12 Monate" data-i18n="familie.d" data-i18n-attr="title:familie.d_tip" disabled>Dauerzählstellen</button>
+          <!-- drei gleich breite Knöpfe; in der schmalen Legende brechen die Namen an der Fuge
+               (weiches Trennzeichen in familie.*_chip, style.css „Familie“) -->
+          <button type="button" class="legend-chip is-active" data-familie="k" role="radio" aria-checked="true" title="Einzelne Zähltage an Knotenpunkten und Querschnitten" data-i18n-attr="title:familie.k_tip"><span class="chip-name" data-i18n="familie.k_chip">Kurzzeit&shy;zählungen</span></button>
+          <button type="button" class="legend-chip" data-familie="d" role="radio" aria-checked="false" title="Fest eingebaute Zähler: Tagessummen über Jahre, Stundenwerte der jüngsten 12 Monate" data-i18n-attr="title:familie.d_tip" disabled><span class="chip-name" data-i18n="familie.d_chip">Dauer&shy;zählstellen</span></button>
+          <button type="button" class="legend-chip legend-chip--mengen" data-familie="v" role="radio" aria-checked="false" title="Kennwerte der Quellen je Abschnitt (DTV, DTVw, 24-h-Mittel), meist aus wenigen Zähltagen hochgerechnet" data-i18n-attr="title:familie.v_tip" disabled><span class="chip-name" data-i18n="familie.v_chip">Verkehrs&shy;mengen</span></button>
         </div>
         <div class="legend-hint" id="familie-hinweis" hidden></div>
         <!-- Welche Quelle wo und für welchen Zeitraum zählt: öffnet das Panel „Quellen im Ausschnitt“ (js/ui/quellen.js) -->
@@ -123,7 +126,7 @@
           <span class="info-icon" id="datenlage-tip" data-tip="Wo es solche Zählungen gibt – je Kommune der beste Stand der beiden Zählarten (Kurzzeitzählungen, Dauerzählstellen): Zählungen in der Karte, offen oder auf Anfrage herausgegeben, aussichtsreich für eine IFG-/UIG-Anfrage, sonst grau. Recherche Stand November 2026, unvollständig – Hinweise gern als Issue." data-i18n-attr="data-tip:datenlage.tip">i</span>
         </div>
         <div class="legend-items" id="datenlage-legende"></div>
-        <div class="legend-hint" data-i18n="datenlage.hinweis">Klick auf eine Kommune zeigt, was es dort gibt: je Zählart und Verkehrsart mit Zeitraum.</div>
+        <div class="legend-hint" id="datenlage-hinweis" data-i18n="datenlage.hinweis">Klick auf eine Kommune zeigt, was es dort gibt: je Zählart und Verkehrsart mit Zeitraum.</div>
       </div>
 
       <div class="legend-section-divider"></div>
@@ -161,6 +164,7 @@
 
   <aside id="detail" class="detail-panel" hidden aria-label="Details zur Zählstelle" data-i18n-attr="aria-label:panel.detail"></aside>
   <aside id="dauer-detail" class="detail-panel" hidden aria-label="Details zur Dauerzählstelle" data-i18n-attr="aria-label:panel.dauer"></aside>
+  <aside id="mengen-detail" class="detail-panel" hidden aria-label="Details zur Verkehrsmenge" data-i18n-attr="aria-label:panel.mengen"></aside>
   <aside id="kommune-detail" class="detail-panel kommune-panel" hidden aria-label="Steckbrief einer Kommune" data-i18n-attr="aria-label:panel.kommune"></aside>
   <aside id="quellen-panel" class="detail-panel quellen-panel" hidden aria-label="Quellen im Ausschnitt" data-i18n-attr="aria-label:panel.quellen"></aside>
 

@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { DAUER_VERSION } from "../../js/data/dauer.js";
+import { KENNZAHLEN, MENGEN_VERSION } from "../../js/data/mengen.js";
 
 test("index.json und manifest.json haben die erwarteten Felder", async ({ request }) => {
   const manifest = await (await request.get("/data/manifest.json")).json();
@@ -231,4 +232,49 @@ test("dauer/index.json, Jahres- und Detaildateien haben die erwarteten Felder", 
   for (let n = 0; n < d.details_anzahl; n += 1) {
     expect((await request.get(`/data/${d.dateien.details.replace("{n}", n)}`)).ok()).toBe(true);
   }
+});
+
+// Verkehrsmengen (eigener Bau, Release-Asset „verkehrsmengen“): Vertrag prüfen, wenn sie im Build
+// liegen – wie bei den Dauerzählstellen im PR und lokal übersprungen, solange das Asset einen
+// älteren Vertrag hat.
+test("mengen/index.json und die Kacheln haben die erwarteten Felder", async ({ request }) => {
+  const r = await request.get("/data/mengen/index.json");
+  test.skip(!r.ok(), "keine Verkehrsmengen im Build (Release-Asset fehlt)");
+  const m = await r.json();
+  const vorMerge = process.env.GITHUB_EVENT_NAME === "pull_request" || !process.env.CI;
+  test.skip(vorMerge && m.version < MENGEN_VERSION,
+    `Release-Asset mit Vertrag ${m.version}, dieser Stand erwartet ${MENGEN_VERSION} – nach dem Merge baut „Verkehrsmengen bauen“ es neu`);
+  expect(m.version, "Vertrag des Release-Assets (neu bauen: Workflow „Verkehrsmengen bauen“)").toBe(MENGEN_VERSION);
+  for (const k of ["erzeugt", "datei", "ebenen", "minzoom", "maxzoom", "leiter", "hinweise", "anzahl", "bbox", "quellen"]) {
+    expect(m).toHaveProperty(k);
+  }
+  expect(m.ebenen).toEqual(["linien"]);
+  expect(m.quellen.length).toBeGreaterThan(0);
+  // Zählstellen als Tabelle: Felder fest, je Zeile so viele Werte wie Felder, Quelle bekannt
+  expect(m.punkte.felder).toEqual(["q", "lon", "lat", "z", "kfz", "sv", "svp", "j", "zr", "kl", "s", "n", "id", "h"]);
+  expect(m.punkte.werte.length).toBe(m.anzahl.punkte);
+  for (const z of m.punkte.werte.slice(0, 500)) {
+    expect(z.length).toBe(m.punkte.felder.length);
+    expect(m.quellen[z[0]]).toBeTruthy();
+    expect(z[4] === null || z[4] > 0).toBe(true); // nie 0
+  }
+  for (const q of m.quellen) {
+    expect(["bund", "land", "kommune"]).toContain(q.ebene);
+    expect(KENNZAHLEN).toContain(q.kennzahl);
+    // Modellwerte nur mit Text (seit Vertrag 2); der Anteil des Schwerverkehrs nennt seine Kennzahl
+    expect(q.modell === null || (typeof q.modell === "string" && q.modell.length > 20)).toBe(true);
+    expect(q.svp_kennzahl === null || KENNZAHLEN.includes(q.svp_kennzahl)).toBe(true);
+    // die Werte, dazu bei Lage aus einem anderen Datensatz das Netz mit eigener Lizenz (`netz`)
+    expect(q.lizenzen.length).toBeGreaterThanOrEqual(1);
+    for (const l of q.lizenzen) {
+      expect(Boolean(l.lizenz && l.lizenz_url) || Boolean(l.ohne_lizenz && l.herkunft_url)).toBe(true);
+    }
+    expect(q.lizenzen.slice(1).every((l) => l.code === "netz" && l.lizenz && l.herkunft_url)).toBe(true);
+  }
+  // die Kacheln: PMTiles Version 3, über Range-Anfragen lesbar
+  const k = await request.get(`/data/mengen/${m.datei}`, { headers: { range: "bytes=0-126" } });
+  expect([200, 206]).toContain(k.status());
+  const kopf = await k.body();
+  expect(kopf.subarray(0, 7).toString()).toBe("PMTiles");
+  expect(kopf[7]).toBe(3);
 });

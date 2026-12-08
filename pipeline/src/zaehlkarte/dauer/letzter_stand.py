@@ -31,8 +31,11 @@ GANZ = ".ganz"  # Marke: die Sicherung ist vollständig, nichts daraus ist zurü
 WENIGER = 0.8  # Warnung, wenn eine Quelle mehr als ein Fünftel ihrer Stellen verliert
 
 
-def _stellen(n: int) -> str:
-    return "1 Stelle" if n == 1 else f"{n} Stellen"
+STELLEN = ("Stelle", "Stellen")  # Dauerzählstellen; Verkehrsmengen: Abschnitte und Zählstellen
+
+
+def _anzahl(n: int, einheit: tuple[str, str] = STELLEN) -> str:
+    return f"1 {einheit[0]}" if n == 1 else f"{n} {einheit[1]}"
 
 
 class Zuruecklegen(RuntimeError):
@@ -142,13 +145,15 @@ def gesichert(ordner: Path, sicherung: Path) -> Iterator[bool]:
 # --- 2. Bau: keine Quelle verschwindet still ---
 
 def stellen_je_quelle(index: dict) -> dict[str, int] | None:
-    """Stellen je Quelle laut index.json (`quellen[].code`, `quellen[].stellen`) – None, wenn der
-    Aufbau nicht passt (dann gilt der strenge Fall: jede Quelle muss gebaut werden)."""
+    """Stellen je Quelle laut index.json (`quellen[].code` und `quellen[].stellen`, bei den
+    Verkehrsmengen `linien` + `punkte`) – None, wenn der Aufbau nicht passt (dann gilt der strenge
+    Fall: jede Quelle muss gebaut werden)."""
     quellen = index.get("quellen") if isinstance(index, dict) else None
     if not isinstance(quellen, list) or not all(isinstance(q, dict) and "code" in q
                                                 for q in quellen):
         return None
-    return {q["code"]: int(q.get("stellen") or 0) for q in quellen}
+    return {q["code"]: int(q.get("stellen") or 0) if "stellen" in q
+            else int(q.get("linien") or 0) + int(q.get("punkte") or 0) for q in quellen}
 
 
 def mit_gemeinde(index: dict) -> int:
@@ -170,8 +175,8 @@ def geschuetzt(vorher: dict | None, aktiv: Iterable[str], ohne: Iterable[str]) -
     return (basis & aktiv) - ohne
 
 
-def vergleiche(vorher: dict, neu: dict, aktiv: Iterable[str], ohne: Iterable[str]
-               ) -> tuple[list[str], list[str]]:
+def vergleiche(vorher: dict, neu: dict, aktiv: Iterable[str], ohne: Iterable[str],
+               einheit: tuple[str, str] = STELLEN) -> tuple[list[str], list[str]]:
     """Neuer gegen veröffentlichten Stand. -> (Berichtszeilen, Verluste). Verlust: eine Quelle
     mit Stellen im veröffentlichten Stand, noch live und nicht weggelassen, fehlt oder hat keine
     Stellen mehr; oder die Gemeinden je Stelle fehlen. Mehr als ein Fünftel weniger Stellen ist
@@ -181,9 +186,11 @@ def vergleiche(vorher: dict, neu: dict, aktiv: Iterable[str], ohne: Iterable[str
     if alt is None:
         return ["Vergleich: veröffentlichter Stand ohne lesbare Quellenliste – jede Quelle "
                 "musste gebaut werden"], []
+    def summe(je: dict[str, int]) -> str:
+        return f"{sum(1 for n in je.values() if n)} Quellen, {_anzahl(sum(je.values()), einheit)}"
+
     zeilen = [f"Vergleich mit dem veröffentlichten Stand (erzeugt {vorher.get('erzeugt', '?')}): "
-              f"{sum(1 for n in alt.values() if n)} Quellen, {_stellen(sum(alt.values()))} -> "
-              f"{sum(1 for n in jetzt.values() if n)} Quellen, {_stellen(sum(jetzt.values()))}"]
+              f"{summe(alt)} -> {summe(jetzt)}"]
     verloren: list[str] = []
     for code, n_alt in alt.items():
         n = jetzt.get(code, 0)
@@ -192,21 +199,22 @@ def vergleiche(vorher: dict, neu: dict, aktiv: Iterable[str], ohne: Iterable[str
         if n_alt and not n:
             if code in ohne:
                 zeilen.append(f"  {code}: weggelassen (von Hand), veröffentlicht mit "
-                              f"{_stellen(n_alt)}")
+                              f"{_anzahl(n_alt, einheit)}")
             elif code not in aktiv:
                 zeilen.append(f"  {code}: nicht mehr live in der Konfiguration – entfernt "
-                              f"({_stellen(n_alt)})")
+                              f"({_anzahl(n_alt, einheit)})")
             else:
-                verloren.append(f"{code}: im veröffentlichten Stand mit {_stellen(n_alt)}, jetzt "
-                                + ("ohne Stellen" if code in jetzt else "nicht gebaut"))
+                verloren.append(f"{code}: im veröffentlichten Stand mit "
+                                f"{_anzahl(n_alt, einheit)}, jetzt "
+                                + (f"ohne {einheit[1]}" if code in jetzt else "nicht gebaut"))
         elif n < n_alt * WENIGER:
-            zeilen.append(f"WARNUNG {code}: {n_alt} -> {_stellen(n)} (mehr als ein Fünftel "
-                          "weniger) – Abruf und Quelle prüfen")
+            zeilen.append(f"WARNUNG {code}: {n_alt} -> {_anzahl(n, einheit)} (mehr als ein "
+                          "Fünftel weniger) – Abruf und Quelle prüfen")
         else:
-            zeilen.append(f"  {code}: {n_alt} -> {_stellen(n)}")
-    zeilen += [f"  {code}: neu ({_stellen(n)})" for code, n in jetzt.items()
+            zeilen.append(f"  {code}: {n_alt} -> {_anzahl(n, einheit)}")
+    zeilen += [f"  {code}: neu ({_anzahl(n, einheit)})" for code, n in jetzt.items()
                if code not in alt and n]
     if (g_alt := mit_gemeinde(vorher)) and not mit_gemeinde(neu):
-        verloren.append(f"Gemeinden (VG250): im veröffentlichten Stand bei {_stellen(g_alt)}, "
+        verloren.append(f"Gemeinden (VG250): im veröffentlichten Stand bei {_anzahl(g_alt)}, "
                         "jetzt bei keiner – fehlen die Gemeindegrenzen? (zaehlkarte dauer fetch)")
     return zeilen, verloren

@@ -6,7 +6,7 @@
 // der Karte auf; ein Klick zeigt nur diese Quelle (Fokus, Permalink qf=) und zoomt auf ihre Stellen,
 // ein zweiter wieder alle. Was die Karte daraus macht, entscheidet main.js; gerechnet wird in
 // js/data/quellen.js (rein). Texte aus den Daten (Namen, Art, Träger) nur über esc(), lang="de".
-import { imAusschnitt, kommunenJeQuelle, naechste, vorratDauer, vorratKurzzeit } from "../data/quellen.js";
+import { hatIn, imAusschnitt, kommunenJeQuelle, naechste, vorratDauer, vorratKurzzeit } from "../data/quellen.js";
 import { DAUER_THEMEN, zeitraumText } from "../data/dauer.js";
 import { THEMEN } from "../data/modell.js";
 import { anzahl, datum, t, zahl } from "../sprache/texte.js";
@@ -55,13 +55,33 @@ export function erstelleQuellen({
   const themaVon = (z) => (z.familie === "d" ? z.dthema : z.thema);
   const artName = (familie, thema) => (familie === "d" ? DAUER_THEMEN[thema]?.name : THEMEN[thema]?.name) ?? thema;
 
+  /** Das Panel kennt Kurzzeitzählungen und Dauerzählstellen; die Verkehrsmengen nennen ihre Quellen
+   *  in der Legende (Kennzahl und Jahr je Quelle). */
+  const mitPanel = (z) => z.familie === "k" || z.familie === "d";
+
   /** Quellen und Stellen im sichtbaren Teil der Karte (Zählart und Verkehrsart der Karte) – für die Legende. */
   function zahlen() {
     const z = gibZustand();
+    if (!mitPanel(z)) return null;
     const v = vorrat(z.familie, themaVon(z));
     if (!v) return null;
     const a = imAusschnitt(v, gibAusschnitt());
     return { quellen: a.drin.length, stellen: a.stellen };
+  }
+
+  /** Was es im Ausschnitt `a` gibt – für die Legende (Chips ganz leicht blau): je Zählart
+   *  (Kurzzeitzählungen; Dauerzählstellen, sobald geladen) und je Verkehrsart der gewählten Zählart
+   *  (k oder d), gleich, welcher Zeitraum gewählt ist. Die Verkehrsmengen ergänzt main.js. */
+  function vorhanden(a) {
+    const z = gibZustand();
+    const familien = { k: hatIn(vorrat("k", null), a) };
+    const vd = vorrat("d", null);
+    if (vd) familien.d = hatIn(vd, a);
+    const themen = {};
+    if (z.familie === "k" || (z.familie === "d" && vd)) {
+      for (const th of Object.keys(z.familie === "d" ? DAUER_THEMEN : THEMEN)) themen[th] = hatIn(vorrat(z.familie, th), a);
+    }
+    return { familien, themen };
   }
 
   /** Verkehrsart der gewählten Zählart, in der eine Quelle Stellen hat – die gewählte, wenn sie
@@ -116,6 +136,7 @@ export function erstelleQuellen({
 
   /** Panel öffnen; `quelle`: diese Zeile aufklappen und zeigen (aus Seitenleiste oder Steckbrief). */
   function zeige({ quelle = null } = {}) {
+    if (!mitPanel(gibZustand())) return;
     el.hidden = false;
     if (quelle) aufgeklappt.add(quelle);
     zeichne({ oben: !quelle });
@@ -228,8 +249,9 @@ export function erstelleQuellen({
 
   function zeichne({ oben = false } = {}) {
     if (el.hidden) return;
-    const scroll = el.scrollTop;
     const z = gibZustand();
+    if (!mitPanel(z)) { schliesse(); return; }
+    const scroll = el.scrollTop;
     const thema = themaVon(z);
     const familieName = t(z.familie === "d" ? "familie.d" : "familie.k");
     const art = artName(z.familie, thema);
@@ -284,7 +306,7 @@ export function erstelleQuellen({
   }
 
   return {
-    zeige, schliesse, zeichne, zahlen, name, themaFuer, ausschnittGeaendert,
+    zeige, schliesse, zeichne, zahlen, vorhanden, name, themaFuer, ausschnittGeaendert,
     get offen() { return !el.hidden; },
   };
 }

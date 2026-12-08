@@ -1,0 +1,39 @@
+# Verkehrsmengen: Düsseldorf, „Verkehrszähldaten“ – Mittel der Zählungen der letzten fünf (sonst
+# zehn) Jahre je Abschnitt, je Fahrzeugart eine WFS-Ebene. Datenlage Düsseldorf, Kurzzeit:
+# aggregiert (Einzelzählungen nur auf Anfrage).
+nr: 14
+status: live
+adapter: kommunal_wfs
+ebene: kommune
+land: NW
+ags: "05111000"
+name: Düsseldorf (Verkehrszähldaten 2024)
+traeger: Landeshauptstadt Düsseldorf, Amt für Verkehrsmanagement
+art: >-
+  Straßenabschnitte (Linien) mit dem Mittel der Zählungen 2020–2024 (sonst 2015–2024); DTV Kfz,
+  Schwerverkehr aus Lkw und Bussen
+weg: offen bei Open Data Düsseldorf (WFS, je Fahrzeugart eine Ebene)
+kennzahl: DTV
+portal: https://opendata.duesseldorf.de/dataset/verkehrsz%C3%A4hldaten-d%C3%BCsseldorf-2024
+dienst: https://maps.duesseldorf.de/services/verkehrszaehlung/wfs
+format: application/json
+srs: EPSG:4326
+kfz_ebene: verkehrszaehlung:dtva_kfz_alle_tage
+sv_ebenen: [verkehrszaehlung:dtva_lkw_oa, verkehrszaehlung:dtva_lkw_ma, verkehrszaehlung:dtva_bus]
+verbinde: form
+wert:
+  spalten: [[belastung_gesamt_5j, zeitraum_5j], [belastung_gesamt_10j, zeitraum_10j]]
+felder: {name: strasse}
+klasse_standard: G
+titel: Verkehrszähldaten Düsseldorf 2024
+herausgeber: Landeshauptstadt Düsseldorf, Amt für Verkehrsmanagement
+quellenvermerk: Landeshauptstadt Düsseldorf
+lizenz: dl-de/zero-2-0
+lizenz_url: https://www.govdata.de/dl-de/zero-2-0
+hinweise:
+  - >-
+    DTV („DTVa“ der Stadt) = Kfz je Tag über alle Tage, aus 16-Stunden-Zählungen an Werktagen
+    (6–22 Uhr) hochgerechnet und über die Zählungen von fünf (sonst zehn) Jahren gemittelt.
+  - >-
+    Schwerverkehr = Summe der Werte für Lkw ohne Anhänger, Lkw mit Anhänger und Busse (je eine
+    Ebene der Quelle).

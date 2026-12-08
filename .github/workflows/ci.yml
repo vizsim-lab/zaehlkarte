@@ -73,6 +73,26 @@ jobs:
           else
             echo "Keine Dauerzählstellen geholt – die Karte zeigt nur die Kurzzeitzählungen." >> "$GITHUB_STEP_SUMMARY"
           fi
+      # Verkehrsmengen: ebenso als Release-Asset (Workflow „Verkehrsmengen bauen“), auf einem Branch
+      # zuerst aus seiner Vorschau. Gibt es noch keine, bleibt der Chip „Verkehrsmengen“ aus; auf main
+      # kein Deploy, wenn das Release da ist, das Asset aber nicht kommt (wie bei den Dauerzählstellen).
+      - name: Verkehrsmengen holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          vorschau="vorschau-${{ github.head_ref || github.ref_name }}"
+          if [ "${{ github.ref }}" != "refs/heads/main" ] && gh release download "$vorschau" --repo "${{ github.repository }}" --pattern mengen.tar.gz --dir "$RUNNER_TEMP" 2> /dev/null; then
+            tar -xzf "$RUNNER_TEMP/mengen.tar.gz" -C public/data
+            echo "Verkehrsmengen aus der Vorschau $vorschau: $(du -sh public/data/mengen | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          elif gh release download verkehrsmengen --repo "${{ github.repository }}" --pattern mengen.tar.gz --dir "$RUNNER_TEMP" 2> /dev/null; then
+            tar -xzf "$RUNNER_TEMP/mengen.tar.gz" -C public/data
+            echo "Verkehrsmengen: $(du -sh public/data/mengen | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ github.ref }}" = "refs/heads/main" ] && gh release view verkehrsmengen --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            echo "::error title=Verkehrsmengen fehlen::verkehrsmengen/mengen.tar.gz nicht geholt – kein Deploy, die Seite bleibt beim alten Stand. Lauf wiederholen."
+            exit 1
+          else
+            echo "Keine Verkehrsmengen veröffentlicht – der Chip bleibt aus." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - run: npx playwright install --with-deps chromium
       - run: npm run test:web
       - uses: actions/upload-artifact@v7

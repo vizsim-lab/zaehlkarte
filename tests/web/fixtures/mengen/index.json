@@ -1,0 +1,221 @@
+{
+ "version": 2,
+ "erzeugt": "2026-12-07",
+ "datei": "mengen.pmtiles",
+ "ebenen": [
+  "linien"
+ ],
+ "minzoom": 5,
+ "maxzoom": 14,
+ "leiter": [
+  [
+   10000,
+   5
+  ],
+  [
+   2000,
+   6
+  ],
+  [
+   1000,
+   7
+  ],
+  [
+   0,
+   8
+  ]
+ ],
+ "hinweise": {
+  "eine_richtung": "Wert nur einer Fahrtrichtung (die Quelle nennt für die andere keinen)"
+ },
+ "anzahl": {
+  "linien": 4,
+  "punkte": 1,
+  "ohne_wert": 1
+ },
+ "bbox": [
+  13.388,
+  52.502,
+  13.415,
+  52.52
+ ],
+ "quellen": [
+  {
+   "code": "vm_test_land",
+   "name": "Testland (SVZ 2021)",
+   "ebene": "land",
+   "land": "BE",
+   "ags": null,
+   "kennzahl": "DTV",
+   "sv_name": null,
+   "svp_kennzahl": null,
+   "modell": null,
+   "jahre": [
+    2021,
+    2021
+   ],
+   "linien": 2,
+   "punkte": 0,
+   "ohne_wert": 1,
+   "bbox": [
+    13.395,
+    52.514,
+    13.415,
+    52.52
+   ],
+   "traeger": null,
+   "art": "Zählstellenbereiche (Linien)",
+   "weg": "offen im WFS",
+   "portal": "https://example.org/land",
+   "quellenvermerk": null,
+   "lizenzen": [
+    {
+     "code": "vm_test_land",
+     "titel": "SVZ 2021 Testland",
+     "herausgeber": "Landesbetrieb Test",
+     "lizenz": "CC BY 4.0",
+     "lizenz_url": "https://creativecommons.org/licenses/by/4.0/",
+     "herkunft_url": "https://example.org/land"
+    },
+    {
+     "code": "netz",
+     "titel": "Straßennetz Testland (WFS)",
+     "herausgeber": "© Testland Straßenbau",
+     "lizenz": "dl-de/by-2-0",
+     "lizenz_url": "https://www.govdata.de/dl-de/by-2-0",
+     "herkunft_url": "https://example.org/netz"
+    }
+   ],
+   "hinweise": [
+    "DTV 2021 aus Zählungen hochgerechnet."
+   ]
+  },
+  {
+   "code": "vm_test_bund",
+   "name": "Bundesfernstraßen (SVZ 2021, Test)",
+   "ebene": "bund",
+   "land": null,
+   "ags": null,
+   "kennzahl": "DTV",
+   "sv_name": null,
+   "svp_kennzahl": null,
+   "modell": null,
+   "jahre": [
+    2021,
+    2021
+   ],
+   "linien": 0,
+   "punkte": 1,
+   "ohne_wert": 0,
+   "bbox": [
+    13.388,
+    52.517,
+    13.388,
+    52.517
+   ],
+   "traeger": null,
+   "art": "Zählstellen (Punkte)",
+   "weg": null,
+   "portal": "https://example.org/bund",
+   "quellenvermerk": null,
+   "lizenzen": [
+    {
+     "code": "vm_test_bund",
+     "titel": "Bundesfernstraßen (SVZ 2021, Test)",
+     "herausgeber": null,
+     "lizenz": null,
+     "lizenz_url": null,
+     "herkunft_url": "https://example.org/bund",
+     "ohne_lizenz": {
+      "herausgegeben": "als Excel-Tabelle, ohne Lizenzangabe",
+      "geprueft": "2026-12-07"
+     }
+    }
+   ],
+   "hinweise": []
+  },
+  {
+   "code": "vm_test_stadt",
+   "name": "Teststadt (24-h-Mittel)",
+   "ebene": "kommune",
+   "land": "BE",
+   "ags": "11000000",
+   "kennzahl": "24h",
+   "sv_name": "Lkw",
+   "svp_kennzahl": null,
+   "modell": null,
+   "jahre": [
+    2022,
+    2022
+   ],
+   "linien": 1,
+   "punkte": 0,
+   "ohne_wert": 0,
+   "bbox": [
+    13.395,
+    52.508,
+    13.415,
+    52.508
+   ],
+   "traeger": null,
+   "art": "Abschnitte (Linien)",
+   "weg": null,
+   "portal": "https://example.org/stadt",
+   "quellenvermerk": null,
+   "lizenzen": [
+    {
+     "code": "vm_test_stadt",
+     "titel": "Teststadt (24-h-Mittel)",
+     "herausgeber": null,
+     "lizenz": "CC BY 4.0",
+     "lizenz_url": "https://creativecommons.org/licenses/by/4.0/",
+     "herkunft_url": "https://example.org/stadt"
+    }
+   ],
+   "hinweise": []
+  },
+  {
+   "code": "vm_test_modell",
+   "name": "Modellstadt (Verkehrsmengen 2019)",
+   "ebene": "land",
+   "land": "BE",
+   "ags": null,
+   "kennzahl": "DTV",
+   "sv_name": null,
+   "svp_kennzahl": "DTVw",
+   "modell": "Modellwerte aus dem Verkehrsmodell der Modellstadt, dem unter anderem Zählungen bis 2019 zugrunde liegen – keine gezählten Werte je Abschnitt.",
+   "jahre": [
+    2019,
+    2019
+   ],
+   "linien": 1,
+   "punkte": 0,
+   "ohne_wert": 0,
+   "bbox": [
+    13.395,
+    52.502,
+    13.415,
+    52.502
+   ],
+   "traeger": null,
+   "art": "Hauptverkehrsstraßen (Linien)",
+   "weg": null,
+   "portal": "https://example.org/modell",
+   "quellenvermerk": null,
+   "lizenzen": [
+    {
+     "code": "vm_test_modell",
+     "titel": "Modellstadt (Verkehrsmengen 2019)",
+     "herausgeber": null,
+     "lizenz": "CC BY 4.0",
+     "lizenz_url": "https://creativecommons.org/licenses/by/4.0/",
+     "herkunft_url": "https://example.org/modell"
+    }
+   ],
+   "hinweise": []
+  }
+ ],
+ "punkte": {"felder": ["q", "lon", "lat", "z", "kfz", "sv", "svp", "j", "zr", "kl", "s", "n", "id", "h"], "werte": [
+[1,13.388,52.517,5,61000,9000,null,2021,null,"A","A 100",null,"36460002",null]
+]}
+}

@@ -130,6 +130,10 @@ export function vorratDauer(d, thema, kommunen) {
 /** Liegt eine Stelle im Ausschnitt [[West, Süd], [Ost, Nord]]? */
 export const liegtIn = (s, a) => s.lon >= a[0][0] && s.lon <= a[1][0] && s.lat >= a[0][1] && s.lat <= a[1][1];
 
+/** Hat der Vorrat (vorratKurzzeit, vorratDauer) eine Stelle im Ausschnitt? Bricht beim ersten
+ *  Treffer ab – für die Legende, die Chips mit Daten im Ausschnitt ganz leicht blau färbt. */
+export const hatIn = (vorrat, a) => Boolean(vorrat?.some((q) => q.stellen.some((s) => liegtIn(s, a))));
+
 /** Zeitachse [erstes, letztes Jahr] über Zeilen, mindestens drei Jahre breit; null ohne Zeilen. */
 export function achseVon(zeilen) {
   const jahre = zeilen.flatMap((z) => [z.zeit.von, z.zeit.bis]).filter((x) => x != null)

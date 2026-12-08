@@ -2,16 +2,17 @@
 
 Die einzige Quellenliste der Zählkarte (wie in vizsim/svz): Quellen, Lizenzen, die Datenlage je
 Kommune, Rechtslage, Ausnahmen von robots.txt und die Ferien je Land. Das Frontend bekommt alles
-über `public/data/manifest.json`, `datenlage.json` und `dauer/index.json` – nie im Frontend
-nachtragen. Die YAML-Dateien liest nur `src/zaehlkarte/config.py` (`konfiguration()`,
-`quellen()`, `dauerquellen()`), die Ferien `src/zaehlkarte/kalender.py`;
-`tests/test_konfiguration.py` prüft den Ordner gegen die Regeln aus CLAUDE.md, auch dass keine
-Datei am falschen Ort liegt.
+über `public/data/manifest.json`, `datenlage.json`, `dauer/index.json` und `mengen/index.json` –
+nie im Frontend nachtragen. Die YAML-Dateien liest nur `src/zaehlkarte/config.py`
+(`konfiguration()`, `quellen()`, `dauerquellen()`, `mengenquellen()`), die Ferien
+`src/zaehlkarte/kalender.py`; `tests/test_konfiguration.py` prüft den Ordner gegen die Regeln aus
+CLAUDE.md, auch dass keine Datei am falschen Ort liegt.
 
 | Pfad | Inhalt |
 |---|---|
 | `quellen/kurzzeit/<code>.yaml` | eine Quelle der Kurzzeitzählungen (Adapter in `src/zaehlkarte/adapters/`) |
 | `quellen/dauer/<code>.yaml` | eine Quelle der Dauerzählstellen (Adapter in `src/zaehlkarte/dauer/`) |
+| `quellen/mengen/<code>.yaml` | eine Quelle der Verkehrsmengen (Adapter in `src/zaehlkarte/mengen/`) |
 | `kommunen/<LAND>.yaml` | Datenlage: je Kommune ein Eintrag, je Land eine Datei |
 | `recht.yaml` | Rechtslage je Land (kurz, mit Belegen im Kopf) |
 | `anfrage_vorlage.yaml` | Vorlage für Anfragen auf FragDenStaat, für alle Kommunen gleich |
@@ -22,16 +23,17 @@ Datei am falschen Ort liegt.
 
 ## Quellen
 
-- **Der Dateiname ist der Code** (`a–z`, `0–9`, einfacher `_`), in beiden Familien eindeutig und
+- **Der Dateiname ist der Code** (`a–z`, `0–9`, einfacher `_`), in allen Familien eindeutig und
   unveränderlich: Er steckt in Stellen-IDs, geteilten Links und den Asset-Namen des Gedächtnisses.
 - **`nr`** legt die Reihenfolge der Quellen in den Kartendaten fest (`index.json`,
-  `dauer/index.json`) – je Familie eindeutig. Eine neue Quelle bekommt die nächste freie Nummer
+  `dauer/index.json`, `mengen/index.json` – bei den Verkehrsmengen zugleich die Nummer der Quelle
+  in den Kacheln) – je Familie eindeutig. Eine neue Quelle bekommt die nächste freie Nummer
   (höchste + 1); nie umnummerieren, sonst ändern sich die Kartendaten von Grund auf. Der Lader
   sortiert danach und gibt `nr` nicht weiter.
 - **`status`:** `live` = in der Karte, `research` = bekannt, der Adapter fehlt noch, `blocked` =
   nicht nutzbar (Grund in `notiz`).
-- **`ebene`** (nur Dauerzählstellen): `land` oder `bund`, wenn keine Kommune die Zählstellen
-  betreibt (etwa die Dauerzählstellen des Landes Baden-Württemberg). Solche Quellen gehören zu
+- **`ebene`** (Dauerzählstellen; Verkehrsmengen siehe unten): `land` oder `bund`, wenn keine
+  Kommune die Zählstellen betreibt (etwa die Dauerzählstellen des Landes Baden-Württemberg). Solche Quellen gehören zu
   keiner Kommune der Datenlage; ohne `ebene` gehört jede Dauer-Quelle zu mindestens einer.
 - **`land`** wählt Rechtslage, Ferien und Feiertage – eine Quelle des Bundes (`ebene: bund`, die
   BASt) hat keins: Ihre Stellen liegen in allen Ländern, der Adapter setzt das Land je Stelle
@@ -68,6 +70,26 @@ Datei am falschen Ort liegt.
   zu vizsim/svz: hier die gezählten Werte im Zeitverlauf (Stunden, Tage) – keine Jahresmittel, kein
   DTV. Eine Tagessumme nur aus allen Stunden des Tages. Bau `zaehlkarte dauer`, Kartendaten unter
   `public/data/dauer/` – nicht im Git, Workflow „Dauerzählstellen bauen“.
+- **Verkehrsmengen** (`quellen/mengen/`): Kennwerte je Straßenabschnitt oder Zählstelle, wie die
+  Quelle sie veröffentlicht – nie selbst gerechnet; Modellwerte nur auf Beschluss der
+  Projektleitung und mit `modell` (woraus das Modell schöpft, mit dem Wort „Modell“; die Karte
+  zeigt den Text an der Quelle und „Modellwert“ an jedem Wert – bisher nur Hamburg). Pflicht: `ebene` (`bund`,
+  `land` oder `kommune`; eine Quelle des Bundes ohne `land`, eine Kommune mit ihrem 8-stelligen
+  `ags`, der zum Land passt), `kennzahl` (`DTV` = Mittel aller Tage eines Jahres, `DTVw` = der
+  Werktage, `24h` = Mittel einzelner 24-Stunden-Zählungen ohne Hochrechnung), `jahr` (oder je
+  Wert aus den Daten, Köln, Düsseldorf), `name`, `traeger`, `art`, `weg`, `portal`,
+  `quellenvermerk`, Lizenz oder `ohne_lizenz`; `sv_name`, wo die Quelle den Schwerverkehr anders
+  nennt („Lkw“); `svp_kennzahl`, wo sich der Anteil des Schwerverkehrs auf eine andere Kennzahl
+  bezieht als die Kfz (Hamburg: `DTVw`); `netz`, wo die Lage aus einem anderen Datensatz kommt
+  als die Werte, mit dessen Lizenz (`titel`, `herausgeber` – bei dl-de/by-2-0 der Quellenvermerk
+  laut Metadaten –, `lizenz`, `lizenz_url`, `herkunft_url`; Sachsen-Anhalt), in der Karte ein
+  zweiter Eintrag unter den Lizenzen der Quelle. Was ein Adapter liest, steht in seinem Kopf (`wfs`: `dienst`, `version`,
+  `format`, `srs`, `ebenen`, `felder`, `werte`; `shape`: `url`, `shapefile`; `tabelle`: `urls`
+  oder `ckan`, `blatt`, `x`, `y`, `epsg`; `kommunal_wfs`: `kfz_ebene`, `sv_ebenen`, `verbinde`,
+  `wert`). `felder` ordnet die Spalten der Quelle zu (`kfz`, `sv`, `svp`, `jahr`, `klasse`,
+  `strasse`, `name`, `kennung`), `klassen` übersetzt ihre Straßenklassen (Bayern `St` → `L`).
+  Bau `zaehlkarte mengen`, Kartendaten unter `public/data/mengen/` – nicht im Git, Workflow
+  „Verkehrsmengen bauen“.
 - **Rad-Zählstellen** (Zählschleifen und -säulen, meist Eco-Counter): nur gezählte Werte – was die
   Quelle als rekonstruiert, unplausibel oder geändert markiert (Berlin: Zellfarbe, Münster:
   Status), kommt nicht in die Karte. Stellen, die nicht in die Karte kommen, stehen mit Grund unter

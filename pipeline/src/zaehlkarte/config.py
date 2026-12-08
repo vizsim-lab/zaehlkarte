@@ -1,8 +1,9 @@
 """Pfade und Konfiguration der Pipeline.
 
 - `pipeline/config/` – die Konfiguration, die einzige Quellenliste (Aufbau: config/README.md):
-  eine Datei je Quelle (`quellen/kurzzeit/`, `quellen/dauer/`), die Datenlage je Land
-  (`kommunen/`), Rechtslage, Anfragevorlage, Ausnahmen von robots.txt, Ferien je Land
+  eine Datei je Quelle (`quellen/kurzzeit/`, `quellen/dauer/`, `quellen/mengen/`), die
+  Datenlage je Land (`kommunen/`), Rechtslage, Anfragevorlage, Ausnahmen von robots.txt, Ferien je
+  Land
 - `pipeline/data/` – Rohdaten und Zwischenstände (gitignored, `zaehlkarte fetch` holt sie)
 - `public/data/` – die Kartendaten (im Git; Vite kopiert `public/` unverändert nach `dist/`)
 """
@@ -87,6 +88,7 @@ def _konfiguration(config: Path) -> dict:
     return {
         "quellen": _quellen(config / "quellen" / "kurzzeit"),
         "dauer": _quellen(config / "quellen" / "dauer"),
+        "mengen": _quellen(config / "quellen" / "mengen"),
         "datenlage": _kommunen(config / "kommunen"),
         "recht": datei("recht.yaml", {}),
         "anfrage_vorlage": datei("anfrage_vorlage.yaml", None),
@@ -96,10 +98,11 @@ def _konfiguration(config: Path) -> dict:
 
 
 def konfiguration(pfade: Pfade | None = None) -> dict:
-    """Die ganze Konfiguration aus `pipeline/config/`: `quellen` (Kurzzeit) und `dauer` (Code ->
-    Eintrag, nach `nr`), `datenlage` (die Kommunen aller Länder), `recht` (Land -> Rechtslage),
-    `anfrage_vorlage`, `robots` (Ausnahmen von robots.txt), `gemeinden` (Gemeindegrenzen VG250 für
-    die Zuordnung der Dauerzählstellen, `zaehlkarte.gemeinden`)."""
+    """Die ganze Konfiguration aus `pipeline/config/`: `quellen` (Kurzzeit), `dauer` und `mengen`
+    (Verkehrsmengen; Code -> Eintrag, nach `nr`), `datenlage` (die Kommunen aller Länder),
+    `recht` (Land -> Rechtslage), `anfrage_vorlage`, `robots` (Ausnahmen von robots.txt),
+    `gemeinden` (Gemeindegrenzen VG250 für die Zuordnung der Dauerzählstellen,
+    `zaehlkarte.gemeinden`)."""
     return _konfiguration((pfade or Pfade()).config)
 
 
@@ -113,4 +116,10 @@ def quellen(pfade: Pfade | None = None, nur_live: bool = True) -> dict[str, dict
 def dauerquellen(pfade: Pfade | None = None, nur_live: bool = True) -> dict[str, dict]:
     """Quellen der Familie Dauerzählstellen (`config/quellen/dauer/`)."""
     alle = konfiguration(pfade)["dauer"]
+    return {k: {**v, "code": k} for k, v in alle.items() if not nur_live or v["status"] == "live"}
+
+
+def mengenquellen(pfade: Pfade | None = None, nur_live: bool = True) -> dict[str, dict]:
+    """Quellen der Familie Verkehrsmengen (`config/quellen/mengen/`)."""
+    alle = konfiguration(pfade)["mengen"]
     return {k: {**v, "code": k} for k, v in alle.items() if not nur_live or v["status"] == "live"}

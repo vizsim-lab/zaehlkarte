@@ -1,0 +1,31 @@
+# Verkehrsmengen: SVZ 2021 in Bayern – Zählstellenbereiche aus BAYSIS (WFS).
+nr: 3
+status: live
+adapter: wfs
+ebene: land
+land: BY
+name: Bayern (SVZ 2021)
+traeger: Freistaat Bayern, Staatsministerium für Wohnen, Bau und Verkehr
+art: >-
+  Zählstellenbereiche der Straßenverkehrszählung 2021 an Autobahnen, Bundes-, Staats- und
+  Kreisstraßen (Linien); DTV Kfz und Schwerverkehr
+weg: offen im WFS „BAYSIS_Verkehrsdaten“ (GeoJSON)
+kennzahl: DTV
+jahr: 2021
+portal: https://www.baysis.bayern.de
+dienst: https://gisportal-stmb.bayern.de/server/services/WFS/BAYSIS_Verkehrsdaten/MapServer/WFSServer
+format: GEOJSON
+srs: EPSG:4326
+ebenen: [BAYSIS_Verkehrsdaten:svz2021_zaehlstellenbereiche]
+felder: {kfz: DTV_Kfz, sv: DTV_SV, strasse: Straße, kennung: Zählstelle, klasse: Straßenklasse}
+klassen: {St: L}
+klasse_standard: L
+titel: BAYSIS Verkehrsdaten – SVZ 2021, Zählstellenbereiche
+herausgeber: Bayerisches Staatsministerium für Wohnen, Bau und Verkehr
+quellenvermerk: Bayerische Straßenbauverwaltung (BAYSIS)
+lizenz: CC BY 4.0
+lizenz_url: https://creativecommons.org/licenses/by/4.0/
+hinweise:
+  - >-
+    DTV 2021 = durchschnittliche tägliche Verkehrsstärke über alle Tage, meist aus Zählungen an
+    wenigen Tagen hochgerechnet. Staatsstraßen stehen als Landesstraßen (L).
