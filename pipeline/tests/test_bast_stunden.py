@@ -122,3 +122,27 @@ def test_strassenname_und_karte():
         'addBKGPoempel(results, "1.0,2.0,blue,B3: Am &quot;Bach&quot; (1234),<div>")')
     assert k == {"1234": (1.0, 2.0, "B3", 'Am "Bach"')}
     assert np.isfinite(k["1234"][0])
+
+
+def test_site_ohne_quelle(monkeypatch, tmp_path):
+    """`zaehlkarte dauer site --ohne`: die Quellen fallen weg, der Bericht sagt es; unbekannte
+    Codes sind ein Fehler."""
+    from zaehlkarte.dauer import bau
+
+    gelesen_mit = {}
+
+    def baue(pfade, nur=None):
+        gelesen_mit["nur"] = nur
+        return [], {}
+
+    monkeypatch.setattr(bau, "baue", baue)
+    monkeypatch.setattr(bau.gemeinden_, "lese", lambda pfade: (None, []))
+    monkeypatch.setattr(bau.site_, "schreibe", lambda *a, **k: ([], []))
+    monkeypatch.setattr(bau.site_, "statistik", lambda g: [])
+    _, zeilen = bau.site(ohne=["hamburg_kfz", "hamburg_rad"])
+    assert "hamburg_kfz" not in gelesen_mit["nur"] and "berlin_viz" in gelesen_mit["nur"]
+    assert zeilen[0] == "WEGGELASSEN (Vorschau): hamburg_kfz, hamburg_rad"
+    with pytest.raises(ValueError, match="unbekannte"):
+        bau.site(ohne=["gibt_es_nicht"])
+    bau.site()
+    assert gelesen_mit["nur"] is None

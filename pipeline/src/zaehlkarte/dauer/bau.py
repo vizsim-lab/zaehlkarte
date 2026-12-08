@@ -110,9 +110,18 @@ def baue(pfade: Pfade | None = None, nur: list[str] | None = None
     return gelesen, berichte
 
 
-def site(pfade: Pfade | None = None, erzeugt: date | None = None) -> tuple[list[Path], list[str]]:
-    gelesen, berichte = baue(pfade)
+def site(pfade: Pfade | None = None, erzeugt: date | None = None,
+         ohne: list[str] | None = None) -> tuple[list[Path], list[str]]:
+    """Kartendaten aller Quellen – `ohne`: diese Quellen weglassen (nur für Vorschauen, etwa
+    solange eine Quelle nicht antwortet und kein Rückfall da ist; steht im Bericht)."""
+    pfade = pfade or Pfade()
+    alle_codes = list(dauerquellen(pfade))
+    if unbekannt := [c for c in (ohne or []) if c not in alle_codes]:
+        raise ValueError(f"unbekannte Quellen in `ohne`: {', '.join(unbekannt)}")
+    nur = [c for c in alle_codes if c not in (ohne or [])] if ohne else None
+    gelesen, berichte = baue(pfade, nur)
     gemeinden, fehlt = gemeinden_.lese(pfade)
     dateien, zeilen = site_.schreibe(gelesen, pfade, erzeugt, gemeinden)
     alle = [f"{c}: {z}" for c, zs in berichte.items() for z in zs]
-    return dateien, [*alle, *fehlt, *zeilen, *site_.statistik(gelesen)]
+    weg = [f"WEGGELASSEN (Vorschau): {', '.join(ohne)}"] if ohne else []
+    return dateien, [*weg, *alle, *fehlt, *zeilen, *site_.statistik(gelesen)]
