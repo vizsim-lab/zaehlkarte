@@ -99,8 +99,8 @@ nichts in dieses Repo. Gebaut wird dort nur das Frontend des Branches; die Kurzz
 er im Git mit, Dauerzählstellen und Verkehrsmengen kommen als Release-Assets von hier – zuerst aus
 dem Vorab-Release `vorschau-<branch>`, sonst aus dem Release der Produktivseite. Passt ein Asset
 nicht zum Vertrag des Branches (`DAUER_VERSION`, `MENGEN_VERSION`), fehlt die Familie in seiner
-Vorschau. Die Vorschau prüft stündlich und liefert nur neu aus, wenn sich ein Branch oder seine
-Daten geändert haben.
+Vorschau. Die Vorschau prüft alle 15 Minuten und liefert nur neu aus, wenn sich ein Branch
+oder seine Daten geändert haben; sofort geht es mit „Run workflow“ im Vorschau-Repo.
 
 Eigene Dauerzählstellen für einen Branch: „Dauerzählstellen bauen“ von Hand auf dem Branch
 starten. Auf einem anderen Branch als `main` liest der Lauf das Gedächtnis nur, legt das Asset
