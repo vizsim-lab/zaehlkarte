@@ -48,7 +48,9 @@ Diese Datei = die Regeln, die in jeder Session gelten.
 - **`public/data/mengen/`** — Verkehrsmengen (`index.json` mit Quellen und Zählstellen,
   `mengen.pmtiles` mit den Abschnitten), erzeugt von
   `zaehlkarte mengen site`, NICHT im Git (gitignored): Workflow „Verkehrsmengen bauen“ legt sie
-  als Release-Asset `verkehrsmengen/mengen.tar.gz` ab, die CI holt es vor dem Build.
+  als Release-Asset `verkehrsmengen/mengen.tar.gz` ab (auf einem Branch ins Vorab-Release
+  `vorschau-<branch>`), die CI holt es vor dem Build. Letzter Stand wie bei den Dauerzählstellen
+  (VERLUST, `ohne`).
 - **Repo-Wurzel** — das Frontend (Vite): `index.html`, `main.js`, `js/`, `style.css`,
   `vite.config.js`. Build -> `dist/` (gitignored). Ungebaut läuft es nicht (nackte Imports).
 - **`tests/`** — `unit/` (node --test, browserlos), `web/` (Playwright gegen den Build).

@@ -7,24 +7,37 @@
 # neu, deren Deploy-Job holt das Asset.
 #
 # Läuft monatlich (die Quellen ändern sich selten – die SVZ alle fünf Jahre), von Hand und wenn sich
-# Code, Konfiguration oder dieser Workflow ändern. Rohdaten zwischen den Läufen im Actions-Cache:
-# Scheitert eine Quelle, wird mit ihrem letzten Stand gebaut; der Bericht nennt sie.
+# Code, Konfiguration oder dieser Workflow auf main ändern. Rohdaten zwischen den Läufen im
+# Actions-Cache.
 #
-# Auf dem Branch `verkehrsmengen` (Entwurf, noch kein PR): kein Release, kein Neustart der CI – der
-# Lauf legt Kartendaten, Bericht und Rohdaten nur als Artefakte ab. Gestartet über die CI des
-# Branches (von Hand, `gh workflow run ci.yml --ref verkehrsmengen`; Pushes aus den Sitzungen
-# starten keinen Lauf). Vor dem Merge den Branch aus `on.push.branches` und den Job „mengen“ aus
-# ci.yml nehmen.
+# Letzter Stand wie bei den Dauerzählstellen (pipeline/src/zaehlkarte/dauer/letzter_stand.py):
+# Scheitert der Abruf einer Quelle, gilt ihr Stand von vorher. Der Bau vergleicht mit dem
+# veröffentlichten Stand (index.json im Asset desselben Release): Fehlt eine Quelle, die dort war,
+# legt der Lauf nichts ab („VERLUST“), die Karte bleibt beim alten Stand – weglassen nur ausdrücklich
+# (`ohne`, auf main auf Beschluss der Projektleitung). Gibt es noch keinen veröffentlichten Stand,
+# baut er ohne Vergleich; lässt sich ein vorhandener nicht holen, bricht er ab.
+#
+# Vorschau (Branch, nicht main): Das Asset landet im Vorab-Release `vorschau-<branch>`, nie im
+# Release `verkehrsmengen`, und die Seite wird nicht neu ausgeliefert – die Vorschau-Seite
+# (vizsim-lab/zaehlkarte-preview) holt es von dort. Solange dieser Workflow nicht auf main liegt,
+# lässt er sich auf dem Branch nicht direkt starten: Die CI des Branches ruft ihn auf
+# (`gh workflow run ci.yml --ref verkehrsmengen`, Job „Verkehrsmengen bauen“ in ci.yml – vor dem
+# Merge entfernen).
 name: Verkehrsmengen bauen
 
 on:
-  workflow_call:  # vorerst: von der CI des Branches aus (siehe ci.yml, Job „mengen“)
+  workflow_call:  # vorerst: von der CI des Branches aus (siehe oben)
   workflow_dispatch:
+    inputs:
+      ohne:
+        description: "Diese Quellen weglassen, mit Komma getrennt – auf main nur auf Beschluss der Projektleitung"
+        required: false
+        default: ""
   schedule:
     - cron: "23 4 3 * *"
   push:
-    branches: [main, verkehrsmengen]
-    paths: [pipeline/src/zaehlkarte/mengen/**, pipeline/src/zaehlkarte/projektion.py, pipeline/src/zaehlkarte/shapefile.py, pipeline/src/zaehlkarte/abruf.py, pipeline/src/zaehlkarte/ckan.py, pipeline/src/zaehlkarte/config.py, pipeline/config/quellen/mengen/**, pipeline/config/robots.yaml, pipeline/uv.lock, .github/workflows/mengen.yml]
+    branches: [main]
+    paths: [pipeline/src/zaehlkarte/mengen/**, pipeline/src/zaehlkarte/dauer/letzter_stand.py, pipeline/src/zaehlkarte/projektion.py, pipeline/src/zaehlkarte/shapefile.py, pipeline/src/zaehlkarte/abruf.py, pipeline/src/zaehlkarte/ckan.py, pipeline/src/zaehlkarte/config.py, pipeline/config/quellen/mengen/**, pipeline/config/robots.yaml, pipeline/uv.lock, .github/workflows/mengen.yml]
 
 permissions:
   contents: write
@@ -33,6 +46,11 @@ permissions:
 concurrency:
   group: mengen-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  # Ziel des Assets: auf main das Release der Seite, sonst das Vorab-Release der Vorschau
+  RELEASE: ${{ github.ref == 'refs/heads/main' && 'verkehrsmengen' || format('vorschau-{0}', github.ref_name) }}
+  OHNE: ${{ inputs.ohne || '' }}  # nur bei einem Lauf von Hand
 
 defaults:
   run:
@@ -55,50 +73,67 @@ jobs:
           restore-keys: |
             mengen-roh-${{ github.ref_name }}-
             mengen-roh-main-
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$RELEASE" > /dev/null 2>&1 && exit 0
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            gh release create "$RELEASE" --latest=false --title "Daten: Verkehrsmengen" \
+              --notes "Kartendaten der Familie Verkehrsmengen (mengen.tar.gz, public/data/mengen/: index.json und mengen.pmtiles). Gebaut vom Workflow „Verkehrsmengen bauen“; Quellen und Lizenzen in index.json und in der Karte."
+          else
+            gh release create "$RELEASE" --prerelease --latest=false --title "Vorschau: ${{ github.ref_name }}" \
+              --notes "Kartendaten aus dem Branch ${{ github.ref_name }} für die Vorschau-Seite – nicht auf der Produktivseite."
+          fi
       - name: Rohdaten holen
         working-directory: pipeline
         run: |
           uv sync --locked
           uv run zaehlkarte mengen fetch | tee "$RUNNER_TEMP/abruf.txt"
+      - name: Veröffentlichten Stand holen (zum Vergleich)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vorher"
+          if ! assets=$(gh release view "$RELEASE" --json assets --jq '.assets[].name' 2> "$RUNNER_TEMP/fehler.txt"); then
+            cat "$RUNNER_TEMP/fehler.txt"
+            echo "::error title=Vergleich::Release $RELEASE nicht lesbar – ohne Vergleich wird nichts abgelegt"
+            exit 1
+          fi
+          if grep -qx mengen.tar.gz <<< "$assets"; then
+            gh release download "$RELEASE" --pattern mengen.tar.gz --dir "$RUNNER_TEMP/vorher"
+            tar -xzf "$RUNNER_TEMP/vorher/mengen.tar.gz" -C "$RUNNER_TEMP/vorher" mengen/index.json
+            rm "$RUNNER_TEMP/vorher/mengen.tar.gz"
+            echo "VORHER=$RUNNER_TEMP/vorher/mengen/index.json" >> "$GITHUB_ENV"
+            echo "Veröffentlichter Stand aus $RELEASE: erzeugt $(jq -r .erzeugt "$RUNNER_TEMP/vorher/mengen/index.json")"
+          else
+            echo "::notice title=Ohne Vergleich::Noch keine Verkehrsmengen in $RELEASE – erster Bau."
+          fi
       - name: Kartendaten bauen
         working-directory: pipeline
         run: |
-          uv run zaehlkarte mengen site > "$RUNNER_TEMP/site.txt"
+          status=0
+          uv run zaehlkarte mengen site ${OHNE:+--ohne "$OHNE"} ${VORHER:+--vorher "$VORHER"} \
+            > "$RUNNER_TEMP/site.txt" || status=$?
           cat "$RUNNER_TEMP/abruf.txt" "$RUNNER_TEMP/site.txt" | tee "$RUNNER_TEMP/bericht.txt"
+          grep '^FEHLER' "$RUNNER_TEMP/bericht.txt" | sed 's/^/::warning title=Quelle gescheitert::/' || true
+          grep '^WARNUNG ' "$RUNNER_TEMP/site.txt" | sed 's/^WARNUNG /::warning title=Weniger Abschnitte::/' || true
+          if [ "$status" -ne 0 ]; then
+            grep '^VERLUST ' "$RUNNER_TEMP/site.txt" | sed 's/^VERLUST /::error title=Nicht abgelegt::/' || true
+            { echo "**Nicht abgelegt** – die Karte bleibt beim veröffentlichten Stand."; echo '```'; cat "$RUNNER_TEMP/site.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          fi
           tar -czf "$RUNNER_TEMP/mengen.tar.gz" -C ../public/data mengen
           {
-            echo "Verkehrsmengen gebaut ($(du -h "$RUNNER_TEMP/mengen.tar.gz" | cut -f1) gepackt)."
+            echo "Verkehrsmengen gebaut ($(du -h "$RUNNER_TEMP/mengen.tar.gz" | cut -f1) gepackt, Ziel: $RELEASE)."
             echo '```'
             head -120 "$RUNNER_TEMP/bericht.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          grep '^FEHLER' "$RUNNER_TEMP/bericht.txt" | sed 's/^/::warning title=Quelle gescheitert::/' || true
-      - uses: actions/upload-artifact@v7
-        with:
-          name: mengen
-          path: |
-            ${{ runner.temp }}/mengen.tar.gz
-            ${{ runner.temp }}/bericht.txt
-          retention-days: 14
-      - name: Rohdaten als Artefakt (nur Branch)
-        if: ${{ github.ref != 'refs/heads/main' }}
-        run: tar -czf "$RUNNER_TEMP/roh.tar.gz" -C pipeline/data raw
-      - uses: actions/upload-artifact@v7
-        if: ${{ github.ref != 'refs/heads/main' }}
-        with:
-          name: mengen-roh
-          path: ${{ runner.temp }}/roh.tar.gz
-          retention-days: 7
       - name: Als Release-Asset ablegen
-        if: ${{ github.ref == 'refs/heads/main' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          notes="Kartendaten der Familie Verkehrsmengen (mengen.tar.gz, public/data/mengen/: index.json und mengen.pmtiles). Gebaut vom Workflow „Verkehrsmengen bauen“; Quellen und Lizenzen in index.json und in der Karte."
-          if ! gh release view verkehrsmengen > /dev/null 2>&1; then
-            gh release create verkehrsmengen --latest=false --title "Daten: Verkehrsmengen" --notes "$notes"
-          fi
-          gh release upload verkehrsmengen "$RUNNER_TEMP/mengen.tar.gz" "$RUNNER_TEMP/bericht.txt" --clobber
+        run: gh release upload "$RELEASE" "$RUNNER_TEMP/mengen.tar.gz" "$RUNNER_TEMP/bericht.txt" --clobber
       - name: Seite neu ausliefern
         if: ${{ github.ref == 'refs/heads/main' }}
         env:

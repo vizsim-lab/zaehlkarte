@@ -23,6 +23,11 @@ test("Quelle im Fokus und Panel „Quellen im Ausschnitt“: qf und qp, nicht da
   assert.equal(dekodiere("#qf=../x", std()).zustand.fokus, null);
   assert.equal(dekodiere("#q=berlin", std()).zustand.fokus, null);
   assert.equal(dekodiere("", std()).quellen, false);
+  // Verkehrsmengen: kein Fokus, kein Panel (die Legende nennt ihre Quellen)
+  const v = dekodiere("#f=v&qf=ravensburg&qp=1", std());
+  assert.equal(v.zustand.familie, "v");
+  assert.equal(v.zustand.fokus, null);
+  assert.equal(v.quellen, false);
 });
 
 test("Standard ergibt einen leeren Link", () => {

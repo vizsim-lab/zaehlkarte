@@ -449,3 +449,66 @@ def test_tabelle_behaelt_alten_stand_wenn_abruf_scheitert(tmp_path, monkeypatch)
     tabelle.hole({"code": "vm_bw"}, pfade)
     assert (ordner / "daten_1.csv").read_text("utf-8") == "neu"
     assert not list(ordner.glob("neu_*"))
+
+
+def _bau_mit(monkeypatch, tmp_path, gelesen):
+    """bau.site mit erfundenen Quellen (vm_by, vm_bund) und ohne manby."""
+    from zaehlkarte.mengen import bau
+
+    quellen = {q["code"]: q for q, _ in _gelesen()}
+    monkeypatch.setattr(bau, "mengenquellen", lambda pfade=None: quellen)
+    monkeypatch.setattr(bau, "lese", lambda pfade, nur=None: (
+        [(q, a) for q, a in gelesen if nur is None or q["code"] in nur], ["gelesen"], []))
+    schreibe = site.schreibe  # dasselbe Modul wie bau.site_: vor dem Ersetzen festhalten
+    monkeypatch.setattr(bau.site_, "schreibe",
+                        lambda g, pfade, erzeugt: schreibe(g, pfade, erzeugt, kacheln=False))
+    return bau, _pfade(tmp_path)
+
+
+def test_bau_site_verliert_keine_veroeffentlichte_quelle(monkeypatch, tmp_path):
+    """Letzter Stand (dauer/letzter_stand.py) auch bei den Verkehrsmengen: Fehlt eine Quelle, die
+    veröffentlicht ist, schreibt der Bau nichts; `ohne` lässt sie ausdrücklich weg; eine Quelle,
+    die noch nie in der Karte war, fehlt einfach (erster Bau ohne `vorher` ebenso)."""
+    from zaehlkarte.dauer.letzter_stand import Verlust
+
+    nur_by = [x for x in _gelesen() if x[0]["code"] == "vm_by"]
+    bau, pfade = _bau_mit(monkeypatch, tmp_path, nur_by)
+    vorher = {"erzeugt": "2026-12-01", "quellen": [{"code": "vm_by", "linien": 2, "punkte": 0},
+                                                    {"code": "vm_bund", "linien": 0, "punkte": 1}]}
+    with pytest.raises(Verlust, match="vm_bund: im veröffentlichten Stand, jetzt nicht gebaut"):
+        bau.site(pfade, vorher=vorher)
+    assert not (pfade.karte / "mengen" / "index.json").exists()
+    _, bericht, _ = bau.site(pfade, ohne=["vm_bund"], vorher=vorher)
+    assert bericht[0] == "WEGGELASSEN (von Hand): vm_bund"
+    assert "  vm_bund: weggelassen (von Hand), veröffentlicht mit 1 Abschnitt/Zählstelle" in bericht
+    assert bericht[1].endswith("2 Quellen, 3 Abschnitte/Zählstellen -> 1 Quellen, "
+                               "2 Abschnitte/Zählstellen")
+    bau.site(pfade, vorher={"quellen": [{"code": "vm_by", "linien": 2, "punkte": 0}]})
+    bau.site(pfade)  # erster Bau: ohne Vergleich
+    with pytest.raises(ValueError, match="unbekannte"):
+        bau.site(pfade, ohne=["vm_xx"])
+
+
+def test_bau_hole_gilt_alter_stand(monkeypatch, tmp_path):
+    """Scheitert der Abruf, gilt wieder der Stand der Quelle von vorher."""
+    from types import SimpleNamespace
+
+    from zaehlkarte import abruf
+    from zaehlkarte.mengen import bau
+
+    pfade = _pfade(tmp_path)
+    ordner = pfade.roh / "vm_by"
+    ordner.mkdir(parents=True)
+    (ordner / "daten.zip").write_bytes(b"alt")
+
+    def hole(q, p):
+        (ordner / "daten.zip").unlink()
+        raise ConnectionError("Dienst antwortet nicht")
+
+    monkeypatch.setattr(abruf, "ausnahmen_setzen", lambda *a, **k: None)
+    monkeypatch.setattr(bau, "mengenquellen",
+                        lambda pfade=None: {"vm_by": {"code": "vm_by", "adapter": "test"}})
+    monkeypatch.setitem(bau.ADAPTER, "test", SimpleNamespace(hole=hole))
+    log, fehler = bau.hole(pfade)
+    assert fehler == ["vm_by"] and "es gilt der Stand vor dem Abruf" in log[0]
+    assert (ordner / "daten.zip").read_bytes() == b"alt"

@@ -198,6 +198,7 @@ async function start() {
    *  `quelle`: diese Zeile aufklappen, `familie`: vorher dorthin umschalten (aus dem Steckbrief). */
   async function oeffneQuellen({ quelle = null, familie = null } = {}) {
     if (familie && familie !== zustand.familie) await familieWechseln(familie);
+    if (zustand.familie === "v") return; // die Verkehrsmengen nennen ihre Quellen in der Legende
     // zählt die Quelle die gewählte Verkehrsart nicht, auf eine umstellen, die sie zählt
     const thema = quelle ? quellen.themaFuer(quelle) : null;
     if (thema && thema !== (zustand.familie === "d" ? zustand.dthema : zustand.thema)) {

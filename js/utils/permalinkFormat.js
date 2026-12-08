@@ -95,7 +95,9 @@ export function dekodiere(hash, standard) {
   if (p.has("d")) z.tage = new Set([...p.get("d")].filter((t) => t in TAGE));
   if (p.has("u")) z.uebertragen = p.get("u") !== "0";
   if (p.has("dl")) z.datenlage = p.get("dl") !== "0";
-  if (/^[a-z0-9_]{1,64}$/.test(p.get("qf") ?? "")) z.fokus = p.get("qf");
+  // Fokus und Panel gibt es bei den Kurzzeitzählungen und Dauerzählstellen (die Verkehrsmengen nennen
+  // ihre Quellen in der Legende)
+  if (z.familie !== "v" && /^[a-z0-9_]{1,64}$/.test(p.get("qf") ?? "")) z.fokus = p.get("qf");
   let karte = null;
   const m = /^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/.exec(p.get("m") ?? "");
   if (m) {
@@ -105,6 +107,6 @@ export function dekodiere(hash, standard) {
   const kommune = /^(\d{5}|\d{8})$/.test(p.get("k") ?? "") ? p.get("k") : null;
   return {
     zustand: z, karte, stelle: z.familie === "v" ? null : p.get("s") || null, kommune,
-    quellen: p.get("qp") === "1",
+    quellen: z.familie !== "v" && p.get("qp") === "1",
   };
 }

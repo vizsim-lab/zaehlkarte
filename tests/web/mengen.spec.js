@@ -140,3 +140,29 @@ test("Verkehrsmengen fehlen: Chip aus, f=v fällt auf die Kurzzeitzählungen zur
   expect(await page.evaluate(() => window.__app.zustand.familie)).toBe("k");
   await expect(page.locator("#familie-hinweis")).toContainText("Verkehrsmengen sind gerade nicht verfügbar");
 });
+
+test("Verkehrsmengen: kein Panel „Quellen im Ausschnitt“ – die Legende nennt die Quellen", async ({ page }) => {
+  await mitMengen(page);
+  const fehler = await oeffne(page, "#m=10.50/52.51000/13.40000");
+  await expect(page.locator("#quellen-einstieg")).toBeVisible();
+  await page.locator("#quellen-einstieg").click();
+  await expect(page.locator("#quellen-panel")).toBeVisible();
+  // zu den Verkehrsmengen: das offene Panel geht zu, der Einstieg verschwindet
+  await page.locator('#familie-chips [data-familie="v"]').click();
+  await page.waitForFunction(() => window.__app.zustand.familie === "v" && window.__app.mengen());
+  await expect(page.locator("#quellen-panel")).toBeHidden();
+  await expect(page.locator("#quellen-einstieg")).toBeHidden();
+  await expect(page.locator("#quellen-mengen")).toContainText("Teststadt");
+  await expect(page).not.toHaveURL(/qp=1/);
+  // ein Link mit qp und qf öffnet bei den Verkehrsmengen nichts davon
+  await page.goto("about:blank");
+  await oeffne(page, "#f=v&qf=berlin&qp=1");
+  await page.waitForFunction(() => window.__app.zustand.familie === "v" && window.__app.mengen());
+  await expect(page.locator("#quellen-panel")).toBeHidden();
+  await expect(page.locator("#quellen-fokus")).toBeHidden();
+  expect(await page.evaluate(() => window.__app.zustand.fokus)).toBeNull();
+  // zurück zu den Kurzzeitzählungen: der Einstieg ist wieder da
+  await page.locator('#familie-chips [data-familie="k"]').click();
+  await expect(page.locator("#quellen-einstieg")).toBeVisible();
+  expect(fehler).toEqual([]);
+});

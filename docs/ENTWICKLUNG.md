@@ -109,10 +109,17 @@ das nur, wenn auch der veröffentlichte Stand keine hatte.
 Die Verkehrsmengen baut der Workflow „Verkehrsmengen bauen“ (monatlich, von Hand und bei Änderungen
 an `pipeline/src/zaehlkarte/mengen/` oder `pipeline/config/quellen/mengen/`) als Release-Asset
 `verkehrsmengen/mengen.tar.gz` (rund 40 MB, darin `mengen/index.json` mit den Quellen und den
-Zählstellen als Tabelle und `mengen/mengen.pmtiles` mit den Abschnitten); die CI holt es wie das der
-Dauerzählstellen, fehlt es, bleibt der Umschalter „Verkehrsmengen“ aus. Die Quellen ändern sich
-selten (meist alle fünf Jahre mit der Straßenverkehrszählung); scheitert eine, bauen die anderen,
-und die Rohdaten liegen im Actions-Cache. Die Kacheln der Linien baut
+Zählstellen als Tabelle und `mengen/mengen.pmtiles` mit den Abschnitten). Die CI holt es wie das
+der Dauerzählstellen. Gibt es noch keins, bleibt der Umschalter „Verkehrsmengen“ aus; auf `main`
+liefert sie ohne das Asset nicht aus, sobald das Release existiert. Die Quellen ändern sich selten
+(meist alle fünf Jahre mit der Straßenverkehrszählung). Scheitert eine, bauen die anderen, und die
+Rohdaten liegen im Actions-Cache. Es gilt derselbe Schutz wie bei den Dauerzählstellen (letzter
+Stand): Ein gescheiterter Abruf lässt den alten Stand der Quelle stehen. Fehlt eine
+veröffentlichte Quelle, legt der Lauf nichts ab (VERLUST); weglassen geht nur mit `ohne`. Gibt es
+noch keinen veröffentlichten Stand, baut der Lauf ohne Vergleich. Auf einem Branch legt er das
+Asset ins Vorab-Release `vorschau-<branch>`. Solange der Workflow nicht auf `main` liegt, startet
+ihn auf dem Branch die CI (`gh workflow run ci.yml --ref verkehrsmengen`, Job „Verkehrsmengen
+bauen (Vorschau)“). Die Kacheln der Linien baut
 [manby](https://pypi.org/project/manby/) (Rust, als Python-Paket ohne weitere Abhängigkeiten; Punkte
 brauchen keine Kacheln) – ohne tippecanoe, GDAL und geopandas: Shapefile, GML, GeoJSON, CSV und
 Excel liest die Pipeline selbst, Gauß-Krüger und UTM rechnet `projektion.py` (Krüger-Reihe, DHDN

@@ -73,17 +73,25 @@ jobs:
           else
             echo "Keine Dauerzählstellen geholt – die Karte zeigt nur die Kurzzeitzählungen." >> "$GITHUB_STEP_SUMMARY"
           fi
-      # Verkehrsmengen: ebenso als Release-Asset (Workflow „Verkehrsmengen bauen“). Fehlt es, bleibt
-      # der Chip „Verkehrsmengen“ aus.
+      # Verkehrsmengen: ebenso als Release-Asset (Workflow „Verkehrsmengen bauen“), auf einem Branch
+      # zuerst aus seiner Vorschau. Gibt es noch keine, bleibt der Chip „Verkehrsmengen“ aus; auf main
+      # kein Deploy, wenn das Release da ist, das Asset aber nicht kommt (wie bei den Dauerzählstellen).
       - name: Verkehrsmengen holen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release download verkehrsmengen --repo "${{ github.repository }}" --pattern mengen.tar.gz --dir "$RUNNER_TEMP"; then
+          vorschau="vorschau-${{ github.head_ref || github.ref_name }}"
+          if [ "${{ github.ref }}" != "refs/heads/main" ] && gh release download "$vorschau" --repo "${{ github.repository }}" --pattern mengen.tar.gz --dir "$RUNNER_TEMP" 2> /dev/null; then
+            tar -xzf "$RUNNER_TEMP/mengen.tar.gz" -C public/data
+            echo "Verkehrsmengen aus der Vorschau $vorschau: $(du -sh public/data/mengen | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          elif gh release download verkehrsmengen --repo "${{ github.repository }}" --pattern mengen.tar.gz --dir "$RUNNER_TEMP" 2> /dev/null; then
             tar -xzf "$RUNNER_TEMP/mengen.tar.gz" -C public/data
             echo "Verkehrsmengen: $(du -sh public/data/mengen | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ github.ref }}" = "refs/heads/main" ] && gh release view verkehrsmengen --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            echo "::error title=Verkehrsmengen fehlen::verkehrsmengen/mengen.tar.gz nicht geholt – kein Deploy, die Seite bleibt beim alten Stand. Lauf wiederholen."
+            exit 1
           else
-            echo "Noch keine Verkehrsmengen veröffentlicht – der Chip bleibt aus." >> "$GITHUB_STEP_SUMMARY"
+            echo "Keine Verkehrsmengen veröffentlicht – der Chip bleibt aus." >> "$GITHUB_STEP_SUMMARY"
           fi
       - run: npx playwright install --with-deps chromium
       - run: npm run test:web
@@ -100,135 +108,17 @@ jobs:
         with:
           path: dist/
 
-  # Vorübergehend (Branch `verkehrsmengen`, Entwurf): den Bau der Verkehrsmengen und Bildschirmfotos
-  # mit den gebauten Daten von Hand starten – Pushes aus den Sitzungen starten keine Läufe. Die Fotos
-  # landen im Branch `werkzeug/verkehrsmengen`. Vor dem Merge beide Jobs entfernen.
+  # Vorübergehend (Branch `verkehrsmengen`, bis „Verkehrsmengen bauen“ auf main liegt und sich direkt
+  # starten lässt): den Bau der Verkehrsmengen für die Vorschau von Hand starten –
+  # `gh workflow run ci.yml --ref verkehrsmengen`. Ziel: Vorab-Release vorschau-verkehrsmengen
+  # (mengen.yml). Vor dem Merge entfernen.
   mengen:
-    name: Verkehrsmengen bauen (Branch-Entwurf)
+    name: Verkehrsmengen bauen (Vorschau)
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/verkehrsmengen' }}
     permissions:
       contents: write
       actions: write
     uses: ./.github/workflows/mengen.yml
-
-  fotos:
-    name: Bildschirmfotos der Verkehrsmengen (Branch-Entwurf)
-    needs: mengen
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/verkehrsmengen' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@v7
-        with:
-          name: mengen
-          path: ${{ runner.temp }}/mengen
-      - run: tar -xzf "$RUNNER_TEMP/mengen/mengen.tar.gz" -C public/data && ls -la public/data/mengen
-      - run: npx playwright install --with-deps chromium
-      - name: Fotos
-        run: |
-          npm run build
-          (npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /dev/null 2>&1 &)
-          sleep 5
-          mkdir -p "$RUNNER_TEMP/fotos"
-          node - "$RUNNER_TEMP/fotos" <<'JS'
-          const { chromium } = require("@playwright/test");
-          const ziel = process.argv[2];
-          const BASIS = "http://127.0.0.1:4173/index.html";
-          // steht die Karte schon still, käme „idle“ nie – neu zeichnen lassen, höchstens 20 s warten
-          const ruhig = (page) => page.evaluate(() => new Promise((ok) => {
-            const k = window.__app.karte;
-            const t = setTimeout(ok, 20000);
-            k.once("idle", () => { clearTimeout(t); ok(); });
-            k.triggerRepaint();
-          }));
-          const ansichten = [
-            ["deutschland", "#f=v&m=5.60/51.15/10.40"],
-            ["deutschland_sv", "#f=v&t=sv.menge&m=5.60/51.15/10.40"],
-            ["ruhr_koeln", "#f=v&m=9.40/51.25/7.05"],
-            ["koeln", "#f=v&m=12.60/50.940/6.955"],
-            ["berlin", "#f=v&m=11.60/52.515/13.390"],
-            ["frankfurt", "#f=v&m=12.40/50.110/8.680"],
-            ["bayern_land", "#f=v&m=9.80/48.140/11.580"],
-            ["kurzzeit_berlin", "#m=12.00/52.515/13.390"],
-          ];
-          (async () => {
-            const browser = await chromium.launch();
-            for (const [sprache, breite] of [["de", 1400], ["en", 420]]) {
-              const page = await browser.newPage({ viewport: { width: breite, height: 900 } });
-              const fehler = [];
-              page.on("pageerror", (e) => fehler.push(e.message));
-              for (const [name, hash] of (sprache === "de" ? ansichten : ansichten.slice(0, 1))) {
-                // eigene Abfrage je Ansicht: sonst ändert goto nur den #-Teil, und die Karte bleibt stehen
-                await page.goto(`${BASIS}?lang=${sprache}&foto=${name}${hash}`);
-                await page.waitForFunction(() => document.documentElement.dataset.bereit === "1", null, { timeout: 60000 });
-                await ruhig(page);
-                await page.waitForTimeout(1500);
-                await page.screenshot({ path: `${ziel}/${name}_${sprache}.png` });
-                console.log("Foto", name, sprache, "Fehler:", fehler.splice(0));
-              }
-              if (sprache === "de") {
-                // Klick auf den Abschnitt mit dem höchsten Wert in Köln: Seitenleiste
-                await page.goto(`${BASIS}?foto=koeln_detail#f=v&m=13.40/50.938/6.958`);
-                await page.waitForFunction(() => document.documentElement.dataset.bereit === "1");
-                await ruhig(page);
-                const p = await page.evaluate(() => {
-                  const k = window.__app.karte;
-                  const f = k.queryRenderedFeatures([[420, 120], [1000, 800]], { layers: ["mengen-linien"] }).filter((x) => x.properties.kfz)
-                    .sort((a, b) => b.properties.kfz - a.properties.kfz)[0];
-                  if (!f) return null;
-                  const pts = f.geometry.type === "LineString" ? f.geometry.coordinates : f.geometry.coordinates.flat();
-                  const s = pts.map((c) => k.project(c)).find((p) => p.x > 420 && p.x < 1000 && p.y > 120 && p.y < 800) ?? k.project(pts[0]);
-                  return { x: s.x, y: s.y, props: f.properties };
-                });
-                console.log("Klick auf", JSON.stringify(p));
-                if (p) {
-                  await page.mouse.click(p.x, p.y);
-                  await page.waitForTimeout(800);
-                  await page.screenshot({ path: `${ziel}/koeln_detail_de.png` });
-                }
-                // Hover-Kärtchen in Düsseldorf
-                await page.goto(`${BASIS}?foto=duesseldorf#f=v&m=13.00/51.225/6.790`);
-                await page.waitForFunction(() => document.documentElement.dataset.bereit === "1");
-                await ruhig(page);
-                const h = await page.evaluate(() => {
-                  const k = window.__app.karte;
-                  const f = k.queryRenderedFeatures([[420, 120], [1000, 800]], { layers: ["mengen-linien"] }).find((x) => x.properties.kfz > 20000);
-                  if (!f) return null;
-                  const pts = f.geometry.type === "LineString" ? f.geometry.coordinates : f.geometry.coordinates.flat();
-                  const s = pts.map((c) => k.project(c)).find((p) => p.x > 420 && p.x < 1000 && p.y > 120 && p.y < 800) ?? k.project(pts[0]);
-                  return { x: s.x, y: s.y };
-                });
-                if (h) {
-                  await page.mouse.move(h.x, h.y);
-                  await page.waitForTimeout(600);
-                  await page.screenshot({ path: `${ziel}/duesseldorf_hover_de.png` });
-                }
-                console.log("Fehler am Ende:", fehler);
-              }
-              await page.close();
-            }
-            await browser.close();
-          })().catch((e) => { console.error(e); process.exit(1); });
-          JS
-      - name: Fotos in den Werkzeug-Branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd "$RUNNER_TEMP/fotos"
-          git init -q -b werkzeug/verkehrsmengen
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Bildschirmfotos der Verkehrsmengen (Lauf ${{ github.run_id }}, ${{ github.sha }})"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" werkzeug/verkehrsmengen
 
   deploy:
     name: Deploy (GitHub Pages)

@@ -218,13 +218,32 @@ def mengen_fetch(quelle: Quellen = None) -> None:
 
 
 @mengen.command("site")
-def mengen_site(datum: Datum = None, quelle: Quellen = None) -> None:
+def mengen_site(
+    datum: Datum = None,
+    quelle: Quellen = None,
+    ohne: Annotated[str | None, typer.Option(
+        help="diese Quellen weglassen, mit Komma getrennt (main: nur auf Beschluss)")] = None,
+    vorher: Annotated[Path | None, typer.Option(
+        help="index.json des veröffentlichten Stands: keine Quelle darf verloren gehen")] = None,
+) -> None:
     """Kartendaten der Verkehrsmengen nach public/data/mengen/ schreiben (index.json und die
-    Kacheln mengen.pmtiles, gebaut mit manby). Eine Quelle ohne Rohdaten fehlt dann in der Karte."""
+    Kacheln mengen.pmtiles, gebaut mit manby). Ohne `--vorher` fehlt eine Quelle ohne Rohdaten
+    einfach; mit ihm Exit-Code 1 und nichts geschrieben, wenn eine veröffentlichte fehlte
+    (Zeilen „VERLUST …“)."""
+    import json
+
+    from zaehlkarte.dauer import letzter_stand
     from zaehlkarte.mengen import bau
 
     erzeugt = date.fromisoformat(datum) if datum else None
-    _, zeilen, fehler = bau.site(erzeugt=erzeugt, nur=quelle)
+    weg = [c.strip() for c in (ohne or "").split(",") if c.strip()]
+    stand = json.loads(vorher.read_text(encoding="utf-8")) if vorher else None
+    try:
+        _, zeilen, fehler = bau.site(erzeugt=erzeugt, nur=quelle, ohne=weg or None, vorher=stand)
+    except letzter_stand.Verlust as v:
+        for z in v.zeilen():
+            typer.echo(z)
+        raise typer.Exit(1) from None
     for z in zeilen:
         typer.echo(z)
     if fehler:
