@@ -30,9 +30,12 @@ beide im selben Schritt mit:
 - `version` (VERSION) zählt den Vertrag; wer ihn ändert, erhöht sie und DAUER_VERSION in
   js/data/dauer.js. Ein älteres Release-Asset überspringt der Vertragstest dann im PR, auf main
   hält er die Auslieferung an, bis „Dauerzählstellen bauen“ das Asset neu gebaut hat.
-- dauer/tage/JJJJ.json: Tagessummen aller Stellen eines Jahres je Gruppe, in der Reihenfolge der
-  Stellen; null = an dem Tag nicht vollständig gezählt (nie 0), null statt Liste = im Jahr kein
-  vollständiger Tag. Das braucht die Karte für den gewählten Tag.
+- dauer/tage/JJJJ_GRUPPE.json (Vertrag 6: je Jahr und Gruppe eine Datei, `dateien.tage` mit
+  `{jahr}` und `{gruppe}`; welche es gibt, sagt `tage_gruppen` je Jahr): die Tagessummen aller
+  Stellen eines Jahres für eine Gruppe (`werte`), in der Reihenfolge der Stellen; null = an dem
+  Tag nicht vollständig gezählt (nie 0), null statt Liste = im Jahr kein vollständiger Tag. Das
+  braucht die Karte für den gewählten Tag – getrennt nach Gruppe, damit sie nur die Gruppen des
+  gezeigten Themas lädt (Kfz bzw. Lkw und Schwerverkehr …); der CSV-Export holt alle.
 - dauer/NN.json: je Stelle die ganze Reihe der Tagessummen ab `von`, die gezählten Stunden je
   Gruppe und Tag (`n`), Tage mit doppelter Stunde 2–3 Uhr (`doppelt`, Rückstellung der Uhr) und
   die Stundenwerte der jüngsten 12 Monate der Quelle ab `stunden_von` – geladen erst beim Klick;
@@ -224,11 +227,14 @@ def schreibe(gelesen: list[tuple[dict, Messreihe]], pfade: Pfade | None = None,
         "erzeugt": (erzeugt or date.today()).isoformat(),
         "gruppen": gruppen,
         "gruppen_namen": {g: GRUPPEN_NAMEN[g] for g in gruppen},
-        "dateien": {"tage": "dauer/tage/{jahr}.json", "details": "dauer/{n}.json"},
+        "dateien": {"tage": "dauer/tage/{jahr}_{gruppe}.json", "details": "dauer/{n}.json"},
         "details_anzahl": len(chunks),
         "von": von.isoformat(),
         "bis": bis.isoformat(),
         "jahre": list(jahreswerte),
+        "tage_gruppen": {str(j): [g for g, liste in werte.items()
+                                  if any(x is not None for x in liste)]
+                         for j, werte in jahreswerte.items()},
         "kalender": kal,
         "standardtag": standardtag(gelesen, kal, von).isoformat(),
         "quellen": quellen_meta,
@@ -240,7 +246,9 @@ def schreibe(gelesen: list[tuple[dict, Messreihe]], pfade: Pfade | None = None,
     dateien: dict[Path, dict] = {ziel / "index.json": index}
     for j, werte in jahreswerte.items():
         tage_jahr = 366 if calendar.isleap(j) else 365
-        dateien[ziel / "tage" / f"{j}.json"] = {"jahr": j, "tage": tage_jahr, "werte": werte}
+        for g in index["tage_gruppen"][str(j)]:
+            dateien[ziel / "tage" / f"{j}_{g}.json"] = {"jahr": j, "tage": tage_jahr, "gruppe": g,
+                                                         "werte": werte[g]}
     for n, inhalt in enumerate(chunks):
         dateien[ziel / f"{n}.json"] = {"stellen": inhalt}
     for alt in [*ziel.glob("*.json"), *(ziel / "tage").glob("*.json")]:

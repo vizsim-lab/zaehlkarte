@@ -77,31 +77,6 @@ jobs:
         with:
           path: dist/
 
-  # Vorübergehend (Branch `bast-dauer`, Entwurf): wie GitHub Pages die Kartendaten ausliefert
-  # (gzip? auch große Dateien? Range-Anfragen?) – aus der Sandbox ist github.io nicht erreichbar.
-  # Die Probe des BASt-Adapters stand bis 23dce51 hier. Vor dem Merge entfernen.
-  pages_probe:
-    name: Probe GitHub Pages (Branch-Entwurf)
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/bast-dauer' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Kopfzeilen und übertragene Bytes
-        run: |
-          B="https://vizsim-lab.github.io/zaehlkarte"
-          for f in data/manifest.json data/index.json data/dauer/index.json data/dauer/tage/2025.json data/dauer/tage/2020.json data/dauer/0.json data/dauer/12.json; do
-            echo "== $f"
-            curl -s -o /dev/null -D - -H "Accept-Encoding: gzip, deflate, br, zstd" "$B/$f" | grep -i -E "^HTTP|content-encoding|content-type|content-length|accept-ranges|vary|x-cache" | tr -d '\r'
-            curl -s -o /dev/null -w "   übertragen mit gzip: %{size_download} Bytes\n" -H "Accept-Encoding: gzip" "$B/$f"
-            curl -s -o /dev/null -w "   übertragen ohne: %{size_download} Bytes\n" "$B/$f"
-          done
-          echo "== Range auf tage/2025.json"
-          curl -s -o /dev/null -D - -H "Range: bytes=0-99" "$B/data/dauer/tage/2025.json" | grep -i -E "^HTTP|content-range|content-length|content-encoding" | tr -d '\r'
-          echo "== Range mit gzip"
-          curl -s -o /dev/null -D - -H "Range: bytes=0-99" -H "Accept-Encoding: gzip" "$B/data/dauer/tage/2025.json" | grep -i -E "^HTTP|content-range|content-length|content-encoding" | tr -d '\r'
-          echo "== Binärdatei (PNG/ICO) mit gzip"
-          for f in favicon.ico logo.png icon.png; do curl -s -o /dev/null -D - -H "Accept-Encoding: gzip" "$B/$f" | grep -i -E "^HTTP|content-encoding|content-type" | tr -d '\r'; done
-
   deploy:
     name: Deploy (GitHub Pages)
     needs: web

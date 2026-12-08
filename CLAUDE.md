@@ -87,7 +87,7 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   `gruppen` = Bits von
   `g`, `dateien`, `kalender`, `standardtag`, `juengster`, `tageswerte_bis`, `gemeinden`,
   `quellen[].gruppen`/`zeitraeume`/`tageswerte`/`standardtag`/`lizenzen`), Aufbau von
-  `dauer/tage/JJJJ.json` und `dauer/NN.json` (Kopf von `pipeline/src/zaehlkarte/dauer/site.py`)
+  `dauer/tage/JJJJ_GRUPPE.json` und `dauer/NN.json` (Kopf von `pipeline/src/zaehlkarte/dauer/site.py`)
   – mitziehen: `js/data/dauer.js`, `js/ui/dauerdetail.js`, `tests/web/vertrag.spec.js` und die
   Fixtures `tests/web/fixtures/dauer/`, und die Vertragsversion erhöhen (`VERSION` in
   `dauer/site.py` = `DAUER_VERSION` in `js/data/dauer.js`): Bis „Dauerzählstellen bauen“ nach dem

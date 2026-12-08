@@ -172,12 +172,20 @@ test("dauer/index.json, Jahres- und Detaildateien haben die erwarteten Felder", 
     expect(liste.length).toBe(d.stellen.werte.length);
     expect(liste.every((x) => x === null || (x >= d.von && x <= d.bis))).toBe(true);
   }
-  const jahr = await (await request.get(`/data/${d.dateien.tage.replace("{jahr}", d.bis.slice(0, 4))}`)).json();
-  expect(Object.keys(jahr.werte).sort()).toEqual([...d.gruppen].sort());
-  for (const g of d.gruppen) expect(jahr.werte[g].length).toBe(d.stellen.werte.length);
-  const zeile = d.gruppen.map((g) => jahr.werte[g].find((x) => x)).find((x) => x);
-  expect(zeile.length).toBe(jahr.tage);
-  expect(zeile.every((v) => v == null || v > 0)).toBe(true); // nie 0 für „nicht vollständig“
+  // je Jahr und Gruppe eine Datei (Vertrag 6), `tage_gruppen` nennt sie
+  const jahrBis = d.bis.slice(0, 4);
+  expect(d.dateien.tage).toBe("dauer/tage/{jahr}_{gruppe}.json");
+  expect(Object.keys(d.tage_gruppen).sort()).toEqual(d.jahre.map(String).sort());
+  expect(d.tage_gruppen[jahrBis].length).toBeGreaterThan(0);
+  for (const g of d.tage_gruppen[jahrBis]) {
+    expect(d.gruppen).toContain(g);
+    const jahr = await (await request.get(`/data/${d.dateien.tage.replace("{jahr}", jahrBis).replace("{gruppe}", g)}`)).json();
+    expect(jahr.gruppe).toBe(g);
+    expect(jahr.werte.length).toBe(d.stellen.werte.length);
+    const zeile = jahr.werte.find((x) => x);
+    expect(zeile.length).toBe(jahr.tage);
+    expect(zeile.every((v) => v == null || v > 0)).toBe(true); // nie 0 für „nicht vollständig“
+  }
 
   // jüngster vollständig gezählter Schultag je Gruppe und Stelle: [Tag, Tagessumme] oder null –
   // im Zeitraum der Stelle, ein Schultag im Land ihrer Quelle, die Gruppe im Bit der Stelle

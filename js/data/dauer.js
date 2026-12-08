@@ -3,8 +3,9 @@
 //
 // REIN halten (kein DOM, kein window): tests/unit/dauer.test.js prüft es browserlos.
 // Daten aus public/data/dauer/ (pipeline/src/zaehlkarte/dauer/site.py): index.json beim
-// Umschalten (darin je Stelle der jüngste vollständig gezählte Schultag), tage/JJJJ.json erst,
-// wenn ein Tag gewählt ist, NN.json erst beim Klick.
+// Umschalten (darin je Stelle der jüngste vollständig gezählte Schultag), tage/JJJJ_GRUPPE.json
+// erst, wenn ein Tag gewählt ist – nur die Gruppen des gezeigten Themas (der CSV-Export holt alle),
+// NN.json erst beim Klick.
 //
 // Eine Tagessumme gibt es nur, wenn jede Stunde des Tages gezählt ist – null heißt „nicht
 // vollständig gezählt“, nie 0. Keine Mittelwerte, keine Hochrechnung: gezeigt wird ein Tag.
@@ -202,6 +203,30 @@ export function ausTageswert(d, s, g, iso) {
 }
 
 /** Tagessumme einer Stelle am Tag aus der Jahresdatei (null = nicht vollständig gezählt). */
+/**
+ * Jahresdateien für einen gewählten Tag (Vertrag 6: je Jahr und Gruppe eine Datei, `tage_gruppen`
+ * sagt, welche es gibt): die Pfade der `gruppen`, für die es im Jahr Werte gibt.
+ */
+export function tageDateien(d, jahr, gruppen) {
+  const da = d.tage_gruppen?.[String(jahr)] ?? [];
+  return gruppen.filter((g) => da.includes(g))
+    .map((g) => ({ gruppe: g, pfad: d.dateien.tage.replace("{jahr}", String(jahr)).replace("{gruppe}", g) }));
+}
+
+/** Die geladenen Dateien eines Jahres ({ jahr, tage, gruppe, werte }) -> { jahr, tage, werte: { gruppe: … } }. */
+export function jahrAusTeilen(jahr, teile) {
+  const werte = {};
+  let tage = null;
+  for (const teil of teile) {
+    werte[teil.gruppe] = teil.werte;
+    tage = teil.tage;
+  }
+  return { jahr: Number(jahr), tage, werte };
+}
+
+/** Die Gruppen eines Themas (Lkw/Schwerverkehr: beide Klassen der Detektoren). */
+export const gruppenDesThemas = (thema) => DAUER_THEMEN[thema]?.gruppen ?? [];
+
 export function wertAm(jahr, stelle, g, iso) {
   const reihe = jahr?.werte?.[g]?.[stelle.index];
   if (!reihe) return null;

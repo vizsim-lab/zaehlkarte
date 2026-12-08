@@ -5,6 +5,7 @@ import {
   DAUER_STUFEN, DAUER_THEMEN, amSelbenPunkt, ansichtDauer, ansichtJuengster, ausTageswert, csvDauer, csvDauerJuengster,
   entpackeDauer, featuresDauer, gruppeFuer, gruppenName, hatGruppe, hatThema, imJuengsten, kennzahlTextDauer,
   klassenDerQuellen, orteMitTageswerten, plusTage, quellenOhneTag, stundenAm, stundenDesTags, tagAusDetail, tagDerStelle,
+  gruppenDesThemas, jahrAusTeilen, tageDateien,
   tagImZeitraum, tageJeQuelle, tageZwischen, tagtyp, tagtypen, tagtypenGruppiert, themaFuerKommune, themaIn, themaVon, wertAm,
   zaehleDauer,
 } from "../../js/data/dauer.js";
@@ -13,7 +14,8 @@ import { standardZustand } from "../../js/data/modell.js";
 const INDEX = {
   version: 1,
   gruppen: ["kfz", "lkw"],
-  dateien: { tage: "dauer/tage/{jahr}.json", details: "dauer/{n}.json" },
+  dateien: { tage: "dauer/tage/{jahr}_{gruppe}.json", details: "dauer/{n}.json" },
+  tage_gruppen: { 2025: ["kfz", "lkw"] },
   von: "2024-12-30",
   bis: "2025-01-05",
   standardtag: "2025-01-03",
@@ -370,4 +372,16 @@ test("Tageswerte der Quelle: bis tageswerte_bis der Tageswert, danach die Summe 
   const detail = { von: "2025-01-01", tage: { kfz: [10, 20, 30] }, n: { kfz: [0, 0, 24] }, tageswerte_bis: { kfz: "2025-01-02" } };
   assert.deepEqual(tagAusDetail(detail, "kfz", "2025-01-02"), { wert: 20, stunden: 0, tw: true });
   assert.deepEqual(tagAusDetail(detail, "kfz", "2025-01-03"), { wert: 30, stunden: 24, tw: false });
+});
+
+test("Jahresdateien je Gruppe: nur die Gruppen des Themas, die es im Jahr gibt; Zusammenbau wie vorher", () => {
+  const d = entpackeDauer(INDEX);
+  assert.deepEqual(tageDateien(d, "2025", gruppenDesThemas("sv")), [{ gruppe: "lkw", pfad: "dauer/tage/2025_lkw.json" }]);
+  assert.deepEqual(tageDateien(d, 2025, ["kfz"]), [{ gruppe: "kfz", pfad: "dauer/tage/2025_kfz.json" }]);
+  assert.deepEqual(tageDateien(d, 2024, ["kfz"]), []); // kein Jahr ohne Datei
+  assert.deepEqual(gruppenDesThemas("kfz"), ["kfz"]);
+  const jahr = jahrAusTeilen("2025", [{ jahr: 2025, tage: 365, gruppe: "kfz", werte: [[1, 2], null] }]);
+  assert.deepEqual(jahr, { jahr: 2025, tage: 365, werte: { kfz: [[1, 2], null] } });
+  assert.equal(wertAm(jahr, { index: 0 }, "kfz", "2025-01-02"), 2);
+  assert.equal(wertAm(jahr, { index: 0 }, "lkw", "2025-01-02"), null); // nicht geladen: kein Wert
 });
