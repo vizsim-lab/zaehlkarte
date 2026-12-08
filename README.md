@@ -26,7 +26,8 @@ Verkehrsart auf einer Karte.
 - **Verkehrsmengen**: die Kennwerte, die Länder, die BASt und große Städte je Straßenabschnitt
   veröffentlichen (DTV, DTVw, 24-h-Mittel; übernommen aus [vizsim/svz](https://github.com/vizsim/svz)) –
   wie geliefert, mit Kennzahl und Jahr, in eigener Farbskala.
-- **Steckbrief je Kommune** (Klick auf ihren Punkt): was es dort gibt – je Familie und
+- **Steckbrief je Kommune** (Klick auf ihren Punkt; die Punkte zeigt das Häkchen „Datenlage je
+  Kommune“ in der Legende): was es dort gibt – je Familie und
   Verkehrsart mit Zeitraum und Umfang –, dazu die Datenlage: wo es solche Zählungen offen gibt, wo
   sie auf Anfrage herausgegeben wurden und wo eine Anfrage aussichtsreich ist, mit Belegen.
 - **Quellen im Ausschnitt** (Einstieg in der Legende): welche Quelle wo und für welchen Zeitraum

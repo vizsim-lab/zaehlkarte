@@ -9,7 +9,8 @@
 //   q  Quellen         bis November 2026 die gewählten Kurzzeit-Quellen – die Auswahl gibt es
 //                      nicht mehr, alte Links zeigen alle Quellen (im selben Ausschnitt)
 //   u  übertragene Lagen zeigen: 0 | 1
-//   dl Ebene Datenlage: 0 | 1
+//   dl Ebene Datenlage: 0 | 1 (fehlt: seit Dezember 2026 aus, vorher an – ältere Links ohne dl
+//                      zeigen sie darum nicht mehr; mit k= schaltet der Steckbrief sie ein)
 //   m  Kartenausschnitt zoom/lat/lon
 //   s  gewählte Stelle (id aus index.json bzw. dauer/index.json)
 //   k  Steckbrief einer Kommune: ihr Gemeinde- bzw. Kreisschlüssel (ags aus datenlage.json)

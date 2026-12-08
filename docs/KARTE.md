@@ -22,7 +22,25 @@ Auswertungen wie der Schulweg-Verdacht aus den Berliner Fußgängerzählungen st
 - Je Zählstelle alle Zählungen, der **Tagesgang** jeder Zählung, der Verlauf über die Jahre,
   die Rohdatei und die Lizenz; Download als CSV (nur Quellen mit Lizenz, siehe
   [Quellen ohne Lizenz](QUELLEN.md#quellen-ohne-lizenz)).
-- **Kommunen und ihr Steckbrief**: Die Punkte der Kommunen zeigen in beiden Ansichten, wie es
+- **Umschalter und Chips oben in der Legende**: die drei Familien als gleich breite Knöpfe
+  nebeneinander – in der schmalen Legende mit zweizeiligen Namen, getrennt an der Fuge
+  („Kurzzeit-/zählungen“; weiches Trennzeichen in `familie.*_chip`, `min-content`), auch fett
+  immer gleich, damit beim Umschalten nichts springt; ist die Reihe breit genug (Handy quer,
+  Tablet; Container-Abfrage ab 440 px), einzeilig. **Ganz leicht blau** ist jeder Chip, zu dem es
+  im sichtbaren Ausschnitt Daten gibt (`hat-daten`, im Tooltip „Im Kartenausschnitt vorhanden“):
+  die Familien und die Verkehrsarten der gewählten Familie, gleich, welcher Zeitraum oder Tag
+  gewählt ist – so sieht man in Hamburg, dass es dort Dauerzählstellen und Verkehrsmengen gibt,
+  auch wenn gerade die Kurzzeitzählungen gezeigt sind. Kurzzeitzählungen und Dauerzählstellen
+  zählen genau (`hatIn`, `js/data/quellen.js`); die Verkehrsmengen ohne ihre Kacheln grob über
+  den Umriss ihrer Quellen und genau über die Zählstellen (`mengenIn`), sind sie gewählt, je
+  Verkehrsart aus den geladenen Kacheln (`mengenThemenIn`). Dafür lädt die Karte die Indizes der
+  Dauerzählstellen und der Verkehrsmengen kurz nach dem Start im Hintergrund (zusammen rund
+  0,5 MB gepackt); nachgesehen wird nach jeder Bewegung, sobald die Karte steht.
+- **Kommunen und ihr Steckbrief** (**Datenlage je Kommune**, anfangs aus: ein Häkchen in der
+  Legende schaltet sie ein, Permalink `dl=1`; die Stände mit ihren Zählern stehen erst dann da;
+  bei den Verkehrsmengen fehlt sie ganz, weil sie nur die beiden anderen Familien kennt; ein
+  Steckbrief, etwa aus einem Link mit `k=`, schaltet sie ein): Die Punkte der Kommunen zeigen in
+  beiden Ansichten, wie es
   dort steht – blau, sobald Zählungen einer Familie in der Karte sind, sonst grün (offen oder auf
   Anfrage herausgegeben), orange (eine Anfrage ist aussichtsreich) oder grau. Ein Klick öffnet
   den **Steckbrief**: für beide Familien je Verkehrsart eine Zeile mit Zeitstrahl und Umfang –

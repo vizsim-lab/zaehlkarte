@@ -23,7 +23,7 @@ import {
   ansichtDauer, ansichtJuengster, csvDauer, csvDauerJuengster, entpackeDauer, featuresDauer, gruppenDesThemas, imJuengsten,
   tagDerStelle, tagImZeitraum, tageJeQuelle, themaFuerKommune, themaIn, zaehleDauer,
 } from "./js/data/dauer.js";
-import { entpackeMengen, themaIn as mengenThemaIn } from "./js/data/mengen.js";
+import { entpackeMengen, mengenIn, mengenThemenIn, themaIn as mengenThemaIn } from "./js/data/mengen.js";
 import { addBasemapTerrain } from "./js/map/basemapTerrain.js";
 import {
   MENGEN_EBENEN, bindeHover, fuegeEbenenHinzu, fuegeMengenHinzu, hebeHervor, setzeAuswahl, setzeAuswahlForm,
@@ -237,24 +237,51 @@ async function start() {
     if (q.umriss) karte.fitBounds(q.umriss, { padding: platz.rand(), maxZoom: 14, duration: 700 });
   }
 
-  async function holeDauer() {
-    if (!dauer) {
-      dauer = entpackeDauer(await ladeDauer());
-      zustand.dthema = themaIn(dauer, zustand.dthema);
-      legende.setzeDauer({ da: true, d: dauer });
-    }
-    return dauer;
+  // Dauerzählstellen und Verkehrsmengen laden: je einmal, auch wenn Umschalten und das Laden im
+  // Hintergrund (unten) zugleich fragen; nach einem Fehler beim nächsten Mal wieder
+  let dauerLaedt = null;
+  let mengenLaedt = null;
+  function holeDauer() {
+    dauerLaedt ??= (async () => {
+      if (!dauer) {
+        dauer = entpackeDauer(await ladeDauer());
+        zustand.dthema = themaIn(dauer, zustand.dthema);
+        legende.setzeDauer({ da: true, d: dauer });
+      }
+      return dauer;
+    })().catch((err) => { dauerLaedt = null; throw err; });
+    return dauerLaedt;
   }
 
-  async function holeMengen() {
-    if (!mengen) {
-      const m = entpackeMengen(await ladeMengen());
-      fuegeMengenHinzu(karte, mengenUrl(m.datei), m.punkte);
-      mengen = m;
-      zustand.vthema = mengenThemaIn(zustand.vthema);
-      legende.setzeMengen({ da: true, m });
+  function holeMengen() {
+    mengenLaedt ??= (async () => {
+      if (!mengen) {
+        const m = entpackeMengen(await ladeMengen());
+        fuegeMengenHinzu(karte, mengenUrl(m.datei), m.punkte);
+        mengen = m;
+        zustand.vthema = mengenThemaIn(zustand.vthema);
+        legende.setzeMengen({ da: true, m });
+      }
+      return mengen;
+    })().catch((err) => { mengenLaedt = null; throw err; });
+    return mengenLaedt;
+  }
+
+  /**
+   * Was es im sichtbaren Ausschnitt gibt – die Legende färbt die Chips dazu ganz leicht blau:
+   * Kurzzeitzählungen und Dauerzählstellen genau (Stellen), die Verkehrsmengen ohne Kacheln grob
+   * (Umriss der Quellen, Zählstellen genau); sind sie gewählt, je Verkehrsart aus den geladenen Kacheln.
+   */
+  function vorhandenNeu() {
+    const a = sichtbarerAusschnitt();
+    const x = quellen.vorhanden(a);
+    if (mengen) {
+      x.familien.v = mengenIn(mengen, a);
+      if (zustand.familie === "v") {
+        x.themen = mengenThemenIn([...karte.querySourceFeatures("mengen", { sourceLayer: "linien" }), ...mengen.punkte.features], a);
+      }
     }
-    return mengen;
+    legende.setzeVorhanden(x);
   }
 
   async function familieWechseln(f) {
@@ -301,7 +328,8 @@ async function start() {
   async function zeichne() {
     const nr = ++zeichneNr;
     setzeFamilie(karte, zustand.familie);
-    setzeDatenlage(karte, zustand.datenlage);
+    // die Datenlage kennt nur Kurzzeitzählungen und Dauerzählstellen: bei den Verkehrsmengen nie
+    setzeDatenlage(karte, zustand.datenlage && zustand.familie !== "v");
     if (zustand.familie === "v" && mengen) {
       // die Werte stehen in den Kacheln: nur Stil und Legende
       setzeMengenThema(karte, zustand.vthema);
@@ -337,6 +365,7 @@ async function start() {
     }
     kommune.markiere();
     legende.setzeEinstieg(quellen.zahlen());
+    vorhandenNeu();
     legende.setzeFokus(zustand.fokus ? quellen.name(zustand.familie, zustand.fokus) : null);
     quellen.zeichne();
     merkeLink();
@@ -398,6 +427,12 @@ async function start() {
     setzeAuswahlForm(karte, null);
     setzeAuswahl(karte, null);
     if (!kommune.zeige(ags)) return;
+    // der Steckbrief gehört zur Datenlage: ihre Ebene dazu einschalten (sie ist anfangs aus)
+    if (!zustand.datenlage) {
+      zustand.datenlage = true;
+      setzeDatenlage(karte, zustand.familie !== "v");
+      legende.zeichne();
+    }
     platz.waehle(datenlage.features.find((f) => f.properties.ags === ags)?.geometry.coordinates ?? null);
     merkeLink();
   }
@@ -495,10 +530,20 @@ async function start() {
   addNavigationControl(karte);
   beschrifteSteuerung();
   setupMobileLayout();
-  // Dauerzählstellen und Verkehrsmengen: nur nachsehen, ob es sie gibt; geladen wird beim
-  // Umschalten (oder f=d bzw. f=v)
-  gibtDauer().then((da) => { if (!dauer) legende.setzeDauer({ da }); });
-  gibtMengen().then((da) => { if (!mengen) legende.setzeMengen({ da }); });
+  // Dauerzählstellen und Verkehrsmengen: nachsehen, ob es sie gibt; geladen wird beim Umschalten
+  // (oder f=d bzw. f=v) – und kurz nach dem Start im Hintergrund, damit die Legende zeigen kann,
+  // was es im Ausschnitt gibt. Fehler dort bleiben still; beim Umschalten meldet sie die Legende.
+  const dauerDa = gibtDauer();
+  const mengenDa = gibtMengen();
+  dauerDa.then((da) => { if (!dauer) legende.setzeDauer({ da }); });
+  mengenDa.then((da) => { if (!mengen) legende.setzeMengen({ da }); });
+  setTimeout(() => {
+    for (const [da, hole] of [[dauerDa, holeDauer], [mengenDa, holeMengen]]) {
+      da.then((ja) => (ja ? hole() : null)).then(() => vorhandenNeu()).catch(() => {});
+    }
+  }, 1500);
+  // Ausschnitt geändert, Kacheln geladen: neu nachsehen, was es dort gibt
+  karte.on("idle", () => vorhandenNeu());
   if (zustand.familie === "d" || zustand.familie === "v") {
     try {
       await (zustand.familie === "d" ? holeDauer() : holeMengen());

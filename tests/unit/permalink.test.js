@@ -42,9 +42,10 @@ test("Hin und zurück", () => {
   z.jahre = [2010, 2020];
   z.tage = new Set(["s"]);
   z.uebertragen = false;
-  z.datenlage = false;
+  z.datenlage = true; // anfangs aus (seit Dezember 2026), eingeschaltet steht dl=1 im Link
   const hash = kodiere(z, std(), { zoom: 12, lat: 52.52, lon: 13.4 }, "berlin:K10921");
   assert.match(hash, /t=rad\.anteil/);
+  assert.match(hash, /dl=1/);
   const { zustand, karte, stelle } = dekodiere(`#${hash}`, std());
   assert.equal(zustand.thema, "rad");
   assert.equal(zustand.modus.rad, "anteil");
@@ -52,7 +53,10 @@ test("Hin und zurück", () => {
   assert.deepEqual(zustand.jahre, [2010, 2020]);
   assert.deepEqual([...zustand.tage], ["s"]);
   assert.equal(zustand.uebertragen, false);
-  assert.equal(zustand.datenlage, false);
+  assert.equal(zustand.datenlage, true);
+  // ohne dl aus, dl=0 (ältere Links) ebenso
+  assert.equal(dekodiere("#t=kfz.menge", std()).zustand.datenlage, false);
+  assert.equal(dekodiere("#dl=0", std()).zustand.datenlage, false);
   assert.deepEqual(karte, { zoom: 12, lat: 52.52, lon: 13.4 });
   assert.equal(stelle, "berlin:K10921");
 });

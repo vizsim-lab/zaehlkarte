@@ -80,7 +80,8 @@ Diese Datei = die Regeln, die in jeder Session gelten.
   in_karte, offen, geliefert, kandidat, ohne_lizenz, aggregiert, nur_karte, abgelehnt,
   nichts_offen). Kommunen, von denen nur Dauerzählstellen bekannt sind, haben keinen Block
   `kurzzeit:`. Die Karte zeigt alle Kommunen in beiden Ansichten, gefärbt nach dem besten Stand
-  beider Familien; der Steckbrief (Klick, `js/ui/kommune.js`) zeigt je Familie und Verkehrsart,
+  beider Familien (Ebene „Datenlage je Kommune“: anfangs aus, `dl=1` bzw. ein Steckbrief schaltet
+  sie ein; bei den Verkehrsmengen nie); der Steckbrief (Klick, `js/ui/kommune.js`) zeigt je Familie und Verkehrsart,
   was in der Karte ist – welche Stellen zu einer Kommune gehören, regelt `js/data/kommune.js`. Kontakte nur als
   Funktionsadressen (keine Namen einzelner Beschäftigter), aus der FragDenStaat-Behördendatenbank;
   die Anfragevorlage (`anfrage_vorlage.yaml`) ist für alle gleich – nur die angefragte Stelle ist

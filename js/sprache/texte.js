@@ -31,6 +31,7 @@ export const TEXTE = {
     "legende.arten": "Kfz · Rad · Fuß",
     "legende.info": "Drei Familien: Kurzzeitzählungen an Knotenpunkten und Querschnitten (von Hand, per Video oder mit Messgeräten), Dauerzählstellen (fest eingebaute Zähler, Stunden- und Tageswerte über Jahre) – gleich, wer zählt – und Verkehrsmengen: die Kennwerte der Quellen (DTV, DTVw, 24-h-Mittel), meist hochgerechnet, auf einer eigenen Farbskala. Die Karte rechnet nichts davon selbst. Quellen und Lizenzen unten.",
     "legende.klappen": "Legende ein-/ausklappen",
+    "legende.im_ausschnitt": "Im Kartenausschnitt vorhanden",
 
     "thema.titel": "Verkehrsart",
     "thema.sv_tip": "Lkw über 3,5 t, Lastzüge und Busse (wie die Quelle sie zählt)",
@@ -270,6 +271,11 @@ export const TEXTE = {
     "familie.titel": "Zählungen",
     "familie.k": "Kurzzeitzählungen",
     "familie.d": "Dauerzählstellen",
+    // Namen auf den drei Knöpfen der Legende: weiches Trennzeichen an der Fuge – in der schmalen
+    // Legende brechen sie dort in zwei Zeilen (style.css, „Familie“)
+    "familie.k_chip": "Kurzzeit\u00ADzählungen",
+    "familie.d_chip": "Dauer\u00ADzählstellen",
+    "familie.v_chip": "Verkehrs\u00ADmengen",
     "familie.k_tip": "Einzelne Zähltage an Knotenpunkten und Querschnitten",
     "familie.d_tip": "Fest eingebaute Zähler: Tagessummen über Jahre, Stundenwerte der jüngsten 12 Monate",
     "familie.d_fehlt": "Dauerzählstellen sind gerade nicht verfügbar ({fehler}).",
@@ -404,6 +410,7 @@ export const TEXTE = {
     "legende.arten": "Vehicles · Bikes · Pedestrians",
     "legende.info": "Three families: short-term counts at junctions and cross-sections (by hand, on video or with counting devices), permanent counters (permanently installed, hourly and daily values over years) – whoever counts – and traffic volumes: the sources' figures (AADT, weekday ADT, 24-h mean), mostly extrapolated, on a colour scale of their own. The map calculates none of them itself. Sources and licences below.",
     "legende.klappen": "Expand or collapse the legend",
+    "legende.im_ausschnitt": "Available in the current map view",
 
     "thema.titel": "Mode",
     "thema.sv_tip": "Trucks over 3.5 t, articulated lorries and buses (as the source counts them)",
@@ -643,6 +650,10 @@ export const TEXTE = {
     "familie.titel": "Counts",
     "familie.k": "Short-term counts",
     "familie.d": "Permanent counters",
+    // geschützter Bindestrich: „Short-term“ bricht nicht, nur an der Lücke
+    "familie.k_chip": "Short\u2011term counts",
+    "familie.d_chip": "Permanent counters",
+    "familie.v_chip": "Traffic volumes",
     "familie.k_tip": "Single count days at junctions and cross-sections",
     "familie.d_tip": "Permanently installed counters: daily totals over years, hourly values for the latest 12 months",
     "familie.d_fehlt": "Permanent counters are not available right now ({fehler}).",

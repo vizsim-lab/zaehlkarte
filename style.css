@@ -1020,6 +1020,10 @@ body {
 .legend-chips--klein .legend-chip { font-size: 11px; padding: 3px 8px; }
 .legend-chip:hover { background: #e9ecf1; }
 .legend-chip.is-active { border-color: var(--ui-accent); background: rgba(29, 78, 216, .12); color: var(--ui-text-strong); font-weight: 600; }
+/* Im Kartenausschnitt gibt es Daten dazu (js/ui/legende.js, zeigeVorhanden): ganz leicht blau –
+   schwächer als der gewählte Chip (Akzentrand, kräftigerer Grund, fett) */
+.legend-chip.hat-daten:not(.is-active):not(:disabled) { border-color: rgba(29, 78, 216, .32); background: rgba(29, 78, 216, .05); }
+.legend-chip.hat-daten:not(.is-active):not(:disabled):hover { background: rgba(29, 78, 216, .1); }
 .legend-chip:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 
 /* Seitenleiste der Dauerzählstellen: Stellen am selben Punkt (Richtungen eines Sensors) */
@@ -1198,8 +1202,22 @@ body {
 .detail-verlauf .detail-abschnitt { margin-top: 2px; }
 
 /* ───── Familie und Tag der Dauerzählstellen (js/ui/legende.js) ───── */
-.legend-chips--familie { flex-wrap: wrap; }
-.legend-chips--familie .legend-chip { flex: 1 1 auto; text-align: center; }
+/* Familie: drei gleich breite Knöpfe nebeneinander. In der schmalen Legende (320 px) passen die
+   langen Namen nicht in eine Zeile: Sie brechen immer an der Fuge (weiches Trennzeichen in
+   familie.*_chip; `min-content` = so schmal wie das längste Stück), auch fett gesetzt – so springt
+   beim Umschalten nichts. Wo die Reihe breit genug ist (Handy quer, Tablet), stehen sie einzeilig. */
+.legend-chips--familie {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px;
+  container-type: inline-size;
+}
+.legend-chips--familie .legend-chip {
+  display: flex; align-items: center; justify-content: center;
+  padding: 5px 6px; border-radius: 10px; text-align: center; line-height: 1.2;
+}
+.legend-chips--familie .chip-name { width: min-content; hyphens: manual; }
+@container (min-width: 440px) {
+  .legend-chips--familie .chip-name { width: auto; white-space: nowrap; }
+}
 .legend-chip:disabled { opacity: .45; cursor: not-allowed; }
 .legend-chip[hidden] { display: none; }
 .dauer-tag { margin: 2px 0 6px; }

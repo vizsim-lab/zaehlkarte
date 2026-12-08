@@ -6,7 +6,7 @@
 // der Karte auf; ein Klick zeigt nur diese Quelle (Fokus, Permalink qf=) und zoomt auf ihre Stellen,
 // ein zweiter wieder alle. Was die Karte daraus macht, entscheidet main.js; gerechnet wird in
 // js/data/quellen.js (rein). Texte aus den Daten (Namen, Art, Träger) nur über esc(), lang="de".
-import { imAusschnitt, kommunenJeQuelle, naechste, vorratDauer, vorratKurzzeit } from "../data/quellen.js";
+import { hatIn, imAusschnitt, kommunenJeQuelle, naechste, vorratDauer, vorratKurzzeit } from "../data/quellen.js";
 import { DAUER_THEMEN, zeitraumText } from "../data/dauer.js";
 import { THEMEN } from "../data/modell.js";
 import { anzahl, datum, t, zahl } from "../sprache/texte.js";
@@ -67,6 +67,21 @@ export function erstelleQuellen({
     if (!v) return null;
     const a = imAusschnitt(v, gibAusschnitt());
     return { quellen: a.drin.length, stellen: a.stellen };
+  }
+
+  /** Was es im Ausschnitt `a` gibt – für die Legende (Chips ganz leicht blau): je Zählart
+   *  (Kurzzeitzählungen; Dauerzählstellen, sobald geladen) und je Verkehrsart der gewählten Zählart
+   *  (k oder d), gleich, welcher Zeitraum gewählt ist. Die Verkehrsmengen ergänzt main.js. */
+  function vorhanden(a) {
+    const z = gibZustand();
+    const familien = { k: hatIn(vorrat("k", null), a) };
+    const vd = vorrat("d", null);
+    if (vd) familien.d = hatIn(vd, a);
+    const themen = {};
+    if (z.familie === "k" || (z.familie === "d" && vd)) {
+      for (const th of Object.keys(z.familie === "d" ? DAUER_THEMEN : THEMEN)) themen[th] = hatIn(vorrat(z.familie, th), a);
+    }
+    return { familien, themen };
   }
 
   /** Verkehrsart der gewählten Zählart, in der eine Quelle Stellen hat – die gewählte, wenn sie
@@ -291,7 +306,7 @@ export function erstelleQuellen({
   }
 
   return {
-    zeige, schliesse, zeichne, zahlen, name, themaFuer, ausschnittGeaendert,
+    zeige, schliesse, zeichne, zahlen, vorhanden, name, themaFuer, ausschnittGeaendert,
     get offen() { return !el.hidden; },
   };
 }

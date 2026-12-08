@@ -78,6 +78,7 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
   let tagJetzt = null; // gezeigter Tag der Dauerzählstellen
   let mengen = null; // entpackte mengen/index.json, sobald geladen
   let mengenDa = false; // gibt es Verkehrsmengen (HEAD auf mengen/index.json)?
+  let vorhanden = null; // was es im Ausschnitt gibt (main.js): { familien: {k, d, v}, themen: {…} }
 
   // Ein-/Ausklappen: Wurzel und Abschnitte (Zustand als Klasse, CSS entscheidet)
   legende.addEventListener("click", (e) => {
@@ -176,6 +177,7 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
   });
   $("toggle-datenlage").addEventListener("change", (e) => {
     zustand.datenlage = e.target.checked;
+    zeichne(); // die Stände auf- bzw. zuklappen – in jeder Zählart
     geaendert();
   });
 
@@ -230,6 +232,28 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
     }).join("");
   }
 
+  /**
+   * Chips, zu denen es im Ausschnitt Daten gibt (Zählart, Verkehrsart der gewählten Zählart): ganz
+   * leicht blau (`hat-daten`, style.css), im Tooltip „Im Kartenausschnitt vorhanden“. Der Tooltip
+   * baut sich aus dem Schlüssel in data-i18n-attr neu auf – so bleibt er nach dem Sprachwechsel richtig.
+   */
+  function zeigeVorhanden() {
+    const setze = (b, da) => {
+      b.classList.toggle("hat-daten", da);
+      const schluessel = /(?:^|;)title:([^;]+)/.exec(b.dataset.i18nAttr ?? "")?.[1];
+      const titel = [schluessel ? t(schluessel) : "", da ? t("legende.im_ausschnitt") : ""].filter(Boolean).join("\n");
+      if (titel) b.title = titel; else b.removeAttribute("title");
+    };
+    $("familie-chips").querySelectorAll("[data-familie]").forEach((b) => setze(b, !b.disabled && Boolean(vorhanden?.familien?.[b.dataset.familie])));
+    $("thema-chips").querySelectorAll("[data-thema]").forEach((b) => setze(b, Boolean(vorhanden?.themen?.[b.dataset.thema])));
+  }
+
+  /** Was es im Ausschnitt gibt (main.js, nach jeder Bewegung der Karte und jedem Umschalten). */
+  function setzeVorhanden(x) {
+    vorhanden = x;
+    zeigeVorhanden();
+  }
+
   /** Statische Teile nach Zustand (Chips, Regler, Häkchen). */
   function zeichne() {
     const d = zustand.familie === "d";
@@ -271,7 +295,13 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
     knopf.setAttribute("aria-label", t(label));
     knopf.dataset.i18nAttr = `aria-label:${label};title:${titel}`;
     zeichneDatenlage();
+    // Datenlage je Kommune: nur die Zeile mit dem Häkchen, die Stände erst, wenn sie an ist; bei
+    // den Verkehrsmengen gar nicht (sie kennt nur Kurzzeitzählungen und Dauerzählstellen)
     $("toggle-datenlage").checked = zustand.datenlage;
+    legende.querySelector('[data-section="datenlage"]').hidden = v;
+    $("datenlage-legende").hidden = !zustand.datenlage;
+    $("datenlage-hinweis").hidden = !zustand.datenlage;
+    zeigeVorhanden();
     if (d || v) {
       setzeChips($("thema-chips"), "thema", d ? zustand.dthema : zustand.vthema);
       $("modus-chips").hidden = true;
@@ -483,7 +513,7 @@ export function erstelleLegende({ manifest, daten, zustand, geaendert, datenlage
   uebersetze();
   return {
     zeichne, zeichneKlassen, zeichneDauer, setzeDauer, zeichneMengen, setzeMengen, zoomGeaendert,
-    setzeEinstieg, setzeFokus, hinweis,
+    setzeEinstieg, setzeFokus, setzeVorhanden, hinweis,
     uebersetze() { uebersetze(); zeichneQuellenDauer(); zeichneQuellenMengen(); },
   };
 }

@@ -65,7 +65,7 @@ export function standardZustand(jahre, quellen) {
     tage: new Set(Object.keys(TAGE)),
     quellen: new Set(quellen),
     uebertragen: true,
-    datenlage: true,
+    datenlage: false, // Datenlage je Kommune: aus, bis man sie einschaltet (dl=1) oder einen Steckbrief öffnet
     familie: "k", // k Kurzzeitzählungen | d Dauerzählstellen (js/data/dauer.js) | v Verkehrsmengen (js/data/mengen.js)
     dthema: "kfz", // Verkehrsart der Dauerzählstellen
     vthema: "kfz", // Verkehrsart der Verkehrsmengen (kfz | sv)

@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   MENGEN_FARBEN, MENGEN_GRAU, MENGEN_STUFEN, MENGEN_VERSION, abweichendeKennzahlen, anzahlObjekte, breite, entpackeMengen,
-  farbe, istModell, jahrText, kennzahlMitJahr, kennzahlZeile, legendenZeilen, modellQuellen, punkteAlsGeojson, reihenfolge,
-  svName, themaIn, titel, werteZeilen, zoomAlle,
+  farbe, istModell, jahrText, kennzahlMitJahr, kennzahlZeile, legendenZeilen, mengenIn, mengenThemenIn, modellQuellen,
+  punkteAlsGeojson, reihenfolge, svName, themaIn, titel, werteZeilen, zoomAlle,
 } from "../../js/data/mengen.js";
 import { setzeSprache } from "../../js/sprache/texte.js";
 
@@ -128,4 +128,22 @@ test("Modellwerte: an jedem Wert „Modellwert“, die Legende nennt die Quellen
   setzeSprache("en");
   assert.equal(kennzahlZeile({ k: "DTV", j: 2019 }, modell), "AADT 2019 · model value");
   setzeSprache("de");
+});
+
+test("Im Ausschnitt: Abschnitte grob über den Umriss der Quelle, Zählstellen genau, Verkehrsarten aus den Objekten", () => {
+  const punkt = (lon, lat, p) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: p });
+  const m = {
+    quellen: [{ linien: 10, bbox: [13.3, 52.4, 13.5, 52.6] }, { linien: 0, bbox: [5.9, 47.3, 15.0, 54.9] }],
+    punkte: { features: [punkt(10.0, 53.55, { kfz: 61000, sv: 9000 })] },
+  };
+  assert.equal(mengenIn(m, [[13.35, 52.45], [13.45, 52.55]]), true); // Umriss einer Quelle mit Linien
+  assert.equal(mengenIn(m, [[9.9, 53.5], [10.1, 53.6]]), true); // Zählstelle
+  assert.equal(mengenIn(m, [[7.0, 50.0], [7.1, 50.1]]), false); // nur im Umriss einer Quelle ohne Linien
+  assert.equal(mengenIn(null, [[7.0, 50.0], [7.1, 50.1]]), false);
+  const linie = (p, coords) => ({ type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: p });
+  const a = [[13.39, 52.50], [13.42, 52.53]];
+  assert.deepEqual(mengenThemenIn([linie({ kfz: 25000 }, [[13.40, 52.52], [13.41, 52.52]])], a), { kfz: true, sv: false });
+  assert.deepEqual(mengenThemenIn([linie({ kfz: 25000, sv: 2000 }, [[13.40, 52.52], [13.41, 52.52]])], a), { kfz: true, sv: true });
+  assert.deepEqual(mengenThemenIn([linie({ kfz: 25000, sv: 2000 }, [[10.0, 53.5], [10.1, 53.5]])], a), { kfz: false, sv: false });
+  assert.deepEqual(mengenThemenIn([punkt(13.40, 52.51, { svp: 7.5 })], a), { kfz: false, sv: false }); // nur ein Anteil
 });

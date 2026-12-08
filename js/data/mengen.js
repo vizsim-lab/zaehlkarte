@@ -49,6 +49,33 @@ export const MENGEN_THEMEN = {
 };
 export const KENNZAHLEN = ["DTV", "DTVw", "24h"];
 
+const imAusschnitt = ([lon, lat], a) => lon >= a[0][0] && lon <= a[1][0] && lat >= a[0][1] && lat <= a[1][1];
+
+/** Gibt es im Ausschnitt [[West, Süd], [Ost, Nord]] Verkehrsmengen? Ohne die Kacheln zu laden:
+ *  Abschnitte grob über den Umriss ihrer Quelle (`bbox`), Zählstellen genau. Für die Legende. */
+export function mengenIn(m, a) {
+  if (!m) return false;
+  const schneidet = (b) => b[0] <= a[1][0] && b[2] >= a[0][0] && b[1] <= a[1][1] && b[3] >= a[0][1];
+  return m.quellen.some((q) => q.linien > 0 && q.bbox && schneidet(q.bbox))
+    || m.punkte.features.some((f) => imAusschnitt(f.geometry.coordinates, a));
+}
+
+/** Welche Verkehrsarten (MENGEN_THEMEN) haben im Ausschnitt einen Wert? `objekte`: Abschnitte aus
+ *  den geladenen Kacheln und Zählstellen (GeoJSON, Eigenschaften wie in den Kacheln) – ein
+ *  Abschnitt zählt, wenn eine seiner Ecken im Ausschnitt liegt. */
+export function mengenThemenIn(objekte, a) {
+  const da = Object.fromEntries(Object.keys(MENGEN_THEMEN).map((th) => [th, false]));
+  const ecken = (g) => (g.type === "Point" ? [g.coordinates] : g.type === "LineString" ? g.coordinates
+    : g.type === "MultiLineString" ? g.coordinates.flat() : []);
+  for (const f of objekte) {
+    const offen = Object.entries(MENGEN_THEMEN).filter(([th, x]) => !da[th] && f.properties?.[x.feld] != null);
+    if (!offen.length || !f.geometry || !ecken(f.geometry).some((p) => imAusschnitt(p, a))) continue;
+    for (const [th] of offen) da[th] = true;
+    if (Object.values(da).every(Boolean)) break;
+  }
+  return da;
+}
+
 /** mengen/index.json -> Quellen mit ihrer Nummer in den Daten (`q`), Code -> Quelle, und die
  *  Zählstellen als GeoJSON (Eigenschaften wie in den Kacheln, dazu `z`: ab welchem Zoom). */
 export function entpackeMengen(index) {

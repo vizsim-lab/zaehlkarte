@@ -3,30 +3,8 @@
 // Wert, eine ohne, eine Zählstelle (Bund, ohne Lizenz), ein Abschnitt einer Stadt (24-h-Mittel) und
 // einer mit Modellwerten (Anteil des Schwerverkehrs an Werktagen).
 // Die Kacheln liest MapLibre über pmtiles:// mit Range-Anfragen – die Route antwortet mit 206.
-import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { oeffne, zahl } from "./helpers.js";
-
-const FIXTURES = new URL("./fixtures/mengen/", import.meta.url);
-const INDEX = readFileSync(new URL("index.json", FIXTURES));
-const KACHELN = readFileSync(new URL("mengen.pmtiles", FIXTURES));
-
-async function mitMengen(page) {
-  await page.route(/\/data\/mengen\/index\.json$/, (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: INDEX }));
-  await page.route(/\/data\/mengen\/mengen\.pmtiles$/, (route) => {
-    const bereich = /bytes=(\d+)-(\d+)/.exec(route.request().headers().range ?? "");
-    if (!bereich) return route.fulfill({ status: 200, body: KACHELN });
-    const von = Number(bereich[1]);
-    const bis = Math.min(Number(bereich[2]), KACHELN.length - 1);
-    return route.fulfill({
-      status: 206,
-      body: KACHELN.subarray(von, bis + 1),
-      headers: { "content-range": `bytes ${von}-${bis}/${KACHELN.length}`, "accept-ranges": "bytes",
-        "content-type": "application/octet-stream" },
-    });
-  });
-}
+import { mengenAusFixtures as mitMengen, oeffne, zahl } from "./helpers.js";
 
 /** Bildschirmpunkt eines Orts, nachdem die Karte dort steht und fertig gezeichnet hat (steht sie
  *  schon still, käme „idle“ nie – darum neu zeichnen lassen). */
