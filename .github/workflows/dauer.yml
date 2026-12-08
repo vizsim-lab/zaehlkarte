@@ -59,15 +59,20 @@
 # Vorschau (Lauf von Hand auf einem anderen Branch als main, Dezember 2026): Der Lauf liest das
 # Gedächtnis nur, legt nichts ins Gedächtnis und nichts ins Release `dauerzaehlstellen`, sondern
 # das Asset ins Vorab-Release `vorschau-<branch>`, und liefert die Seite nicht neu aus – die
-# Vorschau-Seite (eigenes Repo, docs/ENTWICKLUNG.md, „Vorschau“) holt es von dort. `ohne` lässt
-# Quellen weg, etwa solange eine nicht antwortet (nur in der Vorschau).
+# Vorschau-Seite (eigenes Repo, docs/ENTWICKLUNG.md, „Vorschau“) holt es von dort.
+#
+# Quellen weglassen (`ohne`, nur bei einem Lauf von Hand): in einer Vorschau nach Bedarf; auf main
+# nur auf Beschluss der Projektleitung – etwa wenn eine Quelle nicht antwortet und keine
+# Stammdaten im Gedächtnis hat (Hamburg, 08.12.2026). Sie fehlt dann in der Karte, bis ein Lauf
+# sie wieder baut; ihr Gedächtnis bleibt (der Abruf läuft weiter, `ablegen` ersetzt nie mit
+# weniger). Der Bericht im Release nennt sie („WEGGELASSEN“).
 name: Dauerzählstellen bauen
 
 on:
   workflow_dispatch:
     inputs:
       ohne:
-        description: "Nur Vorschau (nicht main): diese Quellen weglassen, mit Komma getrennt (etwa hamburg_kfz,hamburg_rad)"
+        description: "Diese Quellen weglassen, mit Komma getrennt (etwa hamburg_kfz,hamburg_rad) – auf main nur auf Beschluss der Projektleitung"
         required: false
         default: ""
   schedule:
@@ -88,7 +93,7 @@ concurrency:
 env:
   # Ziel des Assets: auf main das Release der Seite, sonst das Vorab-Release der Vorschau
   RELEASE: ${{ github.ref == 'refs/heads/main' && 'dauerzaehlstellen' || format('vorschau-{0}', github.ref_name) }}
-  OHNE: ${{ github.ref != 'refs/heads/main' && inputs.ohne || '' }}
+  OHNE: ${{ inputs.ohne || '' }}  # nur bei einem Lauf von Hand
 
 defaults:
   run:

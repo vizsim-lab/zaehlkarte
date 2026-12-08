@@ -141,7 +141,7 @@ def test_site_ohne_quelle(monkeypatch, tmp_path):
     monkeypatch.setattr(bau.site_, "statistik", lambda g: [])
     _, zeilen = bau.site(ohne=["hamburg_kfz", "hamburg_rad"])
     assert "hamburg_kfz" not in gelesen_mit["nur"] and "berlin_viz" in gelesen_mit["nur"]
-    assert zeilen[0] == "WEGGELASSEN (Vorschau): hamburg_kfz, hamburg_rad"
+    assert zeilen[0] == "WEGGELASSEN (von Hand): hamburg_kfz, hamburg_rad"
     with pytest.raises(ValueError, match="unbekannte"):
         bau.site(ohne=["gibt_es_nicht"])
     bau.site()

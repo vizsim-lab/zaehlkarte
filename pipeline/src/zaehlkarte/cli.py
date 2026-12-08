@@ -168,7 +168,7 @@ def dauer_frische(
 def dauer_site(
     datum: Datum = None,
     ohne: Annotated[str | None, typer.Option(
-        help="diese Quellen weglassen, mit Komma getrennt – nur für Vorschauen")] = None,
+        help="diese Quellen weglassen, mit Komma getrennt (main: nur auf Beschluss)")] = None,
 ) -> None:
     """Kartendaten der Dauerzählstellen nach public/data/dauer/ schreiben."""
     from zaehlkarte.dauer import bau

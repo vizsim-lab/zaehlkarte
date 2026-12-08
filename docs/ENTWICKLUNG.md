@@ -106,7 +106,11 @@ Eigene Dauerzählstellen für einen Branch: „Dauerzählstellen bauen“ von Ha
 starten. Auf einem anderen Branch als `main` liest der Lauf das Gedächtnis nur, legt das Asset
 ins Vorab-Release `vorschau-<branch>` statt ins Release `dauerzaehlstellen`, liefert die Seite
 nicht neu aus und prüft weder Frische noch Kalender; er hat eine eigene Concurrency-Gruppe. Die
-Eingabe `ohne` (Codes, durch Komma getrennt; nur auf Branches) lässt Quellen weg, etwa eine, die
-gerade nicht antwortet – der Bericht im Release (`bericht.txt`, „WEGGELASSEN“) nennt sie. Die CI
+Eingabe `ohne` (Codes, durch Komma getrennt) lässt Quellen weg, etwa eine, die gerade nicht
+antwortet – der Bericht im Release (`bericht.txt`, „WEGGELASSEN“) nennt sie. Auf `main` nur auf
+Beschluss der Projektleitung: Antwortet eine Quelle nicht und hat sie keine Stammdaten im
+Gedächtnis, bricht der Bau sonst ab, und alle Dauerzählstellen bleiben auf dem alten Stand
+(Hamburg, 07./08.12.2026). Die Quelle fehlt dann in der Karte, bis ein Lauf ohne `ohne` sie wieder
+baut; ihr Gedächtnis bleibt, weil der Abruf weiterläuft und `ablegen` nie mit weniger ersetzt. Die CI
 eines Branches testet gegen seine Vorschau, wenn es sie gibt. Ist der Branch gemergt oder
 verworfen, das Vorab-Release löschen (es ist nur eine Kopie; das Gedächtnis liegt nie darin).
