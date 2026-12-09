@@ -20,6 +20,16 @@ Aufbau (Probe im CI des Branches `bast-dauer`, Dezember 2026):
 - Lage: die Kartenseite der Jahresauswertung je Jahr (`karte` in der Quelldatei) – je Zählstelle
   ein Marker mit UTM-32-Koordinaten (EPSG:25832), Straße, Name und Nummer; es gilt die jüngste.
   Zählstellen ohne Marker haben keine Lage und fehlen in der Karte (Bericht).
+- Fahrtrichtung: die Tabelle der Jahresauswertung je Jahr (`tabelle` in der Quelldatei, der
+  CSV-Export der Seite; Dezember 2026): `;`, eine Kopfzeile, `;` am Zeilenende, keine
+  Anführungszeichen, je Zählstelle eine Zeile (DZ_Nr mit vier Ziffern) mit Fernziel_Ri1,
+  Nahziel_Ri1, Hi_Ri1 und dasselbe für Ri2 – Hi ist die Himmelsrichtung, in die die Richtung
+  fährt (N, O, S, W; MATSims `CreateCountsFromBAStData` liest dieselben Spalten). In der Karte
+  „Richtung <Fernziel> (<Himmelsrichtung>)“ wie bei Berlin und Baden-Württemberg (ohne Fernziel
+  das Nahziel, ohne Ziel nur „Richtung Norden“), aus der jüngsten Tabelle, in der die Zählstelle
+  steht. Nennen zwei Tabellen (oder zwei Zeilen) für eine Richtung verschiedene
+  Himmelsrichtungen oder eine Tabelle für beide Richtungen dieselbe, ist offen, welche Werte
+  wohin fahren: dann wie vorher „Fahrtrichtung 1“ bzw. „2“ (Bericht), ebenso ohne Zeile.
 - Prüfkennzeichen wie im BASt-Format der Länder (`bw_land`): gezählt sind „-“ (korrekt) und „u“
   (korrekt, aber unregelmäßig); Schätzwerte („s“, „k“), Ausfälle („a“), fehlerhafte Werte („d“)
   und die Zeitumstellung („z“) gelten als nicht gezählt.
@@ -40,14 +50,17 @@ Aufbau (Probe im CI des Branches `bast-dauer`, Dezember 2026):
   Geräte und tragen dieselbe Nummer. `ohne_doppelte` in der Quelldatei nennt solche Quellen;
   `bau.baue` liest sie vorher und gibt ihre Kennungen als `ohne_kennungen` mit – eine Zählstelle,
   deren Nummer dort vorkommt, bleibt hier ganz draußen (Bericht).
-- Rohdaten: die ZIP wie geliefert, die Kartenseiten (`karte_JJJJ.html`) und je ZIP die Liste der
-  Zählstellen (`<zip>.stellen.json`: Nummer, Land, Klasse, Straße), beim ersten Lesen erzeugt –
-  so liest der Bau die großen Dateien nur einmal je Lauf.
+- Rohdaten: die ZIP wie geliefert, die Kartenseiten (`karte_JJJJ.html`), die Tabellen
+  (`tabelle_JJJJ.csv`) und je ZIP die Liste der Zählstellen (`<zip>.stellen.json`: Nummer, Land,
+  Klasse, Straße), beim ersten Lesen erzeugt – so liest der Bau die großen Dateien nur einmal je
+  Lauf.
 """
 
 from __future__ import annotations
 
+import csv
 import html
+import io
 import json
 import re
 import zipfile
@@ -71,6 +84,13 @@ SPALTEN = ["Zst", "Datum", "Stunde"] + [f"{p}{a}_R{r}" for r in (1, 2)
 BLOCK = 128  # Stellen je Aufruf von setze_lokal (Speicher für die Zellen)
 SEITENDATEI = 2  # Fassung von <zip>.stellen.json (2: Nummern mit vier Ziffern)
 ZEILEN_JE_TEIL = 1_000_000
+# Hi_Ri1, Hi_Ri2 der Tabelle: die Himmelsrichtung, in die die Richtung fährt (gesehen N, O, S, W)
+HIMMEL = {"N": "Norden", "NO": "Nordosten", "O": "Osten", "SO": "Südosten", "S": "Süden",
+          "SW": "Südwesten", "W": "Westen", "NW": "Nordwesten"}
+TABELLE_SPALTEN = ("DZ_Nr",) + tuple(f"{s}_Ri{r}" for r in (1, 2)
+                                     for s in ("Fernziel", "Nahziel", "Hi"))
+# je Fahrtrichtung (Fernziel, Nahziel, Himmelsrichtung) wie geliefert
+Angabe = tuple[tuple[str, str, str], tuple[str, str, str]]
 
 
 @dataclass
@@ -87,6 +107,13 @@ class Bericht:
     lage_jahre: Counter = field(default_factory=Counter)  # Jahr der Kartenseite -> Zählstellen
     unbekannt: list[str] = field(default_factory=list)  # Land ohne Schlüssel
     abgleich: str = ""  # mit welchen Quellen abgeglichen (ohne_doppelte)
+    tabellen: dict = field(default_factory=dict)  # Jahr der Tabelle -> Zählstellen darin
+    tabellen_fehler: list[str] = field(default_factory=list)  # Tabellen, nicht lesbar
+    richtung_jahre: Counter = field(default_factory=Counter)  # jüngste Tabelle -> Zählstellen
+    richtung_art: Counter = field(default_factory=Counter)  # Richtungen in der Karte nach Text
+    richtung_offen: list[str] = field(default_factory=list)  # Tabellen widersprechen sich
+    ohne_richtung: list[str] = field(default_factory=list)  # in keiner Tabelle, ohne Angabe
+    himmel_unbekannt: Counter = field(default_factory=Counter)  # Hi, die HIMMEL nicht kennt
 
     def zeilen(self) -> list[str]:
         alle: Counter = Counter()
@@ -113,6 +140,23 @@ class Bericht:
                      + ", ".join(self.ohne_lage))
         if self.unbekannt:
             z.append(f"Land unbekannt: {', '.join(self.unbekannt)}")
+        z.append("Fahrtrichtung aus der Tabelle der Jahresauswertung ("
+                 + (", ".join(f"{j}: {n} Zählstellen" for j, n in sorted(self.tabellen.items()))
+                    or "keine Tabelle")
+                 + "): " + ", ".join(f"{k} {n}" for k, n in self.richtung_art.most_common())
+                 + "; je Zählstelle aus der jüngsten Tabelle "
+                 + (", ".join(f"{j}: {n}" for j, n in sorted(self.richtung_jahre.items())) or "–"))
+        if self.tabellen_fehler:
+            z.append(f"Tabelle nicht lesbar: {'; '.join(self.tabellen_fehler)}")
+        if self.richtung_offen:
+            z.append(f"Fahrtrichtung offen – die Tabellen widersprechen sich, „Fahrtrichtung 1/2“ "
+                     f"({len(self.richtung_offen)}): {', '.join(self.richtung_offen)}")
+        if self.ohne_richtung and self.tabellen:
+            z.append(f"ohne Fahrtrichtung in den Tabellen, „Fahrtrichtung 1/2“ "
+                     f"({len(self.ohne_richtung)}): {', '.join(self.ohne_richtung)}")
+        if self.himmel_unbekannt:
+            z.append("Himmelsrichtung unbekannt (nur das Ziel): " + ", ".join(
+                f"„{k}“ {n}" for k, n in self.himmel_unbekannt.most_common()))
         return z
 
 
@@ -120,8 +164,11 @@ class Bericht:
 
 
 def hole(q: dict, pfade: Pfade) -> list[str]:
-    """Die Jahresarchive und die Kartenseiten der Jahre in `jahre` – nur, was fehlt (ein Jahr
-    ändert sich nicht mehr, wenn die BASt es veröffentlicht hat)."""
+    """Die Jahresarchive, die Kartenseiten und die Tabellen der Jahre in `jahre` – nur, was fehlt
+    (ein Jahr ändert sich nicht mehr, wenn die BASt es veröffentlicht hat). Eine Tabelle, die sich
+    nicht holen lässt, hält den Abruf nicht auf (Zeile „FEHLER“, der nächste Lauf versucht es
+    wieder): Ohne sie fehlen nur die Namen der Richtungen – scheiterte der ganze Abruf, gälte der
+    Stand davor, auch ohne die Tabellen der anderen Jahre."""
     from zaehlkarte import abruf
 
     ordner = pfade.roh / q["code"]
@@ -129,11 +176,21 @@ def hole(q: dict, pfade: Pfade) -> list[str]:
     log = []
     for jahr in q["jahre"]:
         ziele = {f"karte_{jahr}.html": q["karte"].format(jahr=jahr)}
+        if q.get("tabelle"):
+            ziele[f"tabelle_{jahr}.csv"] = q["tabelle"].format(jahr=jahr)
         for art in "AB":
             ziele[f"{jahr}_{art}_S.zip"] = q["archiv"].format(jahr=jahr, art=art)
         for name, url in ziele.items():
             if not (ordner / name).exists():
-                abruf.lade(url, ordner / name)
+                try:
+                    abruf.lade(url, ordner / name)
+                except Exception as e:  # noqa: BLE001 – nur die Tabelle darf fehlen
+                    if not name.startswith("tabelle_"):
+                        raise
+                    log.append(f"FEHLER {q['code']}: {name} nicht geholt ({e!r}) – die "
+                               "Fahrtrichtung kommt aus den Tabellen der anderen Jahre, sonst "
+                               "„Fahrtrichtung 1/2“")
+                    continue
                 log.append(f"{q['code']}: {name} ({(ordner / name).stat().st_size / 1e6:.1f} MB)")
             if name.endswith(".zip"):  # die Liste der Zählstellen gleich mit (landet im Cache)
                 stellen_im_archiv(ordner / name)
@@ -156,6 +213,63 @@ def lies_karte(text: str) -> dict[str, tuple[float, float, str, str]]:
         aus[nummer(nr)] = (float(x), float(y), " ".join(strasse.split()),
                            " ".join(html.unescape(name).split()))
     return aus
+
+
+def lies_tabelle(daten: bytes) -> dict[str, list[Angabe]]:
+    """Tabelle der Jahresauswertung (CSV-Export) -> Nummer -> Angaben (je Zeile eine, meist eine
+    Zeile je Zählstelle). UTF-8 (auch mit BOM), sonst Windows-1252 bzw. ISO-8859-1 (so liest MATSim
+    die Tabelle). Leerraum zusammengezogen; ein Feld ohne Buchstaben und Ziffern („-“) gilt als
+    leer. Fehlt eine der Spalten, ValueError – dann bleibt es bei „Fahrtrichtung 1/2“."""
+    for kodierung in ("utf-8-sig", "cp1252", "latin-1"):
+        try:
+            text = daten.decode(kodierung)
+            break
+        except UnicodeDecodeError:
+            continue
+    zeilen = csv.reader(io.StringIO(text, newline=""), delimiter=";")
+    ix: dict[str, int] = {}
+    for i, k in enumerate(next(zeilen, [])):
+        ix.setdefault(k.strip(), i)
+    if fehlt := [s for s in TABELLE_SPALTEN if s not in ix]:
+        raise ValueError(f"Spalten fehlen: {', '.join(fehlt)}")
+
+    def feld(z: list[str], spalte: str) -> str:
+        w = " ".join(z[ix[spalte]].split()) if ix[spalte] < len(z) else ""
+        return w if re.search(r"\w", w) else ""
+
+    aus: dict[str, list[Angabe]] = {}
+    for z in zeilen:
+        nr = feld(z, "DZ_Nr")
+        if not nr.isdigit():
+            continue
+        aus.setdefault(nummer(nr), []).append(tuple(
+            (feld(z, f"Fernziel_Ri{r}"), feld(z, f"Nahziel_Ri{r}"), feld(z, f"Hi_Ri{r}").upper())
+            for r in (1, 2)))
+    return aus
+
+
+def richtungen(angaben: list[tuple[int, Angabe]]) -> tuple[list[tuple[str, str]] | None, str]:
+    """Die Zeilen einer Zählstelle aus den Tabellen (Jahr, Angabe; jüngste zuerst) -> (je Richtung
+    Ziel und Himmelsrichtung, Widerspruch). Die Himmelsrichtung einer Richtung gilt, wenn alle
+    Zeilen, die eine nennen, dieselbe nennen und die andere Richtung eine andere; das Ziel kommt aus
+    der jüngsten Zeile, die eines nennt (Fernziel, sonst Nahziel). Widersprechen sich die Zeilen,
+    ist offen, welche Werte wohin fahren: None und der Widerspruch („Ri1: N,S / Ri2: S“)."""
+    himmel = [{a[r][2] for _, a in angaben if a[r][2]} for r in (0, 1)]
+    if len(himmel[0]) > 1 or len(himmel[1]) > 1 or himmel[0] & himmel[1]:
+        return None, " / ".join(f"Ri{r + 1}: {','.join(sorted(h)) or '–'}"
+                                for r, h in enumerate(himmel))
+    return [(next((a[r][0] or a[r][1] for _, a in angaben if a[r][0] or a[r][1]), ""),
+             next(iter(himmel[r]), "")) for r in (0, 1)], ""
+
+
+def richtung_text(ziel: str, himmel: str) -> str | None:
+    """„Richtung Lübeck (Norden)“ wie bei Berlin und Baden-Württemberg; ohne Ziel „Richtung
+    Norden“, ohne (bekannte) Himmelsrichtung „Richtung Lübeck“, ohne beides None. `himmel`: das
+    Kürzel der Tabelle."""
+    wort = HIMMEL.get(himmel, "")
+    if ziel:
+        return f"Richtung {ziel}" + (f" ({wort})" if wort else "")
+    return f"Richtung {wort}" if wort else None
 
 
 def strassenname(strasse: str) -> str:
@@ -222,6 +336,21 @@ def lese(q: dict, pfade: Pfade, bericht: Bericht) -> Messreihe:
             if nr not in lage:
                 lage[nr], lage_jahr[nr] = wert, jahr
 
+    # Fahrtrichtung: die Zeilen der Tabellen je Zählstelle, jüngste zuerst
+    angaben: dict[str, list[tuple[int, Angabe]]] = {}
+    for jahr in sorted(q["jahre"], reverse=True):
+        pfad = ordner / f"tabelle_{jahr}.csv"
+        if not pfad.exists():
+            continue
+        try:
+            tabelle = lies_tabelle(pfad.read_bytes())
+        except ValueError as e:
+            bericht.tabellen_fehler.append(f"{jahr}: {e}")
+            continue
+        bericht.tabellen[jahr] = len(tabelle)
+        for nr, zeilen in tabelle.items():
+            angaben.setdefault(nr, []).extend((jahr, a) for a in zeilen)
+
     # Zählstellen: jüngstes Archiv gibt Land, Klasse und Straße
     meta: dict[str, dict] = {}
     for pfad in archive:
@@ -254,11 +383,29 @@ def lese(q: dict, pfade: Pfade, bericht: Bericht) -> Messreihe:
         lon, lat = (float(v[0]) for v in utm.zurueck(np.array([x]), np.array([y])))
         bericht.lage_jahre[lage_jahr[nr]] += 1
         titel = " ".join(t for t in (strassenname(strasse), name) if t)
+        ziele, widerspruch = richtungen(angaben.get(nr, []))
+        if widerspruch:
+            bericht.richtung_offen.append(f"{nr} ({widerspruch})")
+        ziele = ziele or [("", ""), ("", "")]
+        texte = [richtung_text(ziel, himmel) for ziel, himmel in ziele]
+        if texte == [None, None]:
+            if not widerspruch:
+                bericht.ohne_richtung.append(nr)
+        else:
+            bericht.richtung_jahre[angaben[nr][0][0]] += 1
+        for ziel, himmel in ziele:
+            wort = HIMMEL.get(himmel)
+            if himmel and not wort:
+                bericht.himmel_unbekannt[himmel] += 1
+            bericht.richtung_art["Ziel und Himmelsrichtung" if ziel and wort else "nur Ziel"
+                                 if ziel else "nur Himmelsrichtung" if wort
+                                 else "„Fahrtrichtung 1/2“"] += 1
         for r in (1, 2):
             index[int(nr) * 2 + r - 1] = len(stellen)
             stellen.append(Dauerstelle(
                 quelle=q["code"], kennung=f"{nr}-{r}", name=titel or nr, abschnitt=None,
-                richtung=f"Fahrtrichtung {r}", lon=round(lon, 6), lat=round(lat, 6), land=land))
+                richtung=texte[r - 1] or f"Fahrtrichtung {r}", lon=round(lon, 6),
+                lat=round(lat, 6), land=land))
     bericht.richtungen = len(stellen)
     if not stellen:
         raise ValueError(f"{q['code']}: keine Zählstelle mit Lage")

@@ -21,6 +21,10 @@ portal: https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung
 jahre: [2023, 2024, 2025]
 archiv: https://www.bast.de/videos/{jahr}_{art}_S.zip
 karte: https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/Daten/{jahr}_1/Jawe{jahr}.html?map=1
+# Tabelle der Jahresauswertung als CSV („Als CSV-Datei exportieren“ auf der Seite des Jahres): je
+# Fahrtrichtung Fernziel, Nahziel und Himmelsrichtung (Hi_Ri1, Hi_Ri2) – daraus „Richtung Lübeck
+# (Norden)“ statt „Fahrtrichtung 1“. Dieselben Spalten liest MATSim (CreateCountsFromBAStData).
+tabelle: https://www.bast.de/DE/Themen/Digitales/HF_1/Massnahmen/verkehrszaehlung/Daten/{jahr}_1/Jawe{jahr}.csv?view=renderTcDataExportCSV
 # Dieselben Geräte bringen schon die Länder in die Karte (gleiche Nummer der BASt): Baden-
 # Württemberg (119 Zählstellen, länger und aktueller), Bayern (Ergoldsbach, 9300: 2023 als B 15,
 # seit der Abstufung St 2615). Diese Quellen haben eine kleinere `nr` und werden vorher gelesen.
