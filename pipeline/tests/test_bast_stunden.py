@@ -1,6 +1,7 @@
 """BASt-Stundenwerte (Dauerzählstellen an Autobahnen und Bundesstraßen) mit synthetischen Dateien
 im Format der Jahresarchive: Prüfkennzeichen, Schwerverkehr aus den Fahrzeugarten, zwei Klassen,
-Zeitumstellung, Lage aus der Kartenseite, keine Zählstelle doppelt."""
+Zeitumstellung, Lage aus der Kartenseite, Fahrtrichtung aus der Tabelle der Jahresauswertung,
+keine Zählstelle doppelt."""
 
 from __future__ import annotations
 
@@ -113,6 +114,128 @@ def test_liste_der_zaehlstellen_wird_einmal_gelesen(pfade):
     assert stellen["0101"]["land"] == "10"
     assert (archiv.parent / "2025_A_S.zip.stellen.json").exists()
     assert bast.stellen_im_archiv(archiv) == stellen
+
+
+# Tabelle der Jahresauswertung (CSV-Export), gekürzt auf die Spalten am Anfang und die Lage – wie
+# geliefert mit `;` am Zeilenende
+TABELLE_KOPF = ("TK_Nr;DZ_Nr;DZ_Name;Land_Nr;Land_Code;Str_Kl;Str_Nr;Str_Zus;Erf_Art;"
+                "Fernziel_Ri1;Nahziel_Ri1;Hi_Ri1;Fernziel_Ri2;Nahziel_Ri2;Hi_Ri2;Anz_Fs_Q;"
+                "Koor_UTM32_E;Koor_UTM32_N;")
+
+
+def tabelle(*zeilen: str, kodierung: str = "latin-1") -> bytes:
+    return "\r\n".join([TABELLE_KOPF, *zeilen, ""]).encode(kodierung)
+
+
+def test_tabelle_lesen():
+    daten = [
+        "2427;2218;AD HH-Südost (O);2;HH;A;1;;7;Lübeck;AS Hamburg-Südost;N;Hamburg;"
+        "AD Dreieck Hamburg-Südost (A25);S;6;572.102;5.929.284;",
+        "6507;0353;AS Eppelborn;10;SL;A;1;;7;Köln;AS Tholey; n ;Saarbrücken;AS  Eppelborn;S;4;"
+        "353.633;5.475.577;",
+        "2422;3302;Bockel;3;NI;A;1;;7;-;AS Bockel;N;;AS Stuckenborstel;;4;518.757;5.893.524;",
+        ";;;;;;;;;;;;;;;;;;",
+    ]
+    t = bast.lies_tabelle(tabelle(*daten))
+    assert t["2218"] == [(("Lübeck", "AS Hamburg-Südost", "N"),
+                          ("Hamburg", "AD Dreieck Hamburg-Südost (A25)", "S"))]
+    # Nummer mit vier Ziffern, Leerraum zusammengezogen, Kürzel groß
+    assert t["0353"] == [(("Köln", "AS Tholey", "N"), ("Saarbrücken", "AS Eppelborn", "S"))]
+    # „-“ ist kein Fernziel; leere Felder bleiben leer
+    assert t["3302"] == [(("", "AS Bockel", "N"), ("", "AS Stuckenborstel", ""))]
+    assert len(t) == 3
+    # dasselbe als UTF-8 mit BOM
+    assert bast.lies_tabelle(tabelle(*daten, kodierung="utf-8-sig")) == t
+    with pytest.raises(ValueError, match="Hi_Ri2"):
+        bast.lies_tabelle(TABELLE_KOPF.replace("Hi_Ri2", "Hi2").encode())
+
+
+def test_text_der_richtung():
+    assert bast.richtung_text("Lübeck", "N") == "Richtung Lübeck (Norden)"
+    assert bast.richtung_text("AD Neukölln (A113)", "O") == "Richtung AD Neukölln (A113) (Osten)"
+    assert bast.richtung_text("", "SW") == "Richtung Südwesten"
+    assert bast.richtung_text("Köln", "X") == "Richtung Köln"  # unbekanntes Kürzel: nur das Ziel
+    assert bast.richtung_text("", "") is None
+    lb = (("Lübeck", "AS Hamburg-Südost", "N"), ("Hamburg", "AS Barsbüttel", "S"))
+    # jüngste Zeile zuerst; das Ziel aus der jüngsten, die eines nennt, sonst das Nahziel
+    assert bast.richtungen([(2025, lb), (2023, (("Luebeck", "", "N"), ("", "", "")))]) == (
+        [("Lübeck", "N"), ("Hamburg", "S")], "")
+    assert bast.richtungen([(2025, (("", "", "N"), ("", "AS Barsbüttel", "S"))),
+                            (2023, (("Lübeck", "", ""), ("", "", "")))]) == (
+        [("Lübeck", "N"), ("AS Barsbüttel", "S")], "")
+    assert bast.richtungen([]) == ([("", ""), ("", "")], "")
+    # die Jahre widersprechen sich (vertauscht) oder beide Richtungen fahren gleich: offen
+    gedreht = (("Hamburg", "", "S"), ("Lübeck", "", "N"))
+    assert bast.richtungen([(2025, lb), (2023, gedreht)]) == (None, "Ri1: N,S / Ri2: N,S")
+    assert bast.richtungen([(2025, (("A", "", "N"), ("B", "", "N")))]) == (None, "Ri1: N / Ri2: N")
+
+
+def test_fahrtrichtung_aus_den_tabellen(pfade):
+    ordner = pfade.roh / "bast_kfz"
+    (ordner / "tabelle_2025.csv").write_bytes(tabelle(
+        "7016;8001;Oberreut;8;BW;A;5;;7;Basel;AS Karlsruhe-Süd;S;Frankfurt;AD Karlsruhe;N;4;;;",
+        "2238;1706;Klueß;13;MV;B;104;;7;Neubrandenburg;Teterow;O;Schwerin;Güstrow;W;2;;;",
+        "6707;0101;Bischmisheim;10;SL;A;6;;7;Mannheim;AS St. Ingbert-West;O;Saarbrücken;"
+        "AS Fechingen;W;4;;;"))
+    (ordner / "tabelle_2024.csv").write_bytes(tabelle(  # 0101 vertauscht: offen
+        "7016;8001;Oberreut;8;BW;A;5;;7;Basel;;S;Frankfurt;;N;4;;;",
+        "6707;0101;Bischmisheim;10;SL;A;6;;7;Saarbrücken;;W;Mannheim;;O;4;;;",
+        kodierung="utf-8-sig"))
+    bericht = bast.Bericht()
+    r = bast.lese({**Q, "jahre": [2024, 2025], "ohne_kennungen": {"8002-1", "8002-2"}}, pfade,
+                  bericht)
+    richtung = {s.kennung: s.richtung for s in r.stellen}
+    assert richtung == {"0101-1": "Fahrtrichtung 1", "0101-2": "Fahrtrichtung 2",
+                        "1706-1": "Richtung Neubrandenburg (Osten)",
+                        "1706-2": "Richtung Schwerin (Westen)",
+                        "8001-1": "Richtung Basel (Süden)", "8001-2": "Richtung Frankfurt (Norden)"}
+    assert bericht.tabellen == {2024: 2, 2025: 3}
+    assert bericht.richtung_offen == ["0101 (Ri1: O,W / Ri2: O,W)"]
+    assert bericht.richtung_jahre == {2025: 2} and not bericht.ohne_richtung
+    assert bericht.richtung_art == {"Ziel und Himmelsrichtung": 4, "„Fahrtrichtung 1/2“": 2}
+    zeilen = "\n".join(bericht.zeilen())
+    assert "Fahrtrichtung aus der Tabelle der Jahresauswertung (2024: 2 Zählstellen" in zeilen
+    assert "Fahrtrichtung offen" in zeilen and "0101 (Ri1: O,W / Ri2: O,W)" in zeilen
+    # eine Tabelle, die sich nicht lesen lässt, nimmt nur die Namen: „Fahrtrichtung 1/2“
+    (ordner / "tabelle_2025.csv").write_bytes(b"DZ_Nr;Fernziel_Ri1\r\n8001;Basel\r\n")
+    (ordner / "tabelle_2024.csv").unlink()
+    bericht = bast.Bericht()
+    r = bast.lese({**Q, "jahre": [2024, 2025]}, pfade, bericht)
+    assert {s.richtung for s in r.stellen} == {"Fahrtrichtung 1", "Fahrtrichtung 2"}
+    assert bericht.tabellen_fehler and "Spalten fehlen" in bericht.tabellen_fehler[0]
+    assert any(z.startswith("Tabelle nicht lesbar: 2025:") for z in bericht.zeilen())
+
+
+def test_hole_laedt_die_tabelle(pfade, monkeypatch):
+    from zaehlkarte import abruf
+
+    ordner = pfade.roh / "bast_kfz"
+    (ordner / "2025_B_S.zip").write_bytes((ordner / "2025_A_S.zip").read_bytes())
+    geladen = []
+
+    def lade(url, ziel, **_):
+        geladen.append((url, ziel.name))
+        ziel.write_text("x", encoding="utf-8")
+        return ziel
+
+    monkeypatch.setattr(abruf, "lade", lade)
+    q = {"code": "bast_kfz", "jahre": [2025], "karte": "https://k/{jahr}.html",
+         "archiv": "https://a/{jahr}_{art}_S.zip", "tabelle": "https://t/Jawe{jahr}.csv?view=x"}
+    bast.hole(q, pfade)
+    assert geladen == [("https://t/Jawe2025.csv?view=x", "tabelle_2025.csv")]
+    assert bast.hole(q, pfade) == ["bast_kfz: alles schon da"]  # nur, was fehlt
+
+    # Eine Tabelle, die sich nicht holen lässt, hält den Abruf nicht auf; alles andere schon
+    def scheitert(url, ziel, **_):
+        raise OSError(f"nicht erreichbar: {url}")
+
+    monkeypatch.setattr(abruf, "lade", scheitert)
+    (ordner / "tabelle_2025.csv").unlink()
+    log = bast.hole(q, pfade)
+    assert len(log) == 1 and log[0].startswith("FEHLER bast_kfz: tabelle_2025.csv nicht geholt")
+    (ordner / "karte_2025.html").unlink()
+    with pytest.raises(OSError, match="k/2025.html"):
+        bast.hole(q, pfade)
 
 
 def test_strassenname_und_karte():

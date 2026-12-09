@@ -1312,6 +1312,22 @@ robots.txt für alle Robots sperrt. Seitdem:
     (9300: 2023 als B 15, seit der Abstufung St 2615) – sie stehen nur über die Quelle des Landes in
     der Karte (`ohne_doppelte`). Prüfung im CI des Branches `bast-dauer` (Werkzeug-Branch
     `werkzeug/bast-dauer`: Stellenliste, Datensatzbeschreibung als Bild).
+    **Fahrtrichtung** (seit 09.12.2026, auf Hinweis aus dem matsim-counts-snapper: „Fahrtrichtung
+    1/2“ ließ offen, welche Stelle auf welche Fahrbahn gehört): die Tabelle der Jahresauswertung
+    (`tabelle` in der Quelldatei: `Daten/JJJJ_1/JaweJJJJ.csv?view=renderTcDataExportCSV`, der
+    Knopf „Als CSV-Datei exportieren“; robots.txt erlaubt sie). Je Zählstelle eine Zeile mit
+    Fernziel, Nahziel und Himmelsrichtung je Richtung (`Fernziel_Ri1`, `Nahziel_Ri1`, `Hi_Ri1`, …),
+    dieselben Spalten wie in MATSims `CreateCountsFromBAStData`; daraus „Richtung Lübeck (Norden)“.
+    Probe im CI des Branches `bast-richtungen` (Werkzeug-Branch `werkzeug/bast-richtungen`:
+    `probe.txt`, `richtungen.csv`): ISO-8859-1, `;`, LF; 2.116 (2023), 2.126 (2024) und 2.362
+    (2025) Zählstellen, keine doppelt; jede Zählstelle der Archive steht in der Tabelle ihres Jahres;
+    die Lage stimmt auf den Meter mit der Kartenseite überein (die Nummern passen); `Hi_Ri1/Hi_Ri2`
+    nur N/S oder O/W; kein Widerspruch zwischen den Jahren (das Ziel umbenannt bei 4 Zählstellen,
+    etwa „AD Bonn-Beuel“ → „AD BN-Nordost“); Fernziel beider Richtungen gleich nur am
+    „Autobahnring München“ (9211, 9213 – die Himmelsrichtung trennt sie). Alle 3.878 Richtungen
+    mit Ziel und Himmelsrichtung; der Parser des Snappers (`lib/richtung.js`) liest jede als
+    gerichtet, je Zählstelle entgegengesetzt. Fernziele wie geliefert, auch „Salzburg (A)“ oder
+    „Ludwigshf. (Bodens.)“.
   - **Länder** (geprüft 15.11.2026 auf Wunsch des Nutzers: Landes-, Staats- und Kreisstraßen,
     keine Autobahnen und Bundesstraßen; `werkzeug/bw`, `tools/bw_fl1.py`, `bw_fl2.py`,
     `bw_fl4.py`, Ergebnisse `ergebnis/bw/fl1/`, `fl2/`, `fl4/`). Außer Baden-Württemberg
