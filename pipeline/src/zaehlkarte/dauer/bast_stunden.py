@@ -21,15 +21,16 @@ Aufbau (Probe im CI des Branches `bast-dauer`, Dezember 2026):
   ein Marker mit UTM-32-Koordinaten (EPSG:25832), Straße, Name und Nummer; es gilt die jüngste.
   Zählstellen ohne Marker haben keine Lage und fehlen in der Karte (Bericht).
 - Fahrtrichtung: die Tabelle der Jahresauswertung je Jahr (`tabelle` in der Quelldatei, der
-  CSV-Export der Seite; Dezember 2026): `;`, eine Kopfzeile, `;` am Zeilenende, keine
-  Anführungszeichen, je Zählstelle eine Zeile (DZ_Nr mit vier Ziffern) mit Fernziel_Ri1,
-  Nahziel_Ri1, Hi_Ri1 und dasselbe für Ri2 – Hi ist die Himmelsrichtung, in die die Richtung
-  fährt (N, O, S, W; MATSims `CreateCountsFromBAStData` liest dieselben Spalten). In der Karte
-  „Richtung <Fernziel> (<Himmelsrichtung>)“ wie bei Berlin und Baden-Württemberg (ohne Fernziel
-  das Nahziel, ohne Ziel nur „Richtung Norden“), aus der jüngsten Tabelle, in der die Zählstelle
-  steht. Nennen zwei Tabellen (oder zwei Zeilen) für eine Richtung verschiedene
-  Himmelsrichtungen oder eine Tabelle für beide Richtungen dieselbe, ist offen, welche Werte
-  wohin fahren: dann wie vorher „Fahrtrichtung 1“ bzw. „2“ (Bericht), ebenso ohne Zeile.
+  CSV-Export der Seite; Probe im CI des Branches `bast-richtungen`, Dezember 2026): `;`, eine
+  Kopfzeile, keine Anführungszeichen, ISO-8859-1, Zeilenende LF; je Zählstelle eine Zeile (DZ_Nr
+  mit vier Ziffern) mit Fernziel_Ri1, Nahziel_Ri1, Hi_Ri1 und dasselbe für Ri2 – Hi ist die
+  Himmelsrichtung, in die die Richtung fährt (2023–2025 nur N/S oder O/W; MATSims
+  `CreateCountsFromBAStData` liest dieselben Spalten). In der Karte „Richtung <Fernziel>
+  (<Himmelsrichtung>)“ wie bei Berlin und Baden-Württemberg (ohne Fernziel das Nahziel, ohne Ziel
+  nur „Richtung Norden“), das Ziel aus der jüngsten Tabelle, in der die Zählstelle steht. Nennen
+  zwei Tabellen (oder zwei Zeilen) für eine Richtung verschiedene Himmelsrichtungen oder eine
+  Tabelle für beide Richtungen dieselbe, ist offen, welche Werte wohin fahren: dann wie vorher
+  „Fahrtrichtung 1“ bzw. „2“ (Bericht), ebenso ohne Zeile.
 - Prüfkennzeichen wie im BASt-Format der Länder (`bw_land`): gezählt sind „-“ (korrekt) und „u“
   (korrekt, aber unregelmäßig); Schätzwerte („s“, „k“), Ausfälle („a“), fehlerhafte Werte („d“)
   und die Zeitumstellung („z“) gelten als nicht gezählt.
